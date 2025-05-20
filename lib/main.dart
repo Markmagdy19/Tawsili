@@ -12,7 +12,6 @@ import 'app/app_preference.dart';
 import 'firebase_options.dart';
 
 // Provider for SharedPreferences
-
 final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
   throw UnimplementedError('SharedPreferences should be overridden');
 });
