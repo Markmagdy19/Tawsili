@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "307951024772",
+    "project_id": "tawsili-901a2",
+    "storage_bucket": "tawsili-901a2.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:307951024772:android:ceb7dce176e143352820d1",
+        "android_client_info": {
+          "package_name": "com.example.tawsilii"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "307951024772-smiuq0ro3epknbio3chl2q6jq8vbcdjq.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyASKebIqvKa1BgXAxzu5LH3Own2scim7l8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "307951024772-smiuq0ro3epknbio3chl2q6jq8vbcdjq.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
