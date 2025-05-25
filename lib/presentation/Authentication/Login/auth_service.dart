@@ -5,22 +5,22 @@ class AuthService {
   final FirebaseAuth _firebaseAuth = FirebaseAuth.instance;
   final GoogleSignIn _googleSignIn = GoogleSignIn();
 
-  // Get current user
+  // Initialize auth service
+  Future<void> initialize() async {
+    await _firebaseAuth.setLanguageCode('en'); // Set default language
+  }
+
   User? get currentUser => _firebaseAuth.currentUser;
-String getUserEmail() =>_firebaseAuth.currentUser?.email ?? "User";
 
+  String getUserEmail() => _firebaseAuth.currentUser?.email ?? "User";
 
-  Stream<User?> authStateChanges()=> _firebaseAuth.authStateChanges();
+  Stream<User?> authStateChanges() => _firebaseAuth.authStateChanges();
 
-
-
-  // Email sign in
   Future<UserCredential> signInWithEmailAndPassword({
     required String email,
     required String password,
     required String username,
     required String phone,
-
   }) async {
     try {
       return await _firebaseAuth.signInWithEmailAndPassword(
@@ -32,7 +32,6 @@ String getUserEmail() =>_firebaseAuth.currentUser?.email ?? "User";
     }
   }
 
-  // Email sign up
   Future<UserCredential> signUpWithEmailAndPassword({
     required String email,
     required String password,
@@ -47,47 +46,46 @@ String getUserEmail() =>_firebaseAuth.currentUser?.email ?? "User";
     }
   }
 
-  // Sign out
   Future<void> signOut() async {
-    await _googleSignIn.signOut(); // Also sign out from Google
+    await _googleSignIn.signOut();
     await _firebaseAuth.signOut();
   }
 
-  // Google sign in
   Future<UserCredential> signInWithGoogle() async {
     try {
       final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
       if (googleUser == null) {
-        throw Exception('Google sign in was cancelled');
+        throw FirebaseAuthException(
+          code: 'aborted-by-user',
+          message: 'Sign in was cancelled by the user',
+        );
       }
 
       final GoogleSignInAuthentication googleAuth =
       await googleUser.authentication;
 
-      final credential = GoogleAuthProvider.credential(
+      final AuthCredential credential = GoogleAuthProvider.credential(
         accessToken: googleAuth.accessToken,
         idToken: googleAuth.idToken,
       );
 
       return await _firebaseAuth.signInWithCredential(credential);
+    } on FirebaseAuthException catch (e) {
+      throw _handleFirebaseAuthException(e);
     } catch (e) {
-      throw Exception('Failed to sign in with Google: ${e.toString()}');
+      throw FirebaseAuthException(
+        code: 'google-sign-in-failed',
+        message: e.toString(),
+      );
     }
   }
 
-
-
-
-
-
-  // Error handling helper
-  Exception _handleFirebaseAuthException(FirebaseAuthException e) {
-    return Exception(e.code); // Return the error code directly
+  FirebaseAuthException _handleFirebaseAuthException(FirebaseAuthException e) {
+    return e;
   }
 
-  // User-friendly error messages
-  String getErrorMessage(String errorCode) {
-    switch (errorCode) {
+  String getErrorMessage(FirebaseAuthException e) {
+    switch (e.code) {
       case 'wrong-password':
         return 'The password is incorrect. Please try again.';
       case 'user-not-found':
@@ -102,8 +100,16 @@ String getUserEmail() =>_firebaseAuth.currentUser?.email ?? "User";
         return 'Email/password accounts are not enabled.';
       case 'user-disabled':
         return 'This account has been disabled.';
+      case 'account-exists-with-different-credential':
+        return 'An account already exists with the same email.';
+      case 'network-request-failed':
+        return 'A network error occurred. Please check your internet connection.';
+      case 'aborted-by-user':
+        return 'Sign in was cancelled.';
+      case 'google-sign-in-failed':
+        return 'Google sign in failed: ${e.message}';
       default:
-        return 'An unexpected error occurred. Please try again later.';
+        return 'An error occurred: ${e.code}';
     }
   }
 }

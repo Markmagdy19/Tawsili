@@ -1,7 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_phoenix/flutter_phoenix.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tawsilii/presentation/Notifications/firebase_notification.dart';
@@ -14,21 +14,29 @@ final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
   throw UnimplementedError('SharedPreferences should be overridden');
 });
 
-void main() async {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   try {
-    // Initialize essential services in parallel
-    final results = await Future.wait([
-      EasyLocalization.ensureInitialized(),
-      SharedPreferences.getInstance(),
-      Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform),
-    ]);
+    // Initialize Firebase services first
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
 
-    final sharedPreferences = results[1] as SharedPreferences;
-    final _ = results[2] as FirebaseApp;
+    // Initialize App Check
+    await FirebaseAppCheck.instance.activate(
+      webProvider: ReCaptchaV3Provider('recaptcha-v3-site-key'),
+      androidProvider: AndroidProvider.debug,
+      appleProvider: AppleProvider.debug,
+    );
 
-    // Initialize notifications after Firebase is ready
+    // Initialize other services in parallel
+    final (prefs, _) = await (
+    SharedPreferences.getInstance(),
+    EasyLocalization.ensureInitialized(),
+    ).wait;
+
+    // Initialize notifications
     await FirebaseNotifications().initNotifications();
 
     runApp(
@@ -36,30 +44,53 @@ void main() async {
         supportedLocales: const [ARABIC_LOCAL, ENGLISH_LOCAL],
         path: ASSET_PATH_LOCALIZATIONS,
         fallbackLocale: ENGLISH_LOCAL,
-        child: Phoenix(
-          child: ProviderScope(
-            overrides: [
-              sharedPreferencesProvider.overrideWithValue(sharedPreferences),
-            ],
-            child: const MyApp(),
-          ),
+        child: ProviderScope(
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(prefs),
+          ],
+          child: const MyApp(),
         ),
       ),
     );
   } catch (e, stackTrace) {
-    // Enhanced error handling
-    debugPrint('Initialization error: $e');
-    debugPrint('Stack trace: $stackTrace');
+    // Enhanced error handling and fallback UI
+    debugPrint('Initialization error: $e\n$stackTrace');
+    _runFallbackApp(e);
+  }
+}
 
-    // Fallback UI in case of initialization failure
-    runApp(
-      MaterialApp(
-        home: Scaffold(
-          body: Center(
-            child: Text('Initialization failed: ${e.toString()}'),
+void _runFallbackApp(Object error) {
+  runApp(
+    MaterialApp(
+      home: Scaffold(
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(20.0),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.error_outline, size: 50, color: Colors.red),
+                const SizedBox(height: 20),
+                Text(
+                  'Initialization Error'.tr(),
+                  style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  error.toString(),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 16),
+                ),
+                const SizedBox(height: 20),
+                ElevatedButton(
+                  onPressed: () => main(),
+                  child: Text('Retry'.tr()),
+                ),
+              ],
+            ),
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }
