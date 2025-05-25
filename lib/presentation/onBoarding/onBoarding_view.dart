@@ -50,6 +50,7 @@ class _OnBoardingViewState extends ConsumerState<OnBoardingView> {
     return Scaffold(
       backgroundColor: ColorManager.white,
       appBar: AppBar(
+        automaticallyImplyLeading: false,
         backgroundColor: ColorManager.white,
         elevation: AppSize.s0,
         systemOverlayStyle: SystemUiOverlayStyle(
@@ -137,7 +138,7 @@ class _BottomNavigation extends ConsumerWidget {
             child: TextButton(
               onPressed: () => Navigator.pushReplacementNamed(
                   context,
-                  Routes.loginRoute
+                  Routes.HomeRoute
               ),
               child: Text(
                 AppStrings.skip,

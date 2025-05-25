@@ -90,7 +90,7 @@ class _ForgetPasswordScreenState extends ConsumerState<ForgetPasswordScreen> wit
             ),
             const SizedBox(height: 8),
             Text(
-              'Enter your phone number to receive a verification code',
+              'Enter your phone number to receive a OTP code',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.textTheme.bodyMedium?.color?.withOpacity(0.7),
               ),
@@ -149,7 +149,7 @@ class _ForgetPasswordScreenState extends ConsumerState<ForgetPasswordScreen> wit
                 ),
               )
                   : const Text(
-                'Send Verification Code',
+                'Send OTP Code',
                 style: TextStyle(fontSize: 16),
               ),
             ),

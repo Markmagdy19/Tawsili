@@ -61,7 +61,7 @@ class _AppContentState extends ConsumerState<_AppContent> {
       locale: context.locale,
       debugShowCheckedModeBanner: false,
       onGenerateRoute: RouteGenerator.getRoute,
-      initialRoute: Routes.onBoardingRoute,
+      initialRoute: Routes.loginRoute,
       theme: getApplicationTheme(),
     );
   }

@@ -7,9 +7,10 @@ import '../Authentication/Login/login_page.dart';
 import '../Authentication/loginn/create_account.dart';
 import '../Authentication/loginn/login_screen.dart';
 import '../Authentication/otp.dart';
+import '../Home/Home_screen.dart';
 import '../Notifications/Notification_screen.dart';
 import '../onBoarding/onBoarding_view.dart';
-import '../profile_setup_screen.dart';
+import '../profile_setup/profile_setup_screen.dart';
 
 
 
@@ -22,6 +23,7 @@ class Routes {
   static const String mainRoute = "/main";
   static const String OTP = "/OTP";
   static const String ProfileSetup = "/ProfileSetup";
+  static const String HomeRoute = '/Home';
 
 
 
@@ -51,6 +53,9 @@ class RouteGenerator {
         return MaterialPageRoute(builder: (_) => const OnBoardingView());
     //////////////////////////////////////////////////////////
 
+      case Routes.HomeRoute:
+        return MaterialPageRoute(builder: (_) => const HomeScreen());
+    //////////////////////////////////////////////////////////
 
 
       default:

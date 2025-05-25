@@ -2,8 +2,9 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tawsilii/app/constants.dart';
-
 import '../../domain/models/services.dart';
+
+
 final Dio _dio = Dio();
 
 final serviceListProvider = FutureProvider<List<Service>>((ref) async {
@@ -16,8 +17,6 @@ final serviceListProvider = FutureProvider<List<Service>>((ref) async {
     throw Exception('Failed to fetch Services');
   }
 });
-
-
 
 
 
@@ -52,7 +51,7 @@ class HomeScreen extends ConsumerWidget {
               final service = services[index];
               return ServiceCard(
                 title: service.title,
-                icon: Icons.directions_car, // Change this if using dynamic icons
+                icon: Icons.directions_car,
                 onTap: () {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text('${service.title} tapped')),

@@ -1,8 +1,6 @@
 // auth_state.dart
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'auth_service-login.dart';
-
 class AuthState {
   final bool isLoading;
   final String? error;
@@ -36,9 +34,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
     state = state.copyWith(isLoading: true, error: null);
 
     try {
-      // Call API through the service
-      await ref.read(authServiceProvider).login(phoneNumber, password);
+      // Simulate API call
+      await Future.delayed(const Duration(seconds: 2));
 
+      // Mock successful login
       state = state.copyWith(
         isLoading: false,
         isAuthenticated: true,

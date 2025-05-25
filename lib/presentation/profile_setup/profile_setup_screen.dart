@@ -1,22 +1,29 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:country_code_picker/country_code_picker.dart';
 import 'package:intl/intl.dart';
+import 'package:tawsilii/presentation/profile_setup/profile_Notifier.dart';
 
-class ProfileSetupScreen extends StatefulWidget {
+import '../resources/routes_manager.dart';
+
+class ProfileSetupScreen extends ConsumerStatefulWidget {
   @override
-  _ProfileSetupScreenState createState() => _ProfileSetupScreenState();
+  ConsumerState<ProfileSetupScreen> createState() => _ProfileSetupScreenState();
 }
 
-class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
+class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   final _formKey = GlobalKey<FormState>();
-  final TextEditingController _fullNameController = TextEditingController();
+  final TextEditingController _firstNameController = TextEditingController();
+  final TextEditingController _lastNameController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _birthDateController = TextEditingController();
 
   File? _profileImage;
-  String? _countryCode = '+966'; // Default country code
+  String? _countryCode = '+966';
   String? _gender;
   String? _preferredLanguage = 'English';
   DateTime? _selectedDate;
@@ -47,35 +54,44 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     }
   }
 
-  void _submitForm() {
+  Future<void> _submitForm() async {
     if (_formKey.currentState!.validate()) {
-      // Form is valid, proceed with profile setup
       final profileData = {
-        'profileImage': _profileImage?.path,
-        'fullName': _fullNameController.text,
+        'firstName': _firstNameController.text,
+        'lastName': _lastNameController.text,
+        'email': _emailController.text,
         'phoneNumber': '$_countryCode${_phoneController.text}',
         'gender': _gender,
         'birthDate': _birthDateController.text,
         'preferredLanguage': _preferredLanguage,
+        'profileImage': _profileImage?.path,
       };
 
-      print(profileData); // Replace with your actual submission logic
+      await ref.read(profileNotifierProvider.notifier).submitProfile(profileData);
 
-      // Show success message
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Profile setup successfully!')),
-      );
+      final state = ref.read(profileNotifierProvider);
+      if (state.isSuccess && mounted) {
 
-      // Navigate to next screen
-      // Navigator.push(context, MaterialPageRoute(builder: (context) => NextScreen()));
+        Navigator.of(context).pushNamedAndRemoveUntil(
+         Routes.onBoardingRoute,
+              (route) => false,
+        );
+      } else if (state.error != null && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(state.error!)),
+        );
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final state = ref.watch(profileNotifierProvider);
+
     return Scaffold(
       appBar: AppBar(
         title: Text('Profile Setup'),
+        automaticallyImplyLeading: false,
       ),
       body: SingleChildScrollView(
         padding: EdgeInsets.all(16.0),
@@ -113,24 +129,61 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
               ),
               SizedBox(height: 20),
 
-              // Full Name
+              // First Name
               TextFormField(
-                controller: _fullNameController,
+                controller: _firstNameController,
                 decoration: InputDecoration(
-                  labelText: 'Full Name',
+                  labelText: 'First Name',
                   prefixIcon: Icon(Icons.person),
                   border: OutlineInputBorder(),
                 ),
                 validator: (value) {
                   if (value == null || value.isEmpty) {
-                    return 'Please enter your full name';
+                    return 'Please enter your first name';
                   }
                   return null;
                 },
               ),
               SizedBox(height: 16),
 
-              // Phone Number with Country Code
+              // Last Name
+              TextFormField(
+                controller: _lastNameController,
+                decoration: InputDecoration(
+                  labelText: 'Last Name',
+                  prefixIcon: Icon(Icons.person),
+                  border: OutlineInputBorder(),
+                ),
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Please enter your last name';
+                  }
+                  return null;
+                },
+              ),
+              SizedBox(height: 16),
+
+              // Email
+              TextFormField(
+                controller: _emailController,
+                keyboardType: TextInputType.emailAddress,
+                decoration: InputDecoration(
+                  labelText: 'Email',
+                  prefixIcon: Icon(Icons.email),
+                  border: OutlineInputBorder(),
+                ),
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Please enter your email';
+                  }
+                  if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
+                    return 'Please enter a valid email';
+                  }
+                  return null;
+                },
+              ),
+              SizedBox(height: 16),
+
               Row(
                 children: [
                   CountryCodePicker(
@@ -165,7 +218,6 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
               ),
               SizedBox(height: 16),
 
-              // Gender Selection
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -192,7 +244,6 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                         },
                       ),
                       Text('Female'),
-
                     ],
                   ),
                 ],
@@ -248,10 +299,12 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
 
               // Submit Button
               ElevatedButton(
-                onPressed: _submitForm,
+                onPressed: state.isLoading ? null : _submitForm,
                 child: Padding(
                   padding: EdgeInsets.symmetric(vertical: 16),
-                  child: Text('Save Profile', style: TextStyle(fontSize: 18)),
+                  child: state.isLoading
+                      ? CircularProgressIndicator(color: Colors.white)
+                      : Text('Save Profile', style: TextStyle(fontSize: 18)),
                 ),
               ),
             ],
@@ -263,7 +316,9 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
 
   @override
   void dispose() {
-    _fullNameController.dispose();
+    _firstNameController.dispose();
+    _lastNameController.dispose();
+    _emailController.dispose();
     _phoneController.dispose();
     _birthDateController.dispose();
     super.dispose();
