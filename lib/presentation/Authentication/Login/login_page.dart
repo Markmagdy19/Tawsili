@@ -67,11 +67,24 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                     const SizedBox(height: 20),
                     MyTextField(
+                      controller: phoneController,
+                      hintText: 'phone Number',
+                      obscureText: false,
+                    ),
+                    const SizedBox(height: 8),
+
+                    MyTextField(
                       controller: usernameController,
                       hintText: 'Username',
                       obscureText: false,
                     ),
                     const SizedBox(height: 8),
+                    MyTextField(
+                      controller: emailController,
+                      hintText: 'Email',
+                      obscureText: false,
+                    ),
+
                     MyTextField(
                       controller: passwordController,
                       hintText: 'Password',

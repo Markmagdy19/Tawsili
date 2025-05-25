@@ -12,11 +12,11 @@ final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
   throw UnimplementedError('SharedPreferences should be overridden');
 });
 
-// Provider for AppPreferences
-final appPreferencesProvider = Provider<AppPreferences>((ref) {
-  final sharedPrefs = ref.watch(sharedPreferencesProvider);
-  return AppPreferences(sharedPrefs);
-});
+
+
+
+
+
 
 class MyApp extends ConsumerWidget {
   const MyApp({Key? key}) : super(key: key);

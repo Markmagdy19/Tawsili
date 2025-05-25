@@ -4,8 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:tawsilii/presentation/resources/strings_manager.dart';
 
 import '../Authentication/Login/login_page.dart';
+import '../Authentication/loginn/create_account.dart';
+import '../Authentication/loginn/login_screen.dart';
+import '../Authentication/otp.dart';
 import '../Notifications/Notification_screen.dart';
 import '../onBoarding/onBoarding_view.dart';
+import '../profile_setup_screen.dart';
 
 
 
@@ -16,18 +20,29 @@ class Routes {
   static const String forgotPasswordRoute = "/forgotPassword";
   static const String onBoardingRoute = "/onBoarding";
   static const String mainRoute = "/main";
-  static const String storeDetailsRoute = "/storeDetails";
+  static const String OTP = "/OTP";
+  static const String ProfileSetup = "/ProfileSetup";
+
+
+
 }
-
-
+//LoginPage
 
 
 class RouteGenerator {
   static Route<dynamic> getRoute(RouteSettings settings) {
     switch (settings.name) {
-      case Routes.loginRoute:
-        return MaterialPageRoute(builder: (_) => LoginPage());
+      case Routes.OTP:
+        return MaterialPageRoute(builder: (_) => OTPScreen());
         //////////////////////////////////////////////////////////
+      case Routes.loginRoute:
+        return MaterialPageRoute(builder: (_) => LoginScreen());
+    //////////////////////////////////////////////////////////
+      case Routes.ProfileSetup:
+        return MaterialPageRoute(builder: (_) => ProfileSetupScreen());
+    //////////////////////////////////////////////////////////
+
+
       case Routes.notificationRoute:
         final message = settings.arguments as RemoteMessage;
         return MaterialPageRoute(builder: (_) => NotificationScreen(message:message));

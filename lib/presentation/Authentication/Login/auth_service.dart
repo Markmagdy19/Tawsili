@@ -14,22 +14,13 @@ String getUserEmail() =>_firebaseAuth.currentUser?.email ?? "User";
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
   // Email sign in
   Future<UserCredential> signInWithEmailAndPassword({
     required String email,
     required String password,
+    required String username,
+    required String phone,
+
   }) async {
     try {
       return await _firebaseAuth.signInWithEmailAndPassword(

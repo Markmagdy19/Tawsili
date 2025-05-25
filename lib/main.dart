@@ -6,9 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tawsilii/presentation/Notifications/firebase_notification.dart';
 import 'package:tawsilii/presentation/resources/language_manager.dart';
-
 import 'app/app.dart';
-import 'app/app_preference.dart';
 import 'firebase_options.dart';
 
 // Provider for SharedPreferences
@@ -28,7 +26,7 @@ void main() async {
     ]);
 
     final sharedPreferences = results[1] as SharedPreferences;
-    final firebaseApp = results[2] as FirebaseApp;
+    final _ = results[2] as FirebaseApp;
 
     // Initialize notifications after Firebase is ready
     await FirebaseNotifications().initNotifications();

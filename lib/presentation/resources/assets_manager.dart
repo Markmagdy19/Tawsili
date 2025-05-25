@@ -14,6 +14,8 @@ class ImageAssets {
   static const String rightArrowIc = "$imagePathSvg/right_arrow_ic.svg";
 
   static const String google = "$imagePathPng/google_logo.png";
+  static const String Apple = "$imagePathPng/apple_logo.png";
+
 
 }
 

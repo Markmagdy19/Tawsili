@@ -1,13 +1,82 @@
 import 'package:flutter/material.dart';
 
 class ColorManager {
+  // Primary Colors
   static Color primary = const Color(0xFFE1B46E);
+  static Color darkPrimary = const Color(0xFFD17D11);
+  static Color lightPrimary = const Color(0xCCD17D11); // 80% opacity
+
+  // Accent Colors
+  static Color secondary = const Color(0xFF3B4B59);
+  static Color accent = const Color(0xFF4CAF50);
+
+  // Background Colors
+  static Color scaffoldBackground = const Color(0xFFF5F5F5);
+  static Color cardBackground = const Color(0xFFFFFFFF);
+
+  // Text Colors
+  static Color textPrimary = const Color(0xFF212121);
+  static Color textSecondary = const Color(0xFF757575);
+  static Color textWhite = const Color(0xFFFFFFFF);
+
+  // Grey Shades
   static Color grey = const Color(0xFFEFEFEF);
-  static Color darkBlue = const Color(0xFF3B4B59);
-  static Color darkPrimary = const Color(0xffd17d11);
-  static Color lightPrimary = const Color(0xCCd17d11); // color with 80% opacity
-  static Color grey1 = const Color(0xff707070);
-  static Color grey2 = const Color(0xff797979);
-  static Color white = const Color(0xffFFFFFF);
-  static Color error = const Color(0xffe61f34); // red color
+  static Color grey1 = const Color(0xFF707070);
+  static Color grey2 = const Color(0xFF797979);
+  static Color grey3 = const Color(0xFFE0E0E0);
+  static Color grey4 = const Color(0xFFBDBDBD);
+
+  // Standard Colors
+  static Color white = const Color(0xFFFFFFFF);
+  static Color black = const Color(0xFF000000);
+  static Color transparent = const Color(0x00000000);
+
+  // Feedback Colors
+  static Color error = const Color(0xFFE61F34);
+  static Color success = const Color(0xFF388E3C);
+  static Color warning = const Color(0xFFF57C00);
+  static Color info = const Color(0xFF1976D2);
+
+  // Dark Mode Colors
+  static Color darkScaffoldBackground = const Color(0xFF121212);
+  static Color darkCardBackground = const Color(0xFF1E1E1E);
+  static Color darkTextPrimary = const Color(0xFFFFFFFF);
+  static Color darkTextSecondary = const Color(0xFFBDBDBD);
+
+  // Other Common Colors
+  static Color red = const Color(0xFFF44336);
+  static Color pink = const Color(0xFFE91E63);
+  static Color purple = const Color(0xFF9C27B0);
+  static Color deepPurple = const Color(0xFF673AB7);
+  static Color indigo = const Color(0xFF3F51B5);
+  static Color blue = const Color(0xFF2196F3);
+  static Color lightBlue = const Color(0xFF03A9F4);
+  static Color cyan = const Color(0xFF00BCD4);
+  static Color teal = const Color(0xFF009688);
+  static Color green = const Color(0xFF4CAF50);
+  static Color lightGreen = const Color(0xFF8BC34A);
+  static Color lime = const Color(0xFFCDDC39);
+  static Color yellow = const Color(0xFFFFEB3B);
+  static Color amber = const Color(0xFFFFC107);
+  static Color orange = const Color(0xFFFF9800);
+  static Color deepOrange = const Color(0xFFFF5722);
+  static Color brown = const Color(0xFF795548);
+
+  // Social Media Colors
+  static Color facebookBlue = const Color(0xFF4267B2);
+  static Color twitterBlue = const Color(0xFF1DA1F2);
+  static Color googleRed = const Color(0xFFDB4437);
+  static Color linkedInBlue = const Color(0xFF0077B5);
+  static Color instagramPurple = const Color(0xFFE1306C);
+  static Color youtubeRed = const Color(0xFFFF0000);
+
+  // Material Design Opacity Variants
+  static Color primaryWithOpacity70 = const Color(0xB3E1B46E);
+  static Color primaryWithOpacity50 = const Color(0x80E1B46E);
+  static Color primaryWithOpacity30 = const Color(0x4DE1B46E);
+
+  // Gradient Colors
+  static List<Color> primaryGradient = [primary, darkPrimary];
+  static List<Color> sunsetGradient = [const Color(0xFFFF7E5F), const Color(0xFFFEB47B)];
+  static List<Color> oceanGradient = [const Color(0xFF00B4DB), const Color(0xFF0083B0)];
 }

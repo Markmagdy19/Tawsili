@@ -19,3 +19,13 @@ extension NonNullInteger on int? {
     }
   }
 }
+
+
+
+extension PhoneNumberValidation on String {
+  bool isValidPhoneNumber() {
+    // Simple validation - adjust according to your needs
+    final phoneRegExp = RegExp(r'^[0-9]{10,15}$');
+    return phoneRegExp.hasMatch(this);
+  }
+}
