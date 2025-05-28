@@ -1,169 +1,328 @@
 import 'package:flutter/material.dart';
-import 'package:tawsilii/presentation/Authentication/Login/auth_service.dart';
-import 'package:tawsilii/presentation/resources/assets_manager.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tawsilii/presentation/resources/values_manager.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart'; // Import for FontAwesomeIcons
+import '../../Home/Home_screen.dart';
+import '../../resources/assets_manager.dart';
+import '../../resources/color_manager.dart';
+import '../../resources/strings_manager.dart';
+import '../ForgetPassword/forget_password_page.dart';
+import '../Register/SignUp/sign_up.dart';
+import '../Register/create_account.dart';
+import 'auth_service-login.dart';
+import 'login_auth.dart';
 
-import '../../common/my_button.dart';
-import '../../common/my_text_field.dart';
-import '../../common/square_tile.dart';
-
-class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+class SignInScreen extends ConsumerStatefulWidget {
+  const SignInScreen({super.key});
 
   @override
-  State<LoginPage> createState() => _LoginPageState();
+  ConsumerState<SignInScreen> createState() => _SignInScreenState();
 }
 
-class _LoginPageState extends State<LoginPage> {
-  final phoneController = TextEditingController();
-  final emailController = TextEditingController();
-  final usernameController = TextEditingController();
-  final passwordController = TextEditingController();
+class _SignInScreenState extends ConsumerState<SignInScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _phoneController = TextEditingController();
+  final _passwordController = TextEditingController();
+  bool _obscurePassword = true;
+  String _countryCode = '+966';
 
   @override
   void dispose() {
-    phoneController.dispose();
-    emailController.dispose();
-    usernameController.dispose();
-    passwordController.dispose();
+    _phoneController.dispose();
+    _passwordController.dispose();
     super.dispose();
   }
 
-  void signUserIn() {
-    // Placeholder for login logic
-    print('Signing in with: ${usernameController.text}, ${passwordController.text}');
+  Future<void> _login() async {
+    if (_formKey.currentState!.validate()) {
+      String fullPhoneNumber = _countryCode + _phoneController.text;
+
+      try {
+        await ref.read(authProvider.notifier).login(
+          fullPhoneNumber,
+          _passwordController.text,
+        );
+
+        final state = ref.read(authProvider);
+
+        if (state.isAuthenticated && mounted) {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (context) => HomeScreen()),
+          );
+        } else if (state.error != null && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(state.error!)),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(e.toString())),
+          );
+        }
+      }
+    }
+  }
+
+  void _navigateToForgotPassword() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const ForgetPasswordPage()),
+    );
+  }
+
+  void _navigateToCreateAccount() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const SignUpScreen()),
+    );
+  }
+
+  // Function to create a single social sign-in button
+  Widget _buildSocialSignInButton({
+    required String label,
+    required Widget icon,
+    required VoidCallback onPressed,
+    Color backgroundColor = ColorManager.lightBlueBackground,
+    Color textColor = ColorManager.grey5,
+  }) {
+    return Expanded(
+      child: OutlinedButton(
+        onPressed: onPressed,
+        style: OutlinedButton.styleFrom(
+          backgroundColor: backgroundColor,
+          foregroundColor: textColor, // Text color for the button
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10.0), // Rounded corners
+          ),
+          side: BorderSide.none, // Explicitly remove the border
+          padding: const EdgeInsets.symmetric(vertical: 15.0, horizontal: 10.0), // Adjust padding
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 24,
+              height: 24,
+              child: Center(child: icon),
+            ),
+            const SizedBox(width: 8.0),
+            Align(
+              alignment: Alignment.topLeft,
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 16.0,
+                  fontWeight: FontWeight.normal,
+                  color: textColor,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget buildSocialSignInButtons(AuthService authService) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 0.0),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
+        children: [
+          _buildSocialSignInButton(
+            backgroundColor: ColorManager.lightBlueBackground,
+            label: 'Apple',
+            icon: const Icon(FontAwesomeIcons.apple, color: Colors.black, size: 20),
+            onPressed: () {
+              print('Sign in with Apple');
+              // Implement Apple sign-in logic here
+            },
+            textColor: ColorManager.darkGreyBlue,
+          ),
+          const SizedBox(width: 15.0),
+          _buildSocialSignInButton(
+            backgroundColor: ColorManager.lightBlueBackground,
+            label: 'Google',
+            icon: Image.asset(ImageAssets.google, height: 20.0),
+            onPressed: () => authService.signInWithGoogle(),
+            textColor: ColorManager.darkGreyBlue,
+          ),
+        ],
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final authState = ref.watch(authProvider);
+    final dio = ref.read(dioProvider);
+    final authService = AuthService(dio);
+
     return Scaffold(
-      backgroundColor: Colors.grey[300],
+      backgroundColor: Colors.white,
       body: SafeArea(
-        child: SingleChildScrollView(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minHeight: MediaQuery.of(context).size.height -
-                  MediaQuery.of(context).padding.top -
-                  MediaQuery.of(context).padding.bottom,
-            ),
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8.0),
-                      child: const Icon(Icons.lock, size: 80),
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Text(
+                    AppStrings.SignIn,
+                    style: TextStyle(
+                      fontSize: AppSize.s32,
+                      fontWeight: FontWeight.w600,
+                      color: ColorManager.blue,
                     ),
-                    const SizedBox(height: 30),
-                    Text(
-                      'Welcome back you\'ve been missed!',
-                      style: TextStyle(
-                        color: Colors.grey[700],
-                        fontSize: 16,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    AppStrings.welcomeMessage,
+                    style: TextStyle(
+                      fontSize: AppSize.s14,
+                      color: ColorManager.darkGreyBlue,
+                    ),
+                  ),
+                  const SizedBox(height: 88),
+
+                  // Phone Number
+                  TextFormField(
+                    controller: _phoneController,
+                    keyboardType: TextInputType.phone,
+                    decoration: InputDecoration(
+                      filled: true,
+                      fillColor:ColorManager.lightBlueBackground,
+                      hintText: AppStrings.phoneNumber,
+                      border: InputBorder.none, // No border by default
+                      // Re-added focusedBorder to be blue
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10.0),
+                        borderSide: BorderSide(color: ColorManager.blue, width: 1.0), // Blue border when focused
                       ),
-                      textAlign: TextAlign.center,
+                      enabledBorder: InputBorder.none, // No border when enabled
+                      contentPadding: const EdgeInsets.symmetric(vertical: 16.0, horizontal: 16.0),
                     ),
-                    const SizedBox(height: 20),
-                    MyTextField(
-                      controller: phoneController,
-                      hintText: 'phone Number',
-                      obscureText: false,
-                    ),
-                    const SizedBox(height: 8),
+                    validator: (value) {
+                      if (value == null || value.isEmpty) {
+                        return 'Please enter your phone number';
+                      }
+                      if (value.length < 10) {
+                        return 'Phone number must be at least 10 digits';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 16),
 
-                    MyTextField(
-                      controller: usernameController,
-                      hintText: 'Username',
-                      obscureText: false,
-                    ),
-                    const SizedBox(height: 8),
-                    MyTextField(
-                      controller: emailController,
-                      hintText: 'Email',
-                      obscureText: false,
-                    ),
-
-                    MyTextField(
-                      controller: passwordController,
-                      hintText: 'Password',
-                      obscureText: true,
-                    ),
-                    const SizedBox(height: 8),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 25.0),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          GestureDetector(
-                            onTap: () {
-                              // Add forgot password navigation here
-                            },
-                            child: Text(
-                              'Forgot password?',
-                              style: TextStyle(color: Colors.grey[600]),
-                            ),
-                          ),
-                        ],
+                  // Password
+                  TextFormField(
+                    controller: _passwordController,
+                    obscureText: _obscurePassword,
+                    decoration: InputDecoration(
+                      hintText: AppStrings.password,
+                      filled: true,
+                      fillColor:ColorManager.lightBlueBackground,
+                      border: InputBorder.none, // No border by default
+                      // Re-added focusedBorder to be blue
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10.0),
+                        borderSide: BorderSide(color: ColorManager.blue, width: 1.0), // Blue border when focused
                       ),
-                    ),
-                    const SizedBox(height: 20),
-                    MyButton(onTap: signUserIn),
-                    const SizedBox(height: 30),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 25.0),
-                      child: Row(
-                        children: [
-                          const Expanded(
-                              child: Divider(thickness: 0.5, color: Colors.grey)),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 10.0),
-                            child: Text(
-                              'or Continue with',
-                              style: TextStyle(color: Colors.grey[700]),
-                            ),
-                          ),
-                          const Expanded(
-                              child: Divider(thickness: 0.5, color: Colors.grey)),
-                        ],
+                      enabledBorder: InputBorder.none, // No border when enabled
+                      contentPadding: const EdgeInsets.symmetric(vertical: 16.0, horizontal: 16.0),
+
+                      suffixIcon: IconButton(
+                        icon: Icon(
+                          _obscurePassword
+                              ? Icons.visibility_off_outlined
+                              : Icons.visibility,
+                        ),
+                        onPressed: () {
+                          setState(() {
+                            _obscurePassword = !_obscurePassword;
+                          });
+                        },
                       ),
                     ),
-                    const SizedBox(height: 20),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        SquareTile(
-                          imagePath: ImageAssets.google,
-                          onTap: () => AuthService().signInWithGoogle(),
-                        ),
-                      ],
+                    validator: (value) {
+                      if (value == null || value.isEmpty) {
+                        return 'Please enter your password';
+                      }
+                      if (value.length < 6) {
+                        return 'Password must be at least 6 characters';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 8),
+
+                  // Forgot Password
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: _navigateToForgotPassword,
+                      child: Text(
+                        AppStrings.forgetPasswordQuestion,
+                        style: TextStyle(color: ColorManager.grey5),
+                      ),
                     ),
-                    const SizedBox(height: 30),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          'Not a member?',
-                          style: TextStyle(color: Colors.grey[700]),
+                  ),
+                  const SizedBox(height: AppSize.s16),
+
+                  // Divider
+                  Row(
+                    children: [
+                      const Expanded(child: Divider()),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Text(AppStrings.or,style: TextStyle(color: ColorManager.black,fontSize:AppSize.s14,fontFamily: 'Poppins' ),),
+                      ),
+                      const Expanded(child: Divider()),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Social login - Using the new function
+                  buildSocialSignInButtons(authService),
+
+                  const SizedBox(height: 50),
+
+                  // Login Button
+                  SizedBox(
+                    width: double.infinity,
+                    height: AppSize.s60,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: ColorManager.blue,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                        const SizedBox(width: 4),
-                        GestureDetector(
-                          onTap: () {
-                            // Navigate to register page
-                          },
-                          child: const Text(
-                            'Register now',
-                            style: TextStyle(
-                                color: Colors.blue,
-                                fontWeight: FontWeight.bold),
-                          ),
-                        ),
-                      ],
+                      ),
+                      onPressed: authState.isLoading ? null : _login,
+                      child: Text(AppStrings.login, style: TextStyle(color: Colors.white)),
                     ),
-                    const SizedBox(height: 30), // Added bottom padding
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: AppSize.s16),
+
+                  // Sign Up
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(AppStrings.dontHaveAccount),
+                      TextButton(
+                        onPressed: _navigateToCreateAccount,
+                        child: Text(
+                          AppStrings.SignUp,
+                          style: TextStyle(color: ColorManager.blue,fontWeight: FontWeight.bold,),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ),

@@ -3,11 +3,10 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:tawsilii/presentation/resources/strings_manager.dart';
 
+import '../Authentication/OTP/otp_page.dart';
 import '../Authentication/Login/login_page.dart';
-import '../Authentication/loginn/create_account.dart';
-import '../Authentication/loginn/login_screen.dart';
-import '../Authentication/otp.dart';
 import '../Home/Home_screen.dart';
+import '../Navigation_Bottom/navigation_bottom.dart';
 import '../Notifications/Notification_screen.dart';
 import '../onBoarding/onBoarding_view.dart';
 import '../profile_setup/profile_setup_screen.dart';
@@ -35,11 +34,11 @@ class RouteGenerator {
   static Route<dynamic> getRoute(RouteSettings settings) {
     switch (settings.name) {
       case Routes.OTP:
-        return MaterialPageRoute(builder: (_) => OTPScreen());
+        return MaterialPageRoute(builder: (_) => OTPPage());
         //////////////////////////////////////////////////////////
       case Routes.loginRoute:
-        return MaterialPageRoute(builder: (_) => LoginScreen());
-    //////////////////////////////////////////////////////////
+        return MaterialPageRoute(builder: (_) => SignInScreen());           //NavigationBottom());
+    //////////////////////////////////////////////////////////NavigationBottom
       case Routes.ProfileSetup:
         return MaterialPageRoute(builder: (_) => ProfileSetupScreen());
     //////////////////////////////////////////////////////////
@@ -50,7 +49,7 @@ class RouteGenerator {
         return MaterialPageRoute(builder: (_) => NotificationScreen(message:message));
     //////////////////////////////////////////////////////////
       case Routes.onBoardingRoute:
-        return MaterialPageRoute(builder: (_) => const OnBoardingView());
+        return MaterialPageRoute(builder: (_) =>  OnBoardingView());
     //////////////////////////////////////////////////////////
 
       case Routes.HomeRoute:

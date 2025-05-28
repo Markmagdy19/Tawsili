@@ -13,19 +13,18 @@ class ColorManager {
   // Background Colors
   static Color scaffoldBackground = const Color(0xFFF5F5F5);
   static Color cardBackground = const Color(0xFFFFFFFF);
+  static const  Color lightBlueBackground =  Color(0xFFECF2FC); // Added ECF2FC
 
   // Text Colors
   static Color textPrimary = const Color(0xFF212121);
   static Color textSecondary = const Color(0xFF757575);
   static Color textWhite = const Color(0xFFFFFFFF);
-
   // Grey Shades
   static Color grey = const Color(0xFFEFEFEF);
   static Color grey1 = const Color(0xFF707070);
   static Color grey2 = const Color(0xFF797979);
-  static Color grey3 = const Color(0xFFE0E0E0);
-  static Color grey4 = const Color(0xFFBDBDBD);
 
+  static  const Color grey5 =  Color(0XFF929292);
   // Standard Colors
   static Color white = const Color(0xFFFFFFFF);
   static Color black = const Color(0xFF000000);
@@ -42,6 +41,7 @@ class ColorManager {
   static Color darkCardBackground = const Color(0xFF1E1E1E);
   static Color darkTextPrimary = const Color(0xFFFFFFFF);
   static Color darkTextSecondary = const Color(0xFFBDBDBD);
+  static Color darkGreyBlue = const Color(0xFF61677D); // Added 61677D
 
   // Other Common Colors
   static Color red = const Color(0xFFF44336);
@@ -49,7 +49,8 @@ class ColorManager {
   static Color purple = const Color(0xFF9C27B0);
   static Color deepPurple = const Color(0xFF673AB7);
   static Color indigo = const Color(0xFF3F51B5);
-  static Color blue = const Color(0xFF2196F3);
+  static Color blue = const Color(0xFF1877F2); // Added 1877F2
+
   static Color lightBlue = const Color(0xFF03A9F4);
   static Color cyan = const Color(0xFF00BCD4);
   static Color teal = const Color(0xFF009688);

@@ -72,9 +72,7 @@ class StateRenderer extends StatelessWidget {
           _getMessage(message),
           _getRetryButton(AppStrings.ok.tr(), context)
         ]);
-      default:
-        return Container();
-    }
+      }
   }
 
   Widget _getPopUpDialog(BuildContext context, List<Widget> children) {

@@ -1,5 +1,5 @@
 import 'package:json_annotation/json_annotation.dart';
-import 'complaint.dart';
+import 'complaint_model/complaint.dart';
 
 part 'ride_summary.g.dart';
 

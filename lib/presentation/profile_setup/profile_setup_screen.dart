@@ -73,7 +73,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
       if (state.isSuccess && mounted) {
 
         Navigator.of(context).pushNamedAndRemoveUntil(
-         Routes.onBoardingRoute,
+         Routes.HomeRoute,
               (route) => false,
         );
       } else if (state.error != null && mounted) {

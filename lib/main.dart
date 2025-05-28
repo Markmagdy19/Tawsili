@@ -23,12 +23,20 @@ Future<void> main() async {
       options: DefaultFirebaseOptions.currentPlatform,
     );
 
-    // Initialize App Check
+    await Firebase.initializeApp();
     await FirebaseAppCheck.instance.activate(
-      webProvider: ReCaptchaV3Provider('recaptcha-v3-site-key'),
-      androidProvider: AndroidProvider.debug,
-      appleProvider: AppleProvider.debug,
+      androidProvider: AndroidProvider.debug, // or AndroidProvider.playIntegrity
+      appleProvider: AppleProvider.debug, // or AppleProvider.appAttest
     );
+
+
+
+    // Initialize App Check
+    // await FirebaseAppCheck.instance.activate(
+    //   webProvider: ReCaptchaV3Provider('recaptcha-v3-site-key'),
+    //   androidProvider: AndroidProvider.debug,
+    //   appleProvider: AppleProvider.debug,
+    // );
 
     // Initialize other services in parallel
     final (prefs, _) = await (

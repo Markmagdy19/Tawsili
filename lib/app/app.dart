@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
 import '../presentation/resources/routes_manager.dart';
 import '../presentation/resources/themes_manager.dart';
 import 'app_preference.dart';
@@ -61,7 +60,7 @@ class _AppContentState extends ConsumerState<_AppContent> {
       locale: context.locale,
       debugShowCheckedModeBanner: false,
       onGenerateRoute: RouteGenerator.getRoute,
-      initialRoute: Routes.loginRoute,
+      initialRoute: Routes.onBoardingRoute,
       theme: getApplicationTheme(),
     );
   }

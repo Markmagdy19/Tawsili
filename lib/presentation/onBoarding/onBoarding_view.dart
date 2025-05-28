@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import '../../app/app_preference.dart';
+
 import '../../app/constants.dart';
 import '../../domain/models/SliderViewObject.dart';
 import '../../domain/models/Slider_objects.dart';
@@ -25,22 +25,9 @@ class _OnBoardingViewState extends ConsumerState<OnBoardingView> {
   final PageController _pageController = PageController();
 
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _initialize();
-    });
-  }
-
-  Future<void> _initialize() async {
-    try {
-      final sharedPrefs = await ref.read(sharedPreferencesProvider.future);
-      final appPreferences = AppPreferences(sharedPrefs);
-      await appPreferences.setOnBoardingScreenViewed();
-      ref.read(onBoardingViewModelProvider.notifier).start();
-    } catch (e) {
-      debugPrint('OnBoarding initialization error: $e');
-    }
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
   }
 
   @override
@@ -58,14 +45,18 @@ class _OnBoardingViewState extends ConsumerState<OnBoardingView> {
           statusBarBrightness: Brightness.dark,
         ),
       ),
-      body: SafeArea(
-        child: _buildBody(state),
-      ),
+      body: _buildBody(state),
     );
   }
 
-  Widget _buildBody(SliderViewObject? state) {
-    if (state == null || state.isLoading) {
+  Widget _buildBody(SliderViewObject state) {
+    // Debugging prints to understand the state flow
+    print('OnBoardingView: isLoading: ${state.isLoading}');
+    print('OnBoardingView: hasError: ${state.hasError}, error: ${state.error}');
+    print('OnBoardingView: numOfSlides: ${state.numOfSlides}');
+    print('OnBoardingView: sliderObjects length: ${state.sliderObjects?.length}');
+
+    if (state.isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
 
@@ -74,14 +65,22 @@ class _OnBoardingViewState extends ConsumerState<OnBoardingView> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(AppStrings.onBoardingError.tr()),
+            Text(state.error ?? 'Error loading onboarding data'),
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: () => ref.refresh(onBoardingViewModelProvider),
-              child: Text(AppStrings.retry.tr()),
+              child: const Text('Retry'),
             ),
           ],
         ),
+      );
+    }
+
+    // Ensure sliderObjects is not null before accessing
+    if (state.sliderObjects == null || state.sliderObjects!.isEmpty) {
+      print('OnBoardingView: No onboarding data available. Displaying fallback.');
+      return Center(
+        child: Text(AppStrings.noOnboardingData.tr()), // Use a localized string for no data
       );
     }
 
@@ -95,6 +94,11 @@ class _OnBoardingViewState extends ConsumerState<OnBoardingView> {
               ref.read(onBoardingViewModelProvider.notifier).onPageChanged(index);
             },
             itemBuilder: (context, index) {
+              // Ensure the index is within bounds before accessing sliderObjects
+              if (index < 0 || index >= state.sliderObjects!.length) {
+                print('OnBoardingView: Index out of bounds: $index. Total slides: ${state.sliderObjects!.length}');
+                return Center(child: Text(AppStrings.errorLoadingSlide.tr())); // Handle out of bounds
+              }
               return OnBoardingPage(state.sliderObjects![index]);
             },
           ),
@@ -105,12 +109,6 @@ class _OnBoardingViewState extends ConsumerState<OnBoardingView> {
         ),
       ],
     );
-  }
-
-  @override
-  void dispose() {
-    _pageController.dispose();
-    super.dispose();
   }
 }
 
@@ -127,49 +125,33 @@ class _BottomNavigation extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final viewModel = ref.read(onBoardingViewModelProvider.notifier);
+    final bool isLastSlide = sliderViewObject.currentIndex == sliderViewObject.numOfSlides! - 1;
+    final bool isFirstSlide = sliderViewObject.currentIndex == 0; // New condition for first slide
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Align(
-          alignment: Alignment.centerRight,
-          child: Padding(
-            padding: const EdgeInsets.only(right: 20, top: 12),
-            child: TextButton(
-              onPressed: () => Navigator.pushReplacementNamed(
-                  context,
-                  Routes.HomeRoute
-              ),
-              child: Text(
-                AppStrings.skip,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: ColorManager.error,
-                  fontWeight: FontWeight.bold,
-                ),
-              ).tr(),
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
         Container(
           color: ColorManager.white,
           padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _buildArrowButton(
+              // Left arrow button (disabled/hidden on first slide)
+              isFirstSlide
+                  ? const SizedBox(width: 40, height: 40) // Placeholder for alignment
+                  : _buildArrowButton(
                 context,
                 icon: ImageAssets.leftArrowIc,
                 onTap: () {
                   pageController.animateToPage(
                     viewModel.goPrevious(),
-                    duration: const Duration(
-                        milliseconds: Constants.sliderAnimationTime
-                    ),
+                    duration: const Duration(milliseconds: Constants.sliderAnimationTime),
                     curve: Curves.easeInOut,
                   );
                 },
               ),
+              // Page indicators
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: List.generate(
@@ -188,15 +170,16 @@ class _BottomNavigation extends ConsumerWidget {
                   ),
                 ),
               ),
-              _buildArrowButton(
+              // Right arrow button / Finish button
+              isLastSlide
+                  ? _buildFinishButton(context)
+                  : _buildArrowButton( // Right arrow is always enabled unless it's the last slide
                 context,
                 icon: ImageAssets.rightArrowIc,
                 onTap: () {
                   pageController.animateToPage(
                     viewModel.goNext(),
-                    duration: const Duration(
-                        milliseconds: Constants.sliderAnimationTime
-                    ),
+                    duration: const Duration(milliseconds: Constants.sliderAnimationTime),
                     curve: Curves.easeInOut,
                   );
                 },
@@ -208,10 +191,14 @@ class _BottomNavigation extends ConsumerWidget {
     );
   }
 
-  Widget _buildArrowButton(BuildContext context, {
-    required String icon,
-    required VoidCallback onTap,
-  }) {
+  Widget _buildArrowButton(BuildContext context,
+      {required String icon, required VoidCallback onTap}) {
+    // Add a check to ensure the icon path is not empty
+    if (icon.isEmpty) {
+      // Return an empty SizedBox or a placeholder if the icon path is empty
+      return const SizedBox(width: 40, height: 40); // Adjust size as needed
+    }
+
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(30),
@@ -226,11 +213,31 @@ class _BottomNavigation extends ConsumerWidget {
           icon,
           width: 20,
           height: 20,
-          colorFilter: const ColorFilter.mode(
-            Colors.black,
-            BlendMode.srcIn,
-          ),
+          colorFilter: const ColorFilter.mode(Colors.black, BlendMode.srcIn),
         ),
+      ),
+    );
+  }
+
+  Widget _buildFinishButton(BuildContext context) {
+    return InkWell(
+      onTap: () {
+        Navigator.pushReplacementNamed(context, Routes.loginRoute);
+      },
+      borderRadius: BorderRadius.circular(AppSize.s14), // Use a rounded corner for the button
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: AppPadding.p20, vertical: AppPadding.p10),
+        decoration: BoxDecoration(
+          color: ColorManager.blue, // Use a primary color for the finish button
+          borderRadius: BorderRadius.circular(AppSize.s14),
+        ),
+        child: Text(
+          AppStrings.finish, // "Finish" text
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+            color: ColorManager.white,
+            fontWeight: FontWeight.bold,
+          ),
+        ).tr(),
       ),
     );
   }
@@ -243,6 +250,9 @@ class OnBoardingPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Debugging print for subtitle
+    print('OnBoardingPage: Subtitle content: "${_sliderObject.subTitle}"');
+
     return SingleChildScrollView(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -274,16 +284,30 @@ class OnBoardingPage extends StatelessWidget {
               constraints: BoxConstraints(
                 maxHeight: MediaQuery.of(context).size.height * 0.4,
               ),
-              child: _sliderObject.image.startsWith('http')
+              child: _sliderObject.image.toLowerCase().startsWith('http')
                   ? Image.network(
                 _sliderObject.image,
                 fit: BoxFit.contain,
-                errorBuilder: (context, error, stackTrace) =>
-                    SvgPicture.asset(ImageAssets.onboardingLogo1),
+                errorBuilder: (context, error, stackTrace) {
+                  // Fallback for network image loading errors
+                  return const SizedBox.shrink();
+                },
               )
-                  : SvgPicture.asset(
+                  : (_sliderObject.image.isNotEmpty // Check if local asset path is not empty
+                  ? (_sliderObject.image.toLowerCase().endsWith('.svg') // Check if it's an SVG
+                  ? SvgPicture.asset(
                 _sliderObject.image,
                 fit: BoxFit.contain,
+              )
+                  : Image.asset( // Assume it's a PNG or other image format
+                _sliderObject.image,
+                fit: BoxFit.contain,
+                errorBuilder: (context, error, stackTrace) {
+                  // Fallback for local image loading errors (e.g., if path is wrong or file corrupted)
+                  return const SizedBox.shrink();
+                },
+              ))
+                  : const SizedBox.shrink() // Fallback if local asset path is empty, show nothing
               ),
             ),
             const SizedBox(height: 32),

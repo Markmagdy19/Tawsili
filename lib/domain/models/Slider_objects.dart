@@ -1,19 +1,26 @@
-import 'package:json_annotation/json_annotation.dart';
-
-part 'Slider_objects.g.dart';
-
-@JsonSerializable()
 class SliderObject {
-  String title;
-  String subTitle;
-  String image;
+  final String title;
+  final String subTitle; // This property name is fine
+  final String image;
 
-  SliderObject(this.title, this.subTitle, this.image);
+  SliderObject({
+    required this.title,
+    required this.subTitle,
+    required this.image,
+  });
 
-  // Factory constructor for creating a new SliderObject instance from a JSON map
-  factory SliderObject.fromJson(Map<String, dynamic> json) =>
-      _$SliderObjectFromJson(json);
+  factory SliderObject.fromJson(Map<String, dynamic> json) {
+    print('SliderObject.fromJson: Raw JSON for slide: $json'); // Debug print
+    final String title = json['title'] ?? '';
+    final String subTitle = json['subtitle'] ?? ''; // Should be 'subtitle' (lowercase 's')
+    final String image = json['image'] ?? '';
 
-  // Method to convert this instance to a JSON map
-  Map<String, dynamic> toJson() => _$SliderObjectToJson(this);
+    print('SliderObject.fromJson: Parsed title: "$title", subtitle: "$subTitle", image: "$image"'); // Debug print
+
+    return SliderObject(
+      title: title,
+      subTitle: subTitle,
+      image: image,
+    );
+  }
 }

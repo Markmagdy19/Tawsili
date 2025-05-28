@@ -1,7 +1,7 @@
 import 'Slider_objects.dart';
 import 'package:json_annotation/json_annotation.dart';
-part 'SliderViewObject.g.dart';
 
+part 'SliderViewObject.g.dart';
 @JsonSerializable()
 class SliderViewObject {
  final List<SliderObject>? sliderObjects;
@@ -9,36 +9,35 @@ class SliderViewObject {
  final int? currentIndex;
  final String? error;
  final bool isLoading;
+ final String? statusMessage;
 
- SliderViewObject(
-     this.sliderObjects,
-     this.numOfSlides,
-     this.currentIndex,
-     ) : error = null, isLoading = false;
+ SliderViewObject({
+  required this.sliderObjects,
+  required this.numOfSlides,
+  required this.currentIndex,
+  this.statusMessage,
+ })  : error = null,
+      isLoading = false;
 
  SliderViewObject.loading()
      : sliderObjects = null,
       numOfSlides = null,
       currentIndex = null,
       error = null,
+      statusMessage = null,
       isLoading = true;
 
  SliderViewObject.error(this.error)
      : sliderObjects = null,
       numOfSlides = null,
       currentIndex = null,
+      statusMessage = null,
       isLoading = false;
 
  bool get hasError => error != null;
 
+ factory SliderViewObject.fromJson(Map<String, dynamic> json) =>
+     _$SliderViewObjectFromJson(json);
 
-
-
-
-  // Factory constructor for creating a new SliderViewObject instance from a JSON map
-  factory SliderViewObject.fromJson(Map<String, dynamic> json) =>
-      _$SliderViewObjectFromJson(json);
-
-  // Method to convert this instance to a JSON map
-  Map<String, dynamic> toJson() => _$SliderViewObjectToJson(this);
+ Map<String, dynamic> toJson() => _$SliderViewObjectToJson(this);
 }

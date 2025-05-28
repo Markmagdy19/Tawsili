@@ -8,11 +8,13 @@ part of 'SliderViewObject.dart';
 
 SliderViewObject _$SliderViewObjectFromJson(Map<String, dynamic> json) =>
     SliderViewObject(
-      (json['sliderObjects'] as List<dynamic>?)
-          ?.map((e) => SliderObject.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      (json['numOfSlides'] as num?)?.toInt(),
-      (json['currentIndex'] as num?)?.toInt(),
+      sliderObjects:
+          (json['sliderObjects'] as List<dynamic>?)
+              ?.map((e) => SliderObject.fromJson(e as Map<String, dynamic>))
+              .toList(),
+      numOfSlides: (json['numOfSlides'] as num?)?.toInt(),
+      currentIndex: (json['currentIndex'] as num?)?.toInt(),
+      statusMessage: json['statusMessage'] as String?,
     );
 
 Map<String, dynamic> _$SliderViewObjectToJson(SliderViewObject instance) =>
@@ -20,4 +22,5 @@ Map<String, dynamic> _$SliderViewObjectToJson(SliderViewObject instance) =>
       'sliderObjects': instance.sliderObjects,
       'numOfSlides': instance.numOfSlides,
       'currentIndex': instance.currentIndex,
+      'statusMessage': instance.statusMessage,
     };
