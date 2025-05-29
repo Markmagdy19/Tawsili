@@ -185,9 +185,9 @@ class _ForgetPasswordPageState extends State<ForgetPasswordPage> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       _buildDot(isActive: true),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: AppSize.s12),
                       _buildDot(isActive: false),
-                      const SizedBox(width: 12),
+                      const SizedBox(width:AppSize.s12),
                       _buildDot(isActive: false),
                     ],
                   ),

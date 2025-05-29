@@ -3,7 +3,7 @@ import 'package:dio/dio.dart';
 import '../../../app/constants.dart';
 import '../../profile_setup/profile_setup_screen.dart';
 import '../Register/SignUp/sign_up.dart';
-import '../newPassword/new_password_screen.dart';
+import '../newPassword/reset_password_screen.dart';
 
 class OTPLogic {
   final BuildContext context;
@@ -62,7 +62,7 @@ class OTPLogic {
           SnackBar(content: Text('Success: ${response.statusCode} - $message')),
         );
         Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (context) => const NewPasswordScreen()),
+          MaterialPageRoute(builder: (context) => const ResetPasswordScreen()),
         );
       } else {
         final String errorMessage =

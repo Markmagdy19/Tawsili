@@ -77,10 +77,9 @@ class SignUpScreenState extends ConsumerState<SignUpScreen> {
         );
       } else if (state.error != null && mounted) {
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
-        // When there's an error, state.error holds the message returned by the API
-        // or a generic error message from AuthService.
+
         print('API Response Status: FAILED');
-        print('API Response Message: ${state.error!}'); // Print the specific error message
+        print('API Response Message: ${state.error!}');
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Error: ${state.error!}')),
         );
@@ -176,14 +175,16 @@ class SignUpScreenState extends ConsumerState<SignUpScreen> {
   Widget build(BuildContext context) {
     final signUpState = ref.watch(signUpProvider);
     final authService = ref.read(authServiceProvider);
-    return PopScope(
-        canPop: false,
-        onPopInvoked: (didPop) {
-          if (!didPop) {
-            SystemNavigator.pop();
-          }
-        },
-        child: Scaffold(
+     return
+    //   PopScope(
+    //     canPop: false,
+    //     onPopInvoked: (didPop) {
+    //       if (!didPop) {
+    //         SystemNavigator.pop();
+    //       }
+    //     },
+    //     child:
+        Scaffold(
           backgroundColor: Colors.white,
           body: SafeArea(
             child: Center(
@@ -531,7 +532,6 @@ class SignUpScreenState extends ConsumerState<SignUpScreen> {
               ),
             ),
           ),
-        )
-    );
+        );
   }
 }
