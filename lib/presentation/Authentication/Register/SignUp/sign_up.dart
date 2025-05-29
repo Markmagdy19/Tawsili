@@ -1,73 +1,18 @@
+// lib/presentation/sign_up/sign_up_screen.dart
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:tawsilii/presentation/resources/values_manager.dart';
-import '../../../resources/assets_manager.dart';
-import '../../../resources/color_manager.dart';
-import '../../../resources/strings_manager.dart';
-
-import 'package:dio/dio.dart';
+import 'package:tawsilii/presentation/resources/assets_manager.dart';
+import 'package:tawsilii/presentation/resources/color_manager.dart';
+import 'package:tawsilii/presentation/resources/strings_manager.dart';
 
 import '../../Login/auth_service-login.dart';
 import '../../Login/login_page.dart';
+import 'auth_service.dart';
 import 'otp_registration.dart';
-
-
-
-
-class SignUpState {
-  final bool isLoading;
-  final String? error;
-  final bool isSignedUp;
-
-  SignUpState({this.isLoading = false, this.error, this.isSignedUp = false});
-
-  SignUpState copyWith({bool? isLoading, String? error, bool? isSignedUp}) {
-    return SignUpState(
-      isLoading: isLoading ?? this.isLoading,
-      error: error, // error is not nullable, so pass null to clear
-      isSignedUp: isSignedUp ?? this.isSignedUp,
-    );
-  }
-}
-
-class SignUpNotifier extends StateNotifier<SignUpState> {
-  final AuthService _signUpAuthService;
-
-  SignUpNotifier(this._signUpAuthService) : super(SignUpState());
-
-  Future<void> signUp({
-    required String firstName,
-    required String lastName,
-    required String phone,
-    required String password,
-    required String email, // Added email
-  }) async {
-    state = state.copyWith(isLoading: true, error: null);
-    try {
-      final dio = Dio();
-      // Simulate an API call
-      await Future.delayed(const Duration(seconds: 2));
-      print('Signing up with:');
-      print('First Name: $firstName');
-      print('Last Name: $lastName');
-      print('Phone: $phone');
-      print('Email: $email'); // Print email
-      print('Password: $password');
-
-
-      state = state.copyWith(isLoading: false, isSignedUp: true);
-    } catch (e) {
-      state = state.copyWith(isLoading: false, error: e.toString(), isSignedUp: false);
-    }
-  }
-}
-
-final AuthServiceProvider = Provider((ref) => AuthService(ref.read(dioProvider)));
-final signUpProvider = StateNotifierProvider<SignUpNotifier, SignUpState>(
-      (ref) => SignUpNotifier(ref.read(AuthServiceProvider)),
-);
 
 
 class SignUpScreen extends ConsumerStatefulWidget {
@@ -82,11 +27,11 @@ class SignUpScreenState extends ConsumerState<SignUpScreen> {
   final _firstNameController = TextEditingController();
   final _lastNameController = TextEditingController();
   final PhoneController = TextEditingController();
-  final _emailController = TextEditingController(); // New: Email controller
+  final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  final _confirmPasswordController = TextEditingController(); // New: Confirm Password controller
+  final _confirmPasswordController = TextEditingController();
   bool _obscurePassword = true;
-  bool _obscureConfirmPassword = true; // New: For confirm password visibility
+  bool _obscureConfirmPassword = true;
   bool _agreedToTerms = false;
 
   @override
@@ -94,32 +39,50 @@ class SignUpScreenState extends ConsumerState<SignUpScreen> {
     _firstNameController.dispose();
     _lastNameController.dispose();
     PhoneController.dispose();
-    _emailController.dispose(); // Dispose email controller
+    _emailController.dispose();
     _passwordController.dispose();
-    _confirmPasswordController.dispose(); // Dispose confirm password controller
+    _confirmPasswordController.dispose();
     super.dispose();
   }
 
   Future<void> _createAccount() async {
     if (_formKey.currentState!.validate() && _agreedToTerms) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Creating account...')), // Use const for SnackBar
+      );
+
       await ref.read(signUpProvider.notifier).signUp(
         firstName: _firstNameController.text,
         lastName: _lastNameController.text,
         phone: PhoneController.text,
-        email: _emailController.text, // Pass email to the signUp method
+        email: _emailController.text,
         password: _passwordController.text,
       );
 
       final state = ref.read(signUpProvider);
 
       if (state.isSignedUp && mounted) {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        // Here, the API response's success message is within state.message if your notifier passed it.
+        // For direct output, we'll print what we know:
+        print('API Response Status: SUCCESS');
+        print('API Response Message: Registration successful!'); // Assuming the notifier sets isSignedUp on success
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Registration successful! Redirecting...')),
+        );
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(builder: (context) =>  OTPPageRegistration()),
         );
       } else if (state.error != null && mounted) {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        // When there's an error, state.error holds the message returned by the API
+        // or a generic error message from AuthService.
+        print('API Response Status: FAILED');
+        print('API Response Message: ${state.error!}'); // Print the specific error message
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(state.error!)),
+          SnackBar(content: Text('Error: ${state.error!}')),
         );
       }
     } else if (!_agreedToTerms) {
@@ -132,7 +95,7 @@ class SignUpScreenState extends ConsumerState<SignUpScreen> {
   void _navigateToSignIn() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => const SignInScreen()), // Assuming SignInScreen exists
+      MaterialPageRoute(builder: (context) => const SignInScreen()),
     );
   }
 
@@ -157,7 +120,7 @@ class SignUpScreenState extends ConsumerState<SignUpScreen> {
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 15.0, horizontal: 10.0),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.start, // Center contents
+              mainAxisAlignment: MainAxisAlignment.start,
               children: [
                 SizedBox(
                   width: 24,
@@ -181,7 +144,7 @@ class SignUpScreenState extends ConsumerState<SignUpScreen> {
     );
   }
 
-  Widget buildSocialSignInButtons(AuthService authService) {
+  Widget buildSocialSignInButtons(AuthService AuthService) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 0.0),
       child: Row(
@@ -202,7 +165,7 @@ class SignUpScreenState extends ConsumerState<SignUpScreen> {
             backgroundColor: ColorManager.lightBlueBackground,
             label: 'Google',
             icon: Image.asset(ImageAssets.google, height: 20.0),
-            onPressed: () => authService.handleGoogleBtnClick(context),
+            onPressed: () => AuthService.handleGoogleBtnClick(context),
             textColor: ColorManager.darkGreyBlue,
           ),
         ],
@@ -213,12 +176,11 @@ class SignUpScreenState extends ConsumerState<SignUpScreen> {
   @override
   Widget build(BuildContext context) {
     final signUpState = ref.watch(signUpProvider);
-    final signUpAuthService = ref.read(AuthServiceProvider); // Get the signup service
-    return PopScope( // Use PopScope for newer Flutter versions (Flutter 3.16+)
-        canPop: false, // Prevent default back navigation
+    final authService = ref.read(authServiceProvider);
+    return PopScope(
+        canPop: false,
         onPopInvoked: (didPop) {
           if (!didPop) {
-            // If the pop gesture was not handled by other means, close the app
             SystemNavigator.pop();
           }
         },
@@ -233,9 +195,9 @@ class SignUpScreenState extends ConsumerState<SignUpScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      SizedBox(height: AppSize.s50), // Added top spacing
+                      SizedBox(height: AppSize.s50),
                       Text(
-                        AppStrings.SignUp, // Changed to Sign Up
+                        AppStrings.SignUp,
                         style: TextStyle(
                           fontSize: AppSize.s32,
                           fontWeight: FontWeight.w600,
@@ -245,13 +207,13 @@ class SignUpScreenState extends ConsumerState<SignUpScreen> {
                       const SizedBox(height: 8),
                       Text(
                         AppStrings.welcomeMessage,
-                        textAlign: TextAlign.center, // Center the welcome message
+                        textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: AppSize.s14,
                           color: ColorManager.darkGreyBlue,
                         ),
                       ),
-                      SizedBox(height: AppSize.s88), // Spacing before text fields
+                      SizedBox(height: AppSize.s88),
 
                       // Name Field
                       Row(
@@ -312,7 +274,7 @@ class SignUpScreenState extends ConsumerState<SignUpScreen> {
                       // Phone Number
                       TextFormField(
                         controller: PhoneController,
-                        keyboardType: TextInputType.phone, // Changed to phone
+                        keyboardType: TextInputType.phone,
                         decoration: InputDecoration(
                           filled: true,
                           fillColor: ColorManager.lightBlueBackground,
@@ -337,7 +299,7 @@ class SignUpScreenState extends ConsumerState<SignUpScreen> {
                       ),
                       const SizedBox(height: 16),
 
-                      // New: Email Field
+                      // Email Field
                       TextFormField(
                         controller: _emailController,
                         keyboardType: TextInputType.emailAddress,
@@ -405,7 +367,7 @@ class SignUpScreenState extends ConsumerState<SignUpScreen> {
                       ),
                       const SizedBox(height: 16),
 
-                      // New: Confirm Password Field
+                      // Confirm Password Field
                       TextFormField(
                         controller: _confirmPasswordController,
                         obscureText: _obscureConfirmPassword,
@@ -444,7 +406,7 @@ class SignUpScreenState extends ConsumerState<SignUpScreen> {
                         },
                       ),
 
-                      const SizedBox(height: 30), // Spacing before Or divider
+                      const SizedBox(height: 30),
 
                       // Divider
                       Row(
@@ -465,10 +427,9 @@ class SignUpScreenState extends ConsumerState<SignUpScreen> {
                       ),
                       const SizedBox(height: 16),
 
-                      // Social login - Using the new function
-                      buildSocialSignInButtons(signUpAuthService), // Pass the signup service
 
-                      const SizedBox(height: 20), // Spacing before terms checkbox
+                      buildSocialSignInButtons(authService),
+                      const SizedBox(height: 20),
 
                       // Terms and Privacy Policy Checkbox
                       Row(
@@ -483,7 +444,7 @@ class SignUpScreenState extends ConsumerState<SignUpScreen> {
                             },
                             activeColor: ColorManager.blue,
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(4), // Slightly rounded square
+                              borderRadius: BorderRadius.circular(4),
                             ),
                           ),
                           Expanded(
@@ -497,10 +458,8 @@ class SignUpScreenState extends ConsumerState<SignUpScreen> {
                                     style: TextStyle(
                                       color: ColorManager.blue,
                                       fontWeight: FontWeight.bold,
-                                      decoration: TextDecoration.underline, // Underline for link
+                                      decoration: TextDecoration.underline,
                                     ),
-                                    // Add actual onTap for navigation if needed
-                                    // recognizer: TapGestureRecognizer()..onTap = () { /* navigate to terms */ },
                                   ),
                                   const TextSpan(text: ' and '),
                                   TextSpan(
@@ -508,10 +467,8 @@ class SignUpScreenState extends ConsumerState<SignUpScreen> {
                                     style: TextStyle(
                                       color: ColorManager.blue,
                                       fontWeight: FontWeight.bold,
-                                      decoration: TextDecoration.underline, // Underline for link
+                                      decoration: TextDecoration.underline,
                                     ),
-                                    // Add actual onTap for navigation if needed
-                                    // recognizer: TapGestureRecognizer()..onTap = () { /* navigate to privacy policy */ },
                                   ),
                                 ],
                               ),
@@ -519,7 +476,7 @@ class SignUpScreenState extends ConsumerState<SignUpScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 30), // Spacing before Create Account button
+                      const SizedBox(height: 30),
 
                       // Create Account Button
                       SizedBox(
@@ -531,15 +488,19 @@ class SignUpScreenState extends ConsumerState<SignUpScreen> {
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            elevation: 0, // No shadow as in the image
+                            elevation: 0,
                           ),
-                          onPressed: signUpState.isLoading || !_agreedToTerms ? null : _createAccount, // Disable if loading or terms not agreed
-                          child: Text(
-                            AppStrings.createAccount, // Changed to Create Account
+                          onPressed: signUpState.isLoading || !_agreedToTerms
+                              ? null
+                              : _createAccount,
+                          child: signUpState.isLoading
+                              ? const CircularProgressIndicator(color: Colors.white)
+                              : Text(
+                            AppStrings.createAccount,
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: AppSize.s18,
-                              fontWeight: FontWeight.bold, // Bold as in the image
+                              fontWeight: FontWeight.bold,
                             ),
                           ),
                         ),
@@ -550,7 +511,7 @@ class SignUpScreenState extends ConsumerState<SignUpScreen> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            AppStrings.doYouHaveAccount, // Changed string
+                            AppStrings.doYouHaveAccount,
                             style: TextStyle(color: ColorManager.black),
                           ),
                           TextButton(
