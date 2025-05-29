@@ -154,10 +154,9 @@ class SignUpScreenState extends ConsumerState<SignUpScreen> {
             backgroundColor: ColorManager.lightBlueBackground,
             label: 'Apple',
             icon: const Icon(FontAwesomeIcons.apple, color: Colors.black, size: 20),
-            onPressed: () {
-              print('Sign in with Apple');
-              // Implement Apple sign-in logic here
-            },
+    onPressed: () => AuthService.signInWithApple,
+
+
             textColor: ColorManager.darkGreyBlue,
           ),
           const SizedBox(width: 15.0),

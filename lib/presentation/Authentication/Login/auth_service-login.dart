@@ -1,12 +1,11 @@
 import 'dart:io';
 import 'dart:developer';
-
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-
 
 
 import '../../../app/constants.dart';
@@ -17,8 +16,11 @@ import '../../profile_setup/profile_setup_screen.dart';
 class APIs {
   static FirebaseAuth auth = FirebaseAuth.instance;
 
-  static Future<bool> userExists() async {
+Stream<User?> authStateChanges() => auth.authStateChanges();
+String getUserEmail() => auth.currentUser?.email ??"User";
 
+
+  static Future<bool> userExists() async {
     await Future.delayed(const Duration(seconds: 1)); // Simulate network call
     log('APIs.userExists called');
     return false;
@@ -61,7 +63,8 @@ class AuthService {
           await APIs.createUser();
           if (context.mounted) {
             Navigator.pushReplacement(
-                context, MaterialPageRoute(builder: (_) =>  ProfileSetupScreen()));
+                context,
+                MaterialPageRoute(builder: (_) => ProfileSetupScreen()));
           }
         }
       }
@@ -92,7 +95,8 @@ class AuthService {
         );
       }
 
-      final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+      final GoogleSignInAuthentication googleAuth = await googleUser
+          .authentication;
       final credential = GoogleAuthProvider.credential(
         accessToken: googleAuth.accessToken,
         idToken: googleAuth.idToken,
@@ -171,7 +175,8 @@ class AuthService {
   }) async {
     // Simulate an API call
     await Future.delayed(const Duration(seconds: 2));
-    log('Signing up with: Name: $name, Email/Phone: $phone, Password: $password');
+    log(
+        'Signing up with: Name: $name, Email/Phone: $phone, Password: $password');
     try {
       final response = await _dio.post(
           '${Constants.baseUrl}/v1/auth/client/register',
@@ -189,6 +194,29 @@ class AuthService {
       throw Exception('Signup failed: $e');
     }
   }
+
+
+  Future<UserCredential?> signInWithApple() async {
+    try {
+      final appleCredential = await SignInWithApple.getAppleIDCredential(
+        scopes:[AppleIDAuthorizationScopes.email,
+          AppleIDAuthorizationScopes.fullName,] );
+final oAuthCredential = OAuthProvider("apple.com").credential(
+  idToken: appleCredential.identityToken,
+  accessToken: appleCredential.authorizationCode
+);
+return await _firebaseAuth.signInWithCredential(oAuthCredential);
+    }catch (e){
+      print("Error During sign in with Apple: $e");
+      return null;
+    }
+  }
+
+
+  Future<void> signOut()async{
+    await _firebaseAuth.signOut();
+  }
+
 }
 
 final authServiceProvider = Provider((ref) {
