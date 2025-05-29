@@ -226,28 +226,34 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
         color: ColorManager.grey5,
         borderRadius: BorderRadius.circular(AppSize.s12),
       ),
-      child: TextFormField(
-        controller: controller,
-        obscureText: obscureText,
-        validator: (value) {
-          if (value == null || value.isEmpty) return 'Field cannot be empty';
-          if (value.length < 6) return 'Password must be at least 6 characters';
-          return null;
-        },
-        decoration: InputDecoration(
-          hintText: hintText,
-          hintStyle: TextStyle(color: ColorManager.grey),
-          contentPadding: const EdgeInsets.symmetric(vertical: AppSize.s16, horizontal: AppSize.s16),
-          border: InputBorder.none,
-          suffixIcon: IconButton(
-            icon: Icon(
-              obscureText ? Icons.visibility_off_outlined : Icons.visibility,
-              color: ColorManager.grey,
-            ),
-            onPressed: toggleObscure,
-          ),
-        ),
-      ),
+      child:  TextFormField(
+    controller: controller,
+    obscureText: _obscurePassword,
+    decoration: InputDecoration(
+    hintText: hintText,
+    filled: true,
+    fillColor: ColorManager.lightBlueBackground,
+    border: InputBorder.none,
+    focusedBorder: OutlineInputBorder(
+    borderRadius: BorderRadius.circular(10.0),
+    borderSide: BorderSide(color: ColorManager.blue, width: 1.0),
+    ),
+    enabledBorder: InputBorder.none,
+    contentPadding: const EdgeInsets.symmetric(vertical: 16.0, horizontal: 16.0),
+    suffixIcon: IconButton(
+    icon: Icon(
+    _obscurePassword
+    ? Icons.visibility_off_outlined
+        : Icons.visibility,
+    ),
+    onPressed: () {
+    setState(() {
+    _obscurePassword = !_obscurePassword;
+    });
+    },
+    ),
+    ),
+      )
     );
   }
   Widget _buildDot({required bool isActive}) {
