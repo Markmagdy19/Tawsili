@@ -29,24 +29,32 @@ class _OnBoardingViewState extends ConsumerState<OnBoardingView> {
     _pageController.dispose();
     super.dispose();
   }
-
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(onBoardingViewModelProvider);
 
-    return Scaffold(
-      backgroundColor: ColorManager.white,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
+    return PopScope( // Use PopScope for newer Flutter versions (Flutter 3.16+)
+      canPop: false, // Prevent default back navigation
+      onPopInvoked: (didPop) {
+        if (!didPop) {
+          // If the pop gesture was not handled by other means, close the app
+          SystemNavigator.pop();
+        }
+      },
+      child: Scaffold( // PopScope's child should be the Scaffold
         backgroundColor: ColorManager.white,
-        elevation: AppSize.s0,
-        systemOverlayStyle: SystemUiOverlayStyle(
-          statusBarColor: ColorManager.white,
-          statusBarBrightness: Brightness.dark,
+        appBar: AppBar(
+          automaticallyImplyLeading: false,
+          backgroundColor: ColorManager.white,
+          elevation: AppSize.s0,
+          systemOverlayStyle: SystemUiOverlayStyle(
+            statusBarColor: ColorManager.white,
+            statusBarBrightness: Brightness.dark,
+          ),
         ),
-      ),
-      body: _buildBody(state),
-    );
+        body: _buildBody(state),
+      ), // Closing parenthesis for Scaffold
+    ); // Closing parenthesis for PopScope
   }
 
   Widget _buildBody(SliderViewObject state) {

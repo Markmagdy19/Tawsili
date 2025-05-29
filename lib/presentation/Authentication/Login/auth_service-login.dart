@@ -1,9 +1,36 @@
+import 'dart:io';
+import 'dart:developer';
+
 import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
+
+
 import '../../../app/constants.dart';
+import '../../../app/utils.dart';
+import '../../Home/Home_screen.dart';
+import '../../profile_setup/profile_setup_screen.dart';
+
+class APIs {
+  static FirebaseAuth auth = FirebaseAuth.instance;
+
+  static Future<bool> userExists() async {
+
+    await Future.delayed(const Duration(seconds: 1)); // Simulate network call
+    log('APIs.userExists called');
+    return false;
+  }
+
+  static Future<void> createUser() async {
+    // Example: Create a new user document in your backend/database
+    await Future.delayed(const Duration(seconds: 1)); // Simulate network call
+    log('APIs.createUser called');
+  }
+}
+
 
 final dioProvider = Provider((ref) => Dio());
 
@@ -14,46 +41,87 @@ class AuthService {
 
   AuthService(this._dio);
 
-  Future<UserCredential> signInWithGoogle() async {
+
+  Future<void> handleGoogleBtnClick(BuildContext context) async {
+    Dialogs.showProgressBar(context);
     try {
+      final UserCredential? userCredential = await _signInWithGoogle(context);
+      Navigator.pop(context); // Dismiss progress bar
+
+      if (userCredential != null) {
+        log('User: ${userCredential.user?.uid}');
+        log('User Email: ${userCredential.user?.email}');
+
+        if (await APIs.userExists()) {
+          if (context.mounted) {
+            Navigator.pushReplacement(
+                context, MaterialPageRoute(builder: (_) => const HomeScreen()));
+          }
+        } else {
+          await APIs.createUser();
+          if (context.mounted) {
+            Navigator.pushReplacement(
+                context, MaterialPageRoute(builder: (_) =>  ProfileSetupScreen()));
+          }
+        }
+      }
+    } catch (error) {
+      log('Error during Google Sign-In: $error');
+      if (context.mounted) {
+        // Error message already handled by _signInWithGoogle, but good to have a fallback
+        Dialogs.showSnackbar(context, 'Failed to sign in with Google');
+      }
+      Navigator.pop(context); // Dismiss progress bar even on error
+    }
+  }
+
+  Future<UserCredential?> _signInWithGoogle(BuildContext context) async {
+    try {
+      // Simplified internet connection check
+      final result = await InternetAddress.lookup('example.com');
+      if (result.isEmpty || result[0].rawAddress.isEmpty) {
+        throw const SocketException('No internet connection');
+      }
+
+      // Start Google Sign-In process
       final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
       if (googleUser == null) {
         throw FirebaseAuthException(
-          code: 'aborted-by-user',
-          message: 'Sign in was cancelled by the user',
+          code: 'ERROR_ABORTED_BY_USER',
+          message: 'Sign in aborted by user',
         );
       }
 
-      final GoogleSignInAuthentication googleAuth =
-          await googleUser.authentication;
-
-      final AuthCredential credential = GoogleAuthProvider.credential(
+      final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+      final credential = GoogleAuthProvider.credential(
         accessToken: googleAuth.accessToken,
         idToken: googleAuth.idToken,
       );
 
       return await _firebaseAuth.signInWithCredential(credential);
-    } on FirebaseAuthException catch (e) {
-      throw _handleFirebaseAuthException(e);
     } catch (e) {
-      throw FirebaseAuthException(
-        code: 'google-sign-in-failed',
-        message: e.toString(),
-      );
+      log('_signInWithGoogle error: $e'); // Improved logging
+      if (context.mounted) {
+        String errorMessage = 'Something Went Wrong (Check Internet!)';
+        if (e is SocketException) {
+          errorMessage = 'No internet connection';
+        } else if (e is FirebaseAuthException) {
+          errorMessage = e.message ?? 'Firebase Auth error';
+        }
+        Dialogs.showSnackbar(context, errorMessage); // Improved error messages
+      }
+      return null;
     }
   }
 
-  FirebaseAuthException _handleFirebaseAuthException(FirebaseAuthException e) {
-    return e;
-  }
-
+  // This method is now part of AuthService
   Future<void> login(String phoneNumber, String password) async {
     try {
-      print('⏳ Attempting login with phone: $phoneNumber');
+      log('⏳ Attempting login with phone: $phoneNumber');
 
       final url = '${Constants.baseUrl}/v1/auth/client/login';
-      print('🌐 Sending request to: $url');
-      print(
+      log('🌐 Sending request to: $url');
+      log(
         '📦 Request payload: {phone_number: $phoneNumber, password: ******}',
       );
 
@@ -62,40 +130,40 @@ class AuthService {
         data: {'phone_number': phoneNumber, 'password': password},
       );
 
-      print('✅ Response received - Status Code: ${response.statusCode}');
-      print('📦 Response data: ${response.data}');
+      log('✅ Response received - Status Code: ${response.statusCode}');
+      log('📦 Response data: ${response.data}');
 
       if (response.statusCode != 200) {
-        print('❌ Login failed - Status code: ${response.statusCode}');
-        print('🔍 Response data: ${response.data}');
+        log('❌ Login failed - Status code: ${response.statusCode}');
+        log('🔍 Response data: ${response.data}');
         throw Exception('Login failed with status ${response.statusCode}');
       }
 
       final token = response.data['token'];
       if (token != null) {
-        print('🔑 Token received: ${token.substring(0, 10)}...');
+        log('🔑 Token received: ${token.substring(0, 10)}...');
       } else {
-        print('⚠️ No token received in response');
+        log('⚠️ No token received in response');
       }
 
-      print('🎉 Login successful!');
+      log('🎉 Login successful!');
     } on DioException catch (e) {
-      print('❌ DioException occurred:');
-      print('🔧 Error type: ${e.type}');
-      print('📡 Response status: ${e.response?.statusCode}');
-      print('📝 Response data: ${e.response?.data}');
-      print('📌 Error message: ${e.message}');
+      log('❌ DioException occurred:');
+      log('🔧 Error type: ${e.type}');
+      log('📡 Response status: ${e.response?.statusCode}');
+      log('📝 Response data: ${e.response?.data}');
+      log('📌 Error message: ${e.message}');
 
       final errorMessage = e.response?.data['message'] ?? 'Login failed';
-      print('🚨 Throwing error: $errorMessage');
+      log('🚨 Throwing error: $errorMessage');
       throw Exception(errorMessage);
     } catch (e) {
-      print('❌ Unexpected error: $e');
+      log('❌ Unexpected error: $e');
       throw Exception('An unexpected error occurred');
     }
   }
 
-
+  // This method is now part of AuthService
   Future<void> signUp({
     required String name,
     required String phone,
@@ -103,52 +171,17 @@ class AuthService {
   }) async {
     // Simulate an API call
     await Future.delayed(const Duration(seconds: 2));
-    print('Signing up with: Name: $name, Email/Phone: $phone, Password: $password');
+    log('Signing up with: Name: $name, Email/Phone: $phone, Password: $password');
     try {
-      final response = await _dio.post( '${Constants.baseUrl}/v1/auth/client/register',
-         data: {
-        'name': name,
-        'Phone': phone,
-        'password': password,
-      });
-      if (response.statusCode == 200) {
-        // Handle successful signup (e.g., store token, navigate)
-        print('Signup successful!');
-      } else {
-        throw Exception(response.data['message'] ?? 'Signup failed');
-      }
-    } catch (e) {
-      throw Exception('Signup failed: $e');
-    }
-  }
-}
-
-
-
-class SignUpController {
-  final dioProvider = Provider((ref) => Dio());
-  final Dio dio;
-
-  SignUpController(this.dio);
-
-  Future<void> signUp({
-    required String name,
-    required String phone,
-    required String password,
-  }) async {
-    // Simulate an API call
-    await Future.delayed(const Duration(seconds: 2));
-    print('Signing up with: Name: $name, Email/Phone: $phone, Password: $password');
-    try {
-      final response = await dio.post( '${Constants.baseUrl}/v1/auth/client/register',
+      final response = await _dio.post(
+          '${Constants.baseUrl}/v1/auth/client/register',
           data: {
             'name': name,
-            'Phone': phone,
+            'phone': phone,
             'password': password,
           });
       if (response.statusCode == 200) {
-        // Handle successful signup (e.g., store token, navigate)
-        print('Signup successful!');
+        log('Signup successful!');
       } else {
         throw Exception(response.data['message'] ?? 'Signup failed');
       }
@@ -156,9 +189,8 @@ class SignUpController {
       throw Exception('Signup failed: $e');
     }
   }
-
-
 }
+
 final authServiceProvider = Provider((ref) {
   final dio = ref.watch(dioProvider);
   return AuthService(dio);

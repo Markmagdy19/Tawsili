@@ -13,7 +13,6 @@ class OTPPage extends StatefulWidget {
 }
 
 class _OTPPageState extends State<OTPPage> {
-  // State Variables
   final List<TextEditingController> _otpControllers =
   List.generate(6, (index) => TextEditingController());
   final List<FocusNode> _otpFocusNodes =
@@ -50,6 +49,7 @@ class _OTPPageState extends State<OTPPage> {
       onOTPChanged: _otpLogic.onOTPChanged,
       onResetPasswordPressed: _otpLogic.onResetPasswordPressed,
       onResendOTPTapped: _otpLogic.onResendOTPTapped,
+      onRegistrationOTPPressed:_otpLogic.onRegistrationOtpPressed,
     );
   }
 }
@@ -65,6 +65,8 @@ class OTPUI extends StatelessWidget {
   final void Function(String, int) onOTPChanged;
   final VoidCallback onResetPasswordPressed;
   final VoidCallback onResendOTPTapped;
+  final VoidCallback onRegistrationOTPPressed;
+
 
   const OTPUI({
     super.key,
@@ -73,11 +75,21 @@ class OTPUI extends StatelessWidget {
     required this.onOTPChanged,
     required this.onResetPasswordPressed,
     required this.onResendOTPTapped,
+    required this.onRegistrationOTPPressed,
+
   });
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PopScope( // Use PopScope for newer Flutter versions (Flutter 3.16+)
+      canPop: false, // Prevent default back navigation
+      onPopInvoked: (didPop) {
+        if (!didPop) {
+          // If the pop gesture was not handled by other means, close the app
+          SystemNavigator.pop();
+        }
+      },
+      child: Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: Colors.white,
@@ -207,7 +219,7 @@ class OTPUI extends StatelessWidget {
               ),
               const SizedBox(height: 8.0),
 
-              // Resend OTP Link
+
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -252,7 +264,8 @@ class OTPUI extends StatelessWidget {
             ],
           ),
         ),
-      ),
+
+      ),      ),
     );
   }
 

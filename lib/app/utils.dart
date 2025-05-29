@@ -2,36 +2,45 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
-void showSnackBar({required BuildContext context, required String content}) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      content: Text(content),
-    ),
-  );
-}
-
-Future<File?> pickImageFromGallery(BuildContext context) async {
-  File? image;
-  try {
-    final pickedImage =
-    await ImagePicker().pickImage(source: ImageSource.gallery);
-
-    if (pickedImage != null) {
-      image = File(pickedImage.path);
-    }
-  } catch (e) {
-    showSnackBar(context: context, content: e.toString());
+class Dialogs {
+  static void showSnackbar(BuildContext context,
+      String message,) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: Colors.black54,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
-  return image;
-}
 
+  static void showProgressBar(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (_) => const Center(child: CircularProgressIndicator()),
+    );
+  }
 
+  Future<File?> pickImageFromGallery(BuildContext context) async {
+    File? image;
+    try {
+      final pickedImage = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+      );
 
+      if (pickedImage != null) {
+        image = File(pickedImage.path);
+      }
+    } catch (e) {
+      showSnackbar(context, e.toString());
 
+      return image;
+    }
 
-
-bool isEmailValid(String email) {
-  return RegExp(
-      r"^[a-zA-Z0-9.a-zA-Z0-9.!#$%&'*+-/=?^_`{|}~]+@[a-zA-Z0-9]+\.[a-zA-Z]+")
-      .hasMatch(email);
+    bool isEmailValid(String email) {
+      return RegExp(
+        r"^[a-zA-Z0-9.a-zA-Z0-9.!#$%&'*+-/=?^_`{|}~]+@[a-zA-Z0-9]+\.[a-zA-Z]+",
+      ).hasMatch(email);
+    }
+  }
 }

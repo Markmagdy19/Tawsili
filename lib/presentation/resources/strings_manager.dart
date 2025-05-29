@@ -68,6 +68,8 @@ class AppStrings {
  static const String errorLoadingSlide = "error Loading";
 
  static const String finish = "Finish";
+ static const String verify = "Verify";
+
 
 
  static const String createAccount = "Create Account";

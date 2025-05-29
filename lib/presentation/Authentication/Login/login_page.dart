@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tawsilii/presentation/resources/values_manager.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart'; // Import for FontAwesomeIcons
@@ -8,7 +9,6 @@ import '../../resources/color_manager.dart';
 import '../../resources/strings_manager.dart';
 import '../ForgetPassword/forget_password_page.dart';
 import '../Register/SignUp/sign_up.dart';
-import '../Register/create_account.dart';
 import 'auth_service-login.dart';
 import 'login_auth.dart';
 
@@ -75,7 +75,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   void _navigateToCreateAccount() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => const SignUpScreen()),
+      MaterialPageRoute(builder: (context) => const SignUpScreen(phoneNumber: null,)),
     );
   }
 
@@ -92,12 +92,15 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
           backgroundColor: backgroundColor,
-          foregroundColor: textColor, // Text color for the button
+          foregroundColor: textColor,
+          // Text color for the button
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10.0), // Rounded corners
           ),
-          side: BorderSide.none, // Explicitly remove the border
-          padding: const EdgeInsets.symmetric(vertical: 15.0, horizontal: 10.0), // Adjust padding
+          side: BorderSide.none,
+          // Explicitly remove the border
+          padding: const EdgeInsets.symmetric(
+              vertical: 15.0, horizontal: 10.0), // Adjust padding
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.start,
@@ -134,7 +137,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           _buildSocialSignInButton(
             backgroundColor: ColorManager.lightBlueBackground,
             label: 'Apple',
-            icon: const Icon(FontAwesomeIcons.apple, color: Colors.black, size: 20),
+            icon: const Icon(
+                FontAwesomeIcons.apple, color: Colors.black, size: 20),
             onPressed: () {
               print('Sign in with Apple');
               // Implement Apple sign-in logic here
@@ -146,7 +150,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             backgroundColor: ColorManager.lightBlueBackground,
             label: 'Google',
             icon: Image.asset(ImageAssets.google, height: 20.0),
-            onPressed: () => authService.signInWithGoogle(),
+            onPressed: () => authService.handleGoogleBtnClick(context),
             textColor: ColorManager.darkGreyBlue,
           ),
         ],
@@ -157,177 +161,211 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authProvider);
-    final dio = ref.read(dioProvider);
-    final authService = AuthService(dio);
+    final authService = ref.read(authServiceProvider);
 
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Text(
-                    AppStrings.SignIn,
-                    style: TextStyle(
-                      fontSize: AppSize.s32,
-                      fontWeight: FontWeight.w600,
-                      color: ColorManager.blue,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    AppStrings.welcomeMessage,
-                    style: TextStyle(
-                      fontSize: AppSize.s14,
-                      color: ColorManager.darkGreyBlue,
-                    ),
-                  ),
-                  const SizedBox(height: 88),
 
-                  // Phone Number
-                  TextFormField(
-                    controller: _phoneController,
-                    keyboardType: TextInputType.phone,
-                    decoration: InputDecoration(
-                      filled: true,
-                      fillColor:ColorManager.lightBlueBackground,
-                      hintText: AppStrings.phoneNumber,
-                      border: InputBorder.none, // No border by default
-                      // Re-added focusedBorder to be blue
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10.0),
-                        borderSide: BorderSide(color: ColorManager.blue, width: 1.0), // Blue border when focused
+    return PopScope( // Use PopScope for newer Flutter versions (Flutter 3.16+)
+      canPop: false, // Prevent default back navigation
+      onPopInvoked: (didPop) {
+        if (!didPop) {
+          // If the pop gesture was not handled by other means, close the app
+          SystemNavigator.pop();
+        }
+      },
+      child: Scaffold( // The Scaffold must be the child of PopScope
+        backgroundColor: Colors.white,
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Form(
+                key: _formKey,
+                // Ensure _formKey is defined in your StatefulWidget
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Text(
+                      AppStrings.SignIn,
+                      style: TextStyle(
+                        fontSize: AppSize.s32,
+                        fontWeight: FontWeight.w600,
+                        color: ColorManager.blue,
                       ),
-                      enabledBorder: InputBorder.none, // No border when enabled
-                      contentPadding: const EdgeInsets.symmetric(vertical: 16.0, horizontal: 16.0),
                     ),
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please enter your phone number';
-                      }
-                      if (value.length < 10) {
-                        return 'Phone number must be at least 10 digits';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Password
-                  TextFormField(
-                    controller: _passwordController,
-                    obscureText: _obscurePassword,
-                    decoration: InputDecoration(
-                      hintText: AppStrings.password,
-                      filled: true,
-                      fillColor:ColorManager.lightBlueBackground,
-                      border: InputBorder.none, // No border by default
-                      // Re-added focusedBorder to be blue
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10.0),
-                        borderSide: BorderSide(color: ColorManager.blue, width: 1.0), // Blue border when focused
+                    const SizedBox(height: 8),
+                    Text(
+                      AppStrings.welcomeMessage,
+                      style: TextStyle(
+                        fontSize: AppSize.s14,
+                        color: ColorManager.darkGreyBlue,
                       ),
-                      enabledBorder: InputBorder.none, // No border when enabled
-                      contentPadding: const EdgeInsets.symmetric(vertical: 16.0, horizontal: 16.0),
+                    ),
+                    const SizedBox(height: 88),
 
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          _obscurePassword
-                              ? Icons.visibility_off_outlined
-                              : Icons.visibility,
+                    // Phone Number
+                    TextFormField(
+                      controller: _phoneController,
+                      // Ensure _phoneController is defined
+                      keyboardType: TextInputType.phone,
+                      decoration: InputDecoration(
+                        filled: true,
+                        fillColor: ColorManager.lightBlueBackground,
+                        hintText: AppStrings.phoneNumber,
+                        border: InputBorder.none,
+                        // No border by default
+                        // Re-added focusedBorder to be blue
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10.0),
+                          borderSide: BorderSide(color: ColorManager.blue,
+                              width: 1.0), // Blue border when focused
                         ),
-                        onPressed: () {
-                          setState(() {
-                            _obscurePassword = !_obscurePassword;
-                          });
-                        },
+                        enabledBorder: InputBorder.none,
+                        // No border when enabled
+                        contentPadding: const EdgeInsets.symmetric(
+                            vertical: 16.0, horizontal: 16.0),
                       ),
+                      validator: (value) {
+                        if (value == null || value.isEmpty) {
+                          return 'Please enter your phone number';
+                        }
+                        if (value.length < 10) {
+                          return 'Phone number must be at least 10 digits';
+                        }
+                        return null;
+                      },
                     ),
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please enter your password';
-                      }
-                      if (value.length < 6) {
-                        return 'Password must be at least 6 characters';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 8),
+                    const SizedBox(height: 16),
 
-                  // Forgot Password
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                      onPressed: _navigateToForgotPassword,
-                      child: Text(
-                        AppStrings.forgetPasswordQuestion,
-                        style: TextStyle(color: ColorManager.grey5),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSize.s16),
+                    // Password
+                    TextFormField(
+                      controller: _passwordController,
+                      // Ensure _passwordController is defined
+                      obscureText: _obscurePassword,
+                      // Ensure _obscurePassword is defined and managed with setState
+                      decoration: InputDecoration(
+                        hintText: AppStrings.password,
+                        filled: true,
+                        fillColor: ColorManager.lightBlueBackground,
+                        border: InputBorder.none,
+                        // No border by default
+                        // Re-added focusedBorder to be blue
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10.0),
+                          borderSide: BorderSide(color: ColorManager.blue,
+                              width: 1.0), // Blue border when focused
+                        ),
+                        enabledBorder: InputBorder.none,
+                        // No border when enabled
+                        contentPadding: const EdgeInsets.symmetric(
+                            vertical: 16.0, horizontal: 16.0),
 
-                  // Divider
-                  Row(
-                    children: [
-                      const Expanded(child: Divider()),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: Text(AppStrings.or,style: TextStyle(color: ColorManager.black,fontSize:AppSize.s14,fontFamily: 'Poppins' ),),
-                      ),
-                      const Expanded(child: Divider()),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Social login - Using the new function
-                  buildSocialSignInButtons(authService),
-
-                  const SizedBox(height: 50),
-
-                  // Login Button
-                  SizedBox(
-                    width: double.infinity,
-                    height: AppSize.s60,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: ColorManager.blue,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _obscurePassword
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility,
+                          ),
+                          onPressed: () {
+                            // This setState implies your widget is a StatefulWidget
+                            // Ensure this build method is within a StatefulWidget
+                            setState(() {
+                              _obscurePassword = !_obscurePassword;
+                            });
+                          },
                         ),
                       ),
-                      onPressed: authState.isLoading ? null : _login,
-                      child: Text(AppStrings.login, style: TextStyle(color: Colors.white)),
+                      validator: (value) {
+                        if (value == null || value.isEmpty) {
+                          return 'Please enter your password';
+                        }
+                        if (value.length < 6) {
+                          return 'Password must be at least 6 characters';
+                        }
+                        return null;
+                      },
                     ),
-                  ),
-                  const SizedBox(height: AppSize.s16),
+                    const SizedBox(height: 8),
 
-                  // Sign Up
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(AppStrings.dontHaveAccount),
-                      TextButton(
-                        onPressed: _navigateToCreateAccount,
+                    // Forgot Password
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: _navigateToForgotPassword,
+                        // Ensure _navigateToForgotPassword is defined
                         child: Text(
-                          AppStrings.SignUp,
-                          style: TextStyle(color: ColorManager.blue,fontWeight: FontWeight.bold,),
+                          AppStrings.forgetPasswordQuestion,
+                          style: TextStyle(color: ColorManager.grey5),
                         ),
                       ),
-                    ],
-                  ),
-                ],
+                    ),
+                    const SizedBox(height: AppSize.s16),
+
+                    // Divider
+                    Row(
+                      children: [
+                        const Expanded(child: Divider()),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: Text(AppStrings.or, style: TextStyle(
+                              color: ColorManager.black,
+                              fontSize: AppSize.s14,
+                              fontFamily: 'Poppins'),),
+                        ),
+                        const Expanded(child: Divider()),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Social login - Using the new function
+                    // Ensure buildSocialSignInButtons is defined and takes AuthService
+                    buildSocialSignInButtons(authService),
+
+                    const SizedBox(height: 50),
+
+                    // Login Button
+                    SizedBox(
+                      width: double.infinity,
+                      height: AppSize.s60,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: ColorManager.blue,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        // Ensure _login is defined and handles the login logic
+                        // and that authState.isLoading correctly reflects loading state
+                        onPressed: authState.isLoading ? null : _login,
+                        child: Text(AppStrings.login, style: TextStyle(
+                            color: Colors.white)),
+                      ),
+                    ),
+                    const SizedBox(height: AppSize.s16),
+
+                    // Sign Up
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(AppStrings.dontHaveAccount),
+                        TextButton(
+                          onPressed: _navigateToCreateAccount,
+                          // Ensure _navigateToCreateAccount is defined
+                          child: Text(
+                            AppStrings.SignUp,
+                            style: TextStyle(
+                              color: ColorManager.blue,
+                              fontWeight: FontWeight.bold,),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
         ),
-      ),
+      ), // Closing parenthesis for Scaffold and then PopScope
     );
   }
 }
