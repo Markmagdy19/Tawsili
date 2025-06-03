@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter/services.dart'; // Import for FilteringTextInputFormatter
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tawsilii/presentation/resources/values_manager.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart'; // Import for FontAwesomeIcons
@@ -119,6 +119,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                   fontSize: 16.0,
                   fontWeight: FontWeight.normal,
                   color: textColor,
+                  fontFamily: 'Poppins', // Added Poppins font
                 ),
               ),
             ),
@@ -139,7 +140,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             label: 'Apple',
             icon: const Icon(
                 FontAwesomeIcons.apple, color: Colors.black, size: 20),
-    onPressed: () => authService.signInWithApple,
+            onPressed: () => authService.signInWithApple,
 
             textColor: ColorManager.darkGreyBlue,
           ),
@@ -187,6 +188,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                         fontSize: AppSize.s32,
                         fontWeight: FontWeight.w600,
                         color: ColorManager.blue,
+                        fontFamily: 'Poppins', // Added Poppins font
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -195,6 +197,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       style: TextStyle(
                         fontSize: AppSize.s14,
                         color: ColorManager.darkGreyBlue,
+                        fontFamily: 'Poppins', // Added Poppins font
                       ),
                     ),
                     const SizedBox(height: 88),
@@ -204,20 +207,29 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       controller: _phoneController,
                       // Ensure _phoneController is defined
                       keyboardType: TextInputType.phone,
+                      // Added inputFormatters to allow only digits
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                      ],
                       decoration: InputDecoration(
                         filled: true,
                         fillColor: ColorManager.lightBlueBackground,
                         hintText: AppStrings.phoneNumber,
-                        border: InputBorder.none,
-                        // No border by default
+                        hintStyle: TextStyle(fontFamily: 'Poppins'), // Added Poppins font to hintText
+                        border: OutlineInputBorder( // Apply circular border
+                          borderRadius: BorderRadius.circular(10.0),
+                          borderSide: BorderSide.none, // No border by default
+                        ),
                         // Re-added focusedBorder to be blue
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10.0),
                           borderSide: BorderSide(color: ColorManager.blue,
                               width: 1.0), // Blue border when focused
                         ),
-                        enabledBorder: InputBorder.none,
-                        // No border when enabled
+                        enabledBorder: OutlineInputBorder( // Apply circular border
+                          borderRadius: BorderRadius.circular(10.0),
+                          borderSide: BorderSide.none, // No border when enabled
+                        ),
                         contentPadding: const EdgeInsets.symmetric(
                             vertical: 16.0, horizontal: 16.0),
                       ),
@@ -225,11 +237,16 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                         if (value == null || value.isEmpty) {
                           return 'Please enter your phone number';
                         }
+                        // Check if the value contains only digits
+                        if (!RegExp(r'^[0-9]+$').hasMatch(value)) {
+                          return 'Please enter only numbers';
+                        }
                         if (value.length < 10) {
                           return 'Phone number must be at least 10 digits';
                         }
                         return null;
                       },
+                      style: TextStyle(fontFamily: 'Poppins'), // Added Poppins font to input text
                     ),
                     const SizedBox(height: 16),
 
@@ -241,18 +258,23 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       // Ensure _obscurePassword is defined and managed with setState
                       decoration: InputDecoration(
                         hintText: AppStrings.password,
+                        hintStyle: TextStyle(fontFamily: 'Poppins'), // Added Poppins font to hintText
                         filled: true,
                         fillColor: ColorManager.lightBlueBackground,
-                        border: InputBorder.none,
-                        // No border by default
+                        border: OutlineInputBorder( // Apply circular border
+                          borderRadius: BorderRadius.circular(10.0),
+                          borderSide: BorderSide.none, // No border by default
+                        ),
                         // Re-added focusedBorder to be blue
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10.0),
                           borderSide: BorderSide(color: ColorManager.blue,
                               width: 1.0), // Blue border when focused
                         ),
-                        enabledBorder: InputBorder.none,
-                        // No border when enabled
+                        enabledBorder: OutlineInputBorder( // Apply circular border
+                          borderRadius: BorderRadius.circular(10.0),
+                          borderSide: BorderSide.none, // No border when enabled
+                        ),
                         contentPadding: const EdgeInsets.symmetric(
                             vertical: 16.0, horizontal: 16.0),
 
@@ -280,6 +302,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                         }
                         return null;
                       },
+                      style: TextStyle(fontFamily: 'Poppins'), // Added Poppins font to input text
                     ),
                     const SizedBox(height: 8),
 
@@ -291,7 +314,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                         // Ensure _navigateToForgotPassword is defined
                         child: Text(
                           AppStrings.forgetPasswordQuestion,
-                          style: TextStyle(color: ColorManager.grey5),
+                          style: TextStyle(color: ColorManager.grey5, fontFamily: 'Poppins'), // Added Poppins font
                         ),
                       ),
                     ),
@@ -334,7 +357,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                         // and that authState.isLoading correctly reflects loading state
                         onPressed: authState.isLoading ? null : _login,
                         child: Text(AppStrings.login, style: TextStyle(
-                            color: Colors.white)),
+                            color: Colors.white, fontFamily: 'Poppins')), // Added Poppins font
                       ),
                     ),
                     const SizedBox(height: AppSize.s16),
@@ -343,7 +366,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Text(AppStrings.dontHaveAccount),
+                        Text(AppStrings.dontHaveAccount, style: TextStyle(fontFamily: 'Poppins')), // Added Poppins font
                         TextButton(
                           onPressed: _navigateToCreateAccount,
                           // Ensure _navigateToCreateAccount is defined
@@ -351,7 +374,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                             AppStrings.SignUp,
                             style: TextStyle(
                               color: ColorManager.blue,
-                              fontWeight: FontWeight.bold,),
+                              fontWeight: FontWeight.bold,
+                              fontFamily: 'Poppins', // Added Poppins font
+                            ),
                           ),
                         ),
                       ],

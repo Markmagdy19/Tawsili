@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../resources/color_manager.dart';
+import '../../resources/routes_manager.dart';
 import '../../resources/strings_manager.dart';
 import '../../resources/values_manager.dart';
+
 import 'Auth_service.dart';
 
 class ResetPasswordScreen extends ConsumerStatefulWidget {
@@ -29,17 +31,6 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
     _confirmPasswordController.addListener(_checkPasswordsMatch);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.listen<ResetPasswordState>(resetPasswordNotifierProvider, (previousState, newState) {
-        if (newState.message != null && newState.message!.isNotEmpty) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(newState.message!),
-              backgroundColor: newState.isSuccess == true ? ColorManager.blue : ColorManager.red,
-            ),
-          );
-          ref.read(resetPasswordNotifierProvider.notifier).resetMessage();
-        }
-      });
     });
   }
 
@@ -61,7 +52,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
     if (!_formKey.currentState!.validate()) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Please correct the errors in the form.'),
+          content: const Text('Please correct the errors in the form.'),
           backgroundColor: ColorManager.red,
         ),
       );
@@ -71,7 +62,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
     if (!_passwordsMatch) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Passwords do not match.'),
+          content: const Text('Passwords do not match.'),
           backgroundColor: ColorManager.red,
         ),
       );
@@ -87,6 +78,32 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     final resetPasswordState = ref.watch(resetPasswordNotifierProvider);
+    ref.listen<ResetPasswordState>(resetPasswordNotifierProvider, (previousState, newState) {
+      print('Previous state isSuccess: ${previousState?.isSuccess}, message: ${previousState?.message}');
+      print('New state isSuccess: ${newState.isSuccess}, message: ${newState.message}');
+      if (newState.message != null && newState.message!.isNotEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(newState.message!),
+            backgroundColor: newState.isSuccess == true ? ColorManager.blue : ColorManager.red,
+          ),
+        );
+
+        if (newState.isSuccess == true) {
+          print('Password reset successful! Navigating to HomeRoute.');
+          if (mounted) {
+            Navigator.pushReplacementNamed(context, Routes.loginRoute).then((_) {
+              ref.read(resetPasswordNotifierProvider.notifier).resetMessage();
+            });
+          }
+        } else {
+          print('Password reset failed: ${newState.message}');
+          if (mounted) { // Only reset message if the widget is still mounted
+            ref.read(resetPasswordNotifierProvider.notifier).resetMessage();
+          }
+        }
+      }
+    });
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -226,36 +243,42 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
         color: ColorManager.grey5,
         borderRadius: BorderRadius.circular(AppSize.s12),
       ),
-      child:  TextFormField(
-    controller: controller,
-    obscureText: _obscurePassword,
-    decoration: InputDecoration(
-    hintText: hintText,
-    filled: true,
-    fillColor: ColorManager.lightBlueBackground,
-    border: InputBorder.none,
-    focusedBorder: OutlineInputBorder(
-    borderRadius: BorderRadius.circular(10.0),
-    borderSide: BorderSide(color: ColorManager.blue, width: 1.0),
-    ),
-    enabledBorder: InputBorder.none,
-    contentPadding: const EdgeInsets.symmetric(vertical: 16.0, horizontal: 16.0),
-    suffixIcon: IconButton(
-    icon: Icon(
-    _obscurePassword
-    ? Icons.visibility_off_outlined
-        : Icons.visibility,
-    ),
-    onPressed: () {
-    setState(() {
-    _obscurePassword = !_obscurePassword;
-    });
-    },
-    ),
-    ),
-      )
+      child: TextFormField(
+        controller: controller,
+        obscureText: obscureText,
+        decoration: InputDecoration(
+          hintText: hintText,
+          filled: true,
+          fillColor: ColorManager.lightBlueBackground,
+          border: InputBorder.none,
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10.0),
+            borderSide: BorderSide(color: ColorManager.blue, width: 1.0),
+          ),
+          enabledBorder: InputBorder.none,
+          contentPadding: const EdgeInsets.symmetric(vertical: 16.0, horizontal: 16.0),
+          suffixIcon: IconButton(
+            icon: Icon(
+              obscureText
+                  ? Icons.visibility_off_outlined
+                  : Icons.visibility,
+            ),
+            onPressed: toggleObscure,
+          ),
+        ),
+        validator: (value) {
+          if (value == null || value.isEmpty) {
+            return 'Password cannot be empty';
+          }
+          if (value.length < 6) {
+            return 'Password must be at least 6 characters long';
+          }
+          return null;
+        },
+      ),
     );
   }
+
   Widget _buildDot({required bool isActive}) {
     return Container(
       width: AppSize.s32,

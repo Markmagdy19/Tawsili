@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tawsilii/presentation/Notifications/firebase_notification.dart';
-import 'package:tawsilii/presentation/resources/language_manager.dart';
+import 'package:tawsilii/presentation/resources/language/language_manager.dart';
 import 'app/app.dart';
 import 'firebase_options.dart';
 

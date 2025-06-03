@@ -1,3 +1,15 @@
 {
-
+  "hello_world": "مرحبا بالعالم!",
+  "welcome_message": "مرحباً بك في تطبيقنا!",
+  "select_language": "اختر اللغة",
+  "english": "الإنجليزية",
+  "arabic": "العربية",
+  "welcome_mark": "مرحباً بك يا مارك!",
+  "finishing_profile": "إنهاء تفاصيل الملف الشخصي",
+  "customer_full_name": "الاسم الكامل للعميل",
+  "edit_personal_info": "تعديل المعلومات الشخصية",
+  "notifications": "الإشعارات",
+  "language": "اللغة",
+  "save_proceed": "حفظ ومتابعة",
+  "skip_this_step": "تخطي هذه الخطوة"
 }

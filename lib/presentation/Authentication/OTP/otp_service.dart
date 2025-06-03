@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:dio/dio.dart';
 import '../../../app/constants.dart';
+import '../../profile_setup/profile_setup/profile_setup_page.dart';
 import '../../profile_setup/profile_setup_screen.dart';
-import '../Register/SignUp/sign_up.dart';
+import '../../resources/routes_manager.dart';
 import '../newPassword/reset_password_screen.dart';
 
 class OTPLogic {
@@ -190,9 +191,8 @@ class OTPLogic {
           SnackBar(content: Text('Success: ${response.statusCode} - $message')),
         );
 
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (context) => ProfileSetupScreen()),
-        );
+            Navigator.pushReplacementNamed(context, Routes.WelcomeRoute);
+
       } else {
         final String errorMessage =
             response.data['message'] ?? 'OTP verification failed.';

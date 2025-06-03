@@ -81,11 +81,10 @@ class OTPUI extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PopScope( // Use PopScope for newer Flutter versions (Flutter 3.16+)
-      canPop: false, // Prevent default back navigation
+    return PopScope(
+      canPop: false,
       onPopInvoked: (didPop) {
         if (!didPop) {
-          // If the pop gesture was not handled by other means, close the app
           SystemNavigator.pop();
         }
       },

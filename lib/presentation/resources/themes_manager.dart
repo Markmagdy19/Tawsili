@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
 
 ThemeData getApplicationTheme(){
-  return ThemeData();
+  return ThemeData(fontFamily: 'Poppins');
 }

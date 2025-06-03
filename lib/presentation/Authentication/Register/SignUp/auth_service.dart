@@ -1,9 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import '../../../../app/constants.dart';
-
-
 
 
 class SignUpState {
@@ -16,21 +13,11 @@ class SignUpState {
   SignUpState copyWith({bool? isLoading, String? error, bool? isSignedUp}) {
     return SignUpState(
       isLoading: isLoading ?? this.isLoading,
-      error: error, // error is not nullable, so pass null to clear
+      error: error,
       isSignedUp: isSignedUp ?? this.isSignedUp,
     );
   }
 }
-
-
-
-
-
-
-
-
-
-
 
 
 final dioProvider = Provider<Dio>((ref) {
@@ -105,15 +92,13 @@ class AuthServiceRegistration {
       };
     }
   }
-
-
 }
 
+
+
+
+
 final AuthServiceProvider = Provider((ref) => AuthServiceRegistration(ref.read(dioProvider)));
-
-
-
-
 
 
 class SignUpNotifier extends StateNotifier<SignUpState> {
@@ -140,8 +125,6 @@ class SignUpNotifier extends StateNotifier<SignUpState> {
 
       if (result['success']) {
         state = state.copyWith(isLoading: false, isSignedUp: true);
-        // Optionally, you might want to store the token from result['data']['user']['token']
-        // using shared_preferences or flutter_secure_storage for subsequent authenticated requests.
         print('Registration successful: ${result['message']}');
         print('User Token: ${result['data']['user']['token']}');
       } else {
@@ -158,12 +141,3 @@ class SignUpNotifier extends StateNotifier<SignUpState> {
 final signUpProvider = StateNotifierProvider<SignUpNotifier, SignUpState>(
       (ref) => SignUpNotifier(ref.read(AuthServiceProvider)),
 );
-
-
-
-
-
-
-
-
-

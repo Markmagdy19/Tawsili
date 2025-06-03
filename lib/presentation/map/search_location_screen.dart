@@ -3,8 +3,8 @@ import 'package:flutter_svg/svg.dart';
 import 'package:tawsilii/presentation/map/autocomplete_prediction.dart';
 import 'package:tawsilii/presentation/map/network_utility.dart';
 import 'package:tawsilii/presentation/map/place_auto_complete_response.dart';
-
 import '../../app/constants.dart';
+import 'map_screen.dart'; // Import the MapScreen
 
 class SearchLocationScreen extends StatefulWidget {
   const SearchLocationScreen({super.key});
@@ -15,19 +15,21 @@ class SearchLocationScreen extends StatefulWidget {
 
 class _SearchLocationScreenState extends State<SearchLocationScreen> {
   final TextEditingController _searchController = TextEditingController();
+  List<AutocompletePrediction> placePrediction = [];
 
-List<AutocompletePrediction> placePrediction = [];
+  void _placeAutocomplete(String query) async {
+    if (query.isEmpty) {
+      setState(() {
+        placePrediction = [];
+      });
+      return;
+    }
 
-
-
-  void placeAutocomplete(String query) async {
     Uri uri = Uri.https(
       "maps.googleapis.com",
-      'maps/api/place/autocomplete/json', //unencoder path
+      'maps/api/place/autocomplete/json',
       {
         "input": query,
-
-        ///query Paramter
         "key": Constants.GOOGLE_MAPS_API_KEY,
       },
     );
@@ -35,14 +37,12 @@ List<AutocompletePrediction> placePrediction = [];
     String? response = await NetworkUtility.fetchUrl(uri);
     if (response != null) {
       PlaceAutocompleteResponse result =
-          PlaceAutocompleteResponse.parseAutocompleteResult(response);
-if(result.predictions !=null){
-setState(() {
-  placePrediction = result.predictions!;
-});
-}
-
-
+      PlaceAutocompleteResponse.parseAutocompleteResult(response);
+      if (result.predictions != null) {
+        setState(() {
+          placePrediction = result.predictions!;
+        });
+      }
     }
   }
 
@@ -106,30 +106,31 @@ setState(() {
               child: TextFormField(
                 controller: _searchController,
                 onChanged: (value) {
-                  // Handle search
-                  placeAutocomplete(value);
+                  _placeAutocomplete(value);
                 },
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
                   hintText: "Search your location",
                   filled: true,
                   fillColor: Colors.white,
-                  prefixIcon: Padding(padding: const EdgeInsets.all(12)),
+                  prefixIcon: const Padding(padding: EdgeInsets.all(12)),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide.none,
                   ),
                   contentPadding: const EdgeInsets.symmetric(vertical: 16),
-                  suffixIcon:
-                      _searchController.text.isNotEmpty
-                          ? IconButton(
-                            icon: const Icon(
-                              Icons.clear,
-                              color: Colors.blueGrey,
-                            ),
-                            onPressed: () => _searchController.clear(),
-                          )
-                          : null,
+                  suffixIcon: _searchController.text.isNotEmpty
+                      ? IconButton(
+                    icon: const Icon(
+                      Icons.clear,
+                      color: Colors.blueGrey,
+                    ),
+                    onPressed: () {
+                      _searchController.clear();
+                      _placeAutocomplete(''); // Clear predictions when clearing search text
+                    },
+                  )
+                      : null,
                 ),
               ),
             ),
@@ -144,7 +145,11 @@ setState(() {
               child: InkWell(
                 borderRadius: BorderRadius.circular(10),
                 onTap: () {
-                  // Use current location
+                  // Navigate to MapScreen when "Use my Current Location" is tapped
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const MapScreen()),
+                  );
                 },
                 child: Container(
                   padding: const EdgeInsets.all(12),
@@ -152,39 +157,36 @@ setState(() {
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: ElevatedButton(
-                    onPressed: () {},
-                    child: Row(
-                      children: [
-                        SvgPicture.asset(
-                          "assets/images/svg/location.svg",
-                          height: 20,
-                          width: 20,
-                          color: Colors.blue,
+                  child: Row( // Changed from ElevatedButton to Row for direct InkWell tap
+                    children: [
+                      SvgPicture.asset(
+                        "assets/images/svg/location.svg",
+                        height: 20,
+                        width: 20,
+                        color: Colors.blue,
+                      ),
+                      const SizedBox(width: 12),
+                      const Text(
+                        "Use my Current Location",
+                        style: TextStyle(
+                          color: Colors.blueGrey,
+                          fontWeight: FontWeight.w500,
                         ),
-                        const SizedBox(width: 12),
-                        const Text(
-                          "Use my Current Location",
-                          style: TextStyle(
-                            color: Colors.blueGrey,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ),
             ),
           ),
 
-          // Recent/Common Locations
+          // Search Results / Recent/Common Locations
           Expanded(
             child: ListView.builder(
               itemCount: placePrediction.length,
-              itemBuilder: (context,index) => _buildLocationTile(placePrediction[index].description!,),
+              itemBuilder: (context, index) =>
+                  _buildLocationTile(placePrediction[index].description!),
               padding: const EdgeInsets.only(top: 8),
-
             ),
           ),
         ],
@@ -209,7 +211,11 @@ setState(() {
         color: Colors.grey,
       ),
       onTap: () {
-        // Handle location selection
+        // Handle location selection - navigate to MapScreen
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const MapScreen()),
+        );
       },
     );
   }

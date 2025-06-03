@@ -1,3 +1,15 @@
 {
-
+  "hello_world": "Hello World!",
+  "welcome_message": "Welcome to our app!",
+  "select_language": "Select Language",
+  "english": "English",
+  "arabic": "Arabic",
+  "welcome_mark": "Welcome, Mark!",
+  "finishing_profile": "Finishing up profile details",
+  "customer_full_name": "Customer's Full Name",
+  "edit_personal_info": "Edit Personal Information",
+  "notifications": "Notifications",
+  "language": "Language",
+  "save_proceed": "Save & Proceed",
+  "skip_this_step": "Skip This Step"
 }

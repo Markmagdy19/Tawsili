@@ -5,7 +5,7 @@ class ColorManager {
   static Color primary = const Color(0xFFE1B46E);
   static Color darkPrimary = const Color(0xFFD17D11);
   static Color lightPrimary = const Color(0xCCD17D11); // 80% opacity
-
+  static Color profile = const Color(0xFFDDE4EF);
   // Accent Colors
   static Color secondary = const Color(0xFF3B4B59);
   static Color accent = const Color(0xFF4CAF50);

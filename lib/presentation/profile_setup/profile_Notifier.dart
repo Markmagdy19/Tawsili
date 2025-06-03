@@ -10,6 +10,7 @@ final dioProvider = Provider<Dio>((ref) {
   ));
 });
 
+
 final apiServiceProvider = Provider<ApiService>((ref) {
   return ApiService(ref.read(dioProvider));
 });
@@ -21,7 +22,7 @@ class ApiService {
   Future<Response> submitProfile(dynamic profileData) async {
     try {
       final response = await _dio.put(
-        '${Constants.baseUrl}/v1/auth/client/1',
+        '${Constants.baseUrl}/v1/auth/client/edit_profile',
 
         data: profileData,
         options: Options(

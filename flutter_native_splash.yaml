@@ -1,14 +1,14 @@
 flutter_native_splash:
   # General configuration
-  color: "#EFEFEF"  # Background color for all platforms
+  color: "#FFFFFF"  # Background color for all platforms
   image: "assets/images/png/apple_logo.png"  # Your logo/image
 
   # Android-specific settings
   android: true
   android_12:
-    color: "#EFEFEF"
+    color: "#FFFFFF"
     image: "assets/images/png/apple_logo.png"
-    icon_background_color: "#EFEFEF"  # Optional for Android 12+
+    icon_background_color: "#FFFFFF"  # Optional for Android 12+
 
   # Disable for other platforms
   ios: false

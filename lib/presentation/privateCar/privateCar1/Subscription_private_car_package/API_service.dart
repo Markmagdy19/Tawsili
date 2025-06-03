@@ -1,0 +1,44 @@
+
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+
+import '../../../../app/constants.dart';
+import 'models.dart';
+
+class ApiService {
+  final Dio _dio = Dio();
+
+  Future<Subscription> fetchSubscriptionDetails() async {
+    try {
+      final response = await _dio.get('${Constants.baseUrl}/v1/subscription/client/private_car/1');
+
+
+      if (response.statusCode == 200) {
+        final Map<String, dynamic> jsonResponse = response.data;
+        final apiResponse = ApiResponse.fromJson(jsonResponse);
+
+        debugPrint('API Response Status: ${apiResponse.status}');
+        debugPrint('API Response Message: ${apiResponse.message}');
+
+        if (apiResponse.status) {
+          return apiResponse.data.subscription;
+        } else {
+          throw Exception('API Error: ${apiResponse.message}');
+        }
+      } else {
+        throw Exception('Failed to load subscription details: ${response.statusCode}');
+      }
+    } on DioException catch (e) {
+      if (e.response != null) {
+        debugPrint('Dio Error: ${e.response?.statusCode} - ${e.response?.data}');
+        throw Exception('Failed to fetch subscription details: ${e.response?.statusCode}');
+      } else {
+        debugPrint('Dio Error (connection/request setup): ${e.message}');
+        throw Exception('Failed to connect to API: ${e.message}');
+      }
+    } catch (e) {
+      debugPrint('An unexpected error occurred: $e');
+      throw Exception('An unexpected error occurred: $e');
+    }
+  }
+}

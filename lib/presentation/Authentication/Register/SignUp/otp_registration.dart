@@ -52,10 +52,8 @@ class _OTPPageRegistrationState extends State<OTPPageRegistration> {
       otpControllers: _otpControllers,
       otpFocusNodes: _otpFocusNodes,
       onOTPChanged: _otpLogic.onOTPChanged,
-      // This button should now trigger OTP verification, not sending
       onVerifyOTPPressed: _otpLogic.onRegistrationOtpPressed,
       onResendOTPTapped: _otpLogic.onResendOTPTapped,
-      // Keep or remove this based on whether your OTP page handles password resets
       onResetPasswordPressed: _otpLogic.onResetPasswordPressed,
     );
   }
@@ -74,9 +72,9 @@ class OTPUI extends StatelessWidget {
     required this.otpControllers,
     required this.otpFocusNodes,
     required this.onOTPChanged,
-    required this.onVerifyOTPPressed, // Make sure this is required
+    required this.onVerifyOTPPressed,
     required this.onResendOTPTapped,
-    required this.onResetPasswordPressed, // Make sure this is required if kept
+    required this.onResetPasswordPressed,
   });
 
   @override
@@ -171,7 +169,6 @@ class OTPUI extends StatelessWidget {
                 ),
                 const SizedBox(height: 24.0),
 
-                // This button now triggers OTP verification
                 SizedBox(
                   width: double.infinity,
                   height: 60.0,
@@ -185,7 +182,7 @@ class OTPUI extends StatelessWidget {
                       elevation: 0,
                     ),
                     child: Text(
-                      AppStrings.verify, // Assuming AppStrings.verify is defined
+                      AppStrings.verify,
                       style: TextStyle(
                         fontSize: 16.0,
                         color: Colors.white,
@@ -196,7 +193,6 @@ class OTPUI extends StatelessWidget {
                 ),
                 const SizedBox(height: 20.0),
 
-                // OTP Sent Confirmation
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [

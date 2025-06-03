@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../presentation/resources/language/language_notifier.dart';
 import '../presentation/resources/routes_manager.dart';
 import '../presentation/resources/themes_manager.dart';
 import 'app_preference.dart';
@@ -11,29 +12,16 @@ final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
   throw UnimplementedError('SharedPreferences should be overridden');
 });
 
+// The localeProvider declaration moved to language_notifier.dart as it's defined there.
 
-
-
-
-
-
-class MyApp extends ConsumerWidget {
+class MyApp extends ConsumerStatefulWidget {
   const MyApp({Key? key}) : super(key: key);
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return const _AppContent();
-  }
+  ConsumerState<MyApp> createState() => _MyAppState();
 }
 
-class _AppContent extends ConsumerStatefulWidget {
-  const _AppContent({Key? key}) : super(key: key);
-
-  @override
-  ConsumerState<_AppContent> createState() => _AppContentState();
-}
-
-class _AppContentState extends ConsumerState<_AppContent> {
+class _MyAppState extends ConsumerState<MyApp> {
   @override
   void initState() {
     super.initState();
@@ -45,23 +33,33 @@ class _AppContentState extends ConsumerState<_AppContent> {
       final appPreferences = ref.read(appPreferencesProvider);
       final locale = await appPreferences.getLocal();
       if (mounted) {
-        context.setLocale(locale);
+        // Pass the context to setLocale
+        ref.read(localeProvider.notifier).setLocale(context, locale);
       }
     } catch (e) {
       debugPrint('Failed to initialize locale: $e');
+      // Fallback to default locale
+      if (mounted) {
+        ref.read(localeProvider.notifier).setLocale(context, const Locale('en'));
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      localizationsDelegates: context.localizationDelegates,
-      supportedLocales: context.supportedLocales,
-      locale: context.locale,
-      debugShowCheckedModeBanner: false,
-      onGenerateRoute: RouteGenerator.getRoute,
-      initialRoute: Routes.onBoardingRoute,
-      theme: getApplicationTheme(),
+    return Consumer(
+      builder: (context, ref, child) {
+        final currentLocale = ref.watch(localeProvider);
+        return MaterialApp(
+          localizationsDelegates: context.localizationDelegates,
+          supportedLocales: context.supportedLocales,
+          locale: currentLocale,
+          debugShowCheckedModeBanner: false,
+          onGenerateRoute: RouteGenerator.getRoute,
+          initialRoute: Routes.onBoardingRoute,
+          theme: getApplicationTheme(),
+        );
+      },
     );
   }
 }
@@ -70,7 +68,6 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await EasyLocalization.ensureInitialized();
 
-  // Initialize SharedPreferences
   final sharedPreferences = await SharedPreferences.getInstance();
 
   runApp(

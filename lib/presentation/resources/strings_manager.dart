@@ -1,5 +1,8 @@
 class AppStrings {
  static const noRouteFound = "noRouteFound";
+ static const fullName = "Full Name";
+ static const email = "Email";
+
  static const skip = "skip";
  static const username = "Username";
  static const password = "password";
@@ -71,11 +74,12 @@ class AppStrings {
  static const String verify = "Verify";
 
 
-
  static const String createAccount = "Create Account";
  static const String doYouHaveAccount = "Do you have an account?";
  static const String termsOfService = "Terms of Service";
  static const String privacyPolicy = "Privacy Policy";
+ static const String homeMessage = 'Tawsili Offers you a list of services for your convenience!';
+ static const String homesubmessage = 'You can easily Subscribe to a service or two, if you are both an Employee and a Parent.';
 
 
 }

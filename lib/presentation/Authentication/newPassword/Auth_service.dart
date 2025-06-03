@@ -1,17 +1,15 @@
-// lib/services/api_service.dart
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart'; // For debugPrint
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../app/constants.dart';
 
 class ApiServiceReset {
   final Dio _dio;
 
-  // IMPORTANT: Replace with your actual API base URL
-  static const String _baseUrl = 'https://your-api-domain.com/api'; // <--- REPLACE THIS
-  static const String _resetPasswordEndpoint = '/reset-password'; // <--- VERIFY THIS ENDPOINT
+
 
   ApiServiceReset() : _dio = Dio() {
-    _dio.options.baseUrl = _baseUrl;
     if (kDebugMode) {
       _dio.interceptors.add(LogInterceptor(requestBody: true, responseBody: true, error: true));
     }
@@ -20,11 +18,12 @@ class ApiServiceReset {
   Future<Map<String, dynamic>> resetPassword(String newPassword, String confirmPassword) async {
     try {
       final response = await _dio.post(
-        _resetPasswordEndpoint,
+        '${Constants.baseUrl}/v1/auth/client/new_password',
+
+
         data: {
           'new_password': newPassword,
           'confirm_password': confirmPassword,
-          // Add other required fields by your API, e.g., 'token', 'email'
         },
       );
 
@@ -62,17 +61,15 @@ class ApiServiceReset {
 
 
 
-// 1. Provider for ApiService (a simple immutable class)
-// This is a normal Provider, not a ChangeNotifierProvider, as ApiService itself doesn't change.
+
 final apiServiceProvider = Provider<ApiServiceReset>((ref) {
   return ApiServiceReset();
 });
 
-// 2. State for the Reset Password Notifier
 class ResetPasswordState {
   final bool isSubmitting;
   final String? message;
-  final bool? isSuccess; // null until an operation completes
+  final bool? isSuccess;
 
   ResetPasswordState({
     this.isSubmitting = false,
@@ -87,8 +84,8 @@ class ResetPasswordState {
   }) {
     return ResetPasswordState(
       isSubmitting: isSubmitting ?? this.isSubmitting,
-      message: message, // Allow null to clear message
-      isSuccess: isSuccess, // Allow null to clear success status
+      message: message,
+      isSuccess: isSuccess,
     );
   }
 }
@@ -103,7 +100,7 @@ class ResetPasswordNotifier extends StateNotifier<ResetPasswordState> {
   }
 
   Future<void> submitPasswordReset(String newPassword, String confirmPassword) async {
-    state = state.copyWith(isSubmitting: true, message: null, isSuccess: null); // Start submitting
+    state = state.copyWith(isSubmitting: true, message: null, isSuccess: null);
 
     try {
       final result = await _apiService.resetPassword(newPassword, confirmPassword);
@@ -123,9 +120,8 @@ class ResetPasswordNotifier extends StateNotifier<ResetPasswordState> {
   }
 }
 
-// 4. StateNotifierProvider to expose the ResetPasswordNotifier
 final resetPasswordNotifierProvider =
 StateNotifierProvider<ResetPasswordNotifier, ResetPasswordState>((ref) {
-  final apiService = ref.read(apiServiceProvider); // Get ApiService from its provider
+  final apiService = ref.read(apiServiceProvider);
   return ResetPasswordNotifier(apiService);
 });

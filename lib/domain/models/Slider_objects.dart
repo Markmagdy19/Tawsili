@@ -1,3 +1,6 @@
+import 'package:json_annotation/json_annotation.dart';
+
+@JsonSerializable()
 class SliderObject {
   final String title;
   final String subTitle; // This property name is fine
@@ -23,4 +26,7 @@ class SliderObject {
       image: image,
     );
   }
+
+
+
 }

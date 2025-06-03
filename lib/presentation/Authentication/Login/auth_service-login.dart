@@ -12,6 +12,7 @@ import '../../../app/constants.dart';
 import '../../../app/utils.dart';
 import '../../Home/Home_screen.dart';
 import '../../profile_setup/profile_setup_screen.dart';
+import '../../profile_setup/welcome_profile/welcome_profile_screen.dart';
 
 class APIs {
   static FirebaseAuth auth = FirebaseAuth.instance;
@@ -57,14 +58,14 @@ class AuthService {
         if (await APIs.userExists()) {
           if (context.mounted) {
             Navigator.pushReplacement(
-                context, MaterialPageRoute(builder: (_) => const HomeScreen()));
+                context, MaterialPageRoute(builder: (_) =>  HomeScreen()));
           }
         } else {
           await APIs.createUser();
           if (context.mounted) {
             Navigator.pushReplacement(
                 context,
-                MaterialPageRoute(builder: (_) => ProfileSetupScreen()));
+                MaterialPageRoute(builder: (_) => WelcomeScreen()));
           }
         }
       }

@@ -1,102 +1,300 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:tawsilii/app/constants.dart';
-import '../../domain/models/services.dart';
+import 'package:tawsilii/presentation/resources/color_manager.dart';
 
+import '../../domain/models/user.dart';
+import '../Navigation_Bottom/navigation_bottom.dart';
+import '../customer_service/customer_service_screen.dart';
+import '../personal_data/personal_data_screen.dart';
+import '../privateCar/privateCar1/PrivateCar_subscription/private_car.dart';
+import '../privateCar/privateCar1/Subscription_private_car_package/subscription_screen.dart';
+import '../resources/routes_manager.dart';
+import '../resources/strings_manager.dart';
+import '../settings/settings_page.dart';
+import 'package:tawsilii/presentation/profile_setup/welcome_profile/api_service.dart'; // Import api_service
 
-final Dio _dio = Dio();
-
-final serviceListProvider = FutureProvider<List<Service>>((ref) async {
-  final response = await _dio.get('${Constants.baseUrl}/Service');
-
-  if (response.statusCode == 200) {
-    final List data = response.data;
-    return data.map((json) => Service.fromJson(json)).toList();
-  } else {
-    throw Exception('Failed to fetch Services');
-  }
-});
-
-
-
-
-
-
-
-
-
-
-
-
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final serviceAsyncValue = ref.watch(serviceListProvider);
+  _HomeScreenState createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  int _selectedIndex = 0;
+
+  static final List<Widget> _widgetOptions = <Widget>[
+    _HomeScreenContent(),
+    PersonalDataScreen(),
+    const Center(
+        child: Text('Notifications Screen',
+            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold))),
+    CustomerServiceScreen(),
+    const Center(
+        child: Text('Search Screen',
+            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold))),
+  ];
+
+  void _onItemTapped(int index) {
+    setState(() {
+      _selectedIndex = index;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final userProfileAsyncValue = ref.watch(
+        userProfileProvider); // Watch the provider
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Tawsili Services')),
-      body: serviceAsyncValue.when(
-        data: (services) => Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: GridView.builder(
-            itemCount: services.length,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              crossAxisSpacing: 16,
-              mainAxisSpacing: 16,
-            ),
-            itemBuilder: (context, index) {
-              final service = services[index];
-              return ServiceCard(
-                title: service.title,
-                icon: Icons.directions_car,
-                onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('${service.title} tapped')),
-                  );
-                },
-              );
-            },
-          ),
+      backgroundColor: Colors.white,
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(120.0),
+        child: Padding(
+          padding:
+          const EdgeInsets.only(top: 40.0, left: 20.0, right: 20.0),
+          child: _buildTopSection(
+              userProfileAsyncValue), // Pass the AsyncValue
         ),
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Error: $e')),
       ),
+      body: _widgetOptions.elementAt(_selectedIndex),
+      bottomNavigationBar: NavigationBottom(
+        selectedIndex: _selectedIndex,
+        onItemTapped: _onItemTapped,
+      ),
+      extendBody: true,
+    );
+  }
+
+  Widget _buildTopSection(AsyncValue<User> userProfileAsyncValue) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Row(
+          children: [
+            userProfileAsyncValue.when(
+
+              data: (user) => CircleAvatar(
+                radius: 30,
+                backgroundImage: user.profilePictureUrl != null
+                    ? NetworkImage(
+                    user.profilePictureUrl!)
+                    : const AssetImage('assets/images/png/profile_pic.png')
+                as ImageProvider,
+              ),
+              loading: () => const CircleAvatar(
+                  radius: 30,
+                  child:
+                  CircularProgressIndicator()), // Loading indicator
+              error: (err, stack) => const CircleAvatar(
+                radius: 30,
+                backgroundImage:
+                AssetImage('assets/images/png/profile_pic.png'), // Default image on error
+              ),
+            ),
+            const SizedBox(width: 15.0),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Hello,',
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: Colors.grey[700],
+                  ),
+                ),
+                userProfileAsyncValue.when(
+                  // Use .when to display the user's name
+                  data: (user) => Text(
+                    user.first_name ??
+                        'User Name', // Display first_name or default
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  loading: () => const Text(
+                    'Loading...',
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  error: (err, stack) => const Text(
+                    'User Name', // Default on error
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                const Text(
+                  'Online',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Colors.blue,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+        IconButton(
+          icon: const Icon(Icons.settings, size: 30),
+          onPressed: () {
+            Navigator.pushNamed(context, Routes.settingsRoute);
+          },
+        ),
+      ],
     );
   }
 }
 
-class ServiceCard extends StatelessWidget {
-  final String title;
-  final IconData icon;
-  final VoidCallback onTap;
+class _HomeScreenContent extends StatefulWidget {
+  const _HomeScreenContent({Key? key}) : super(key: key);
 
-  const ServiceCard({
-    super.key,
-    required this.title,
-    required this.icon,
-    required this.onTap,
-  });
+  @override
+  State<_HomeScreenContent> createState() => _HomeScreenContentState();
+}
+
+class _HomeScreenContentState extends State<_HomeScreenContent> {
+  bool _showOfferCard = true;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.grey.shade200,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+    return SingleChildScrollView(
+      child: Padding(
+        padding: const EdgeInsets.all(20.0),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, size: 48, color: Colors.blue),
-            const SizedBox(height: 12),
+            if (_showOfferCard) ...[
+              _buildOfferCard(),
+              const SizedBox(height: 20.0),
+            ],
+            _buildServicesSection(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOfferCard() {
+    return Container(
+      padding: const EdgeInsets.all(20.0),
+      decoration: BoxDecoration(
+        color: Colors.blue.shade50,
+        borderRadius: BorderRadius.circular(15.0),
+      ),
+      child: Stack(
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                AppStrings.homeMessage,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.black87,
+                ),
+              ),
+              const SizedBox(height: 10.0),
+              Text(
+                AppStrings.homesubmessage,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: ColorManager.black,
+                ),
+              ),
+            ],
+          ),
+          Positioned(
+            top: 0,
+            right: 0,
+            child: GestureDetector(
+              onTap: () {
+                setState(() {
+                  _showOfferCard = false;
+                });
+              },
+              child: Icon(
+                Icons.close,
+                color: Colors.grey[600],
+                size: 20,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildServicesSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Tawsili Services',
+          style: TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 15.0),
+        _buildServiceCard('Private Car', 'Employees'),
+        const SizedBox(height: 15.0),
+        _buildServiceCard('University Bus', 'Students'),
+      ],
+    );
+  }
+
+  Widget _buildServiceCard(String title, String subtitle) {
+    return GestureDetector(
+      onTap: () {
+        print('$title tapped!');
+        if (title == 'Private Car') {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+                builder: (context) => SubscriptionScreen()),
+          );
+        }
+      },
+      child: Container(
+        padding:
+        const EdgeInsets.symmetric(horizontal: 20.0, vertical: 25.0),
+        decoration: BoxDecoration(
+          color: Colors.blue.shade50,
+          borderRadius: BorderRadius.circular(15.0),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
             Text(
               title,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: Colors.black87,
+              ),
+            ),
+            Row(
+              children: [
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: Colors.grey[600],
+                  ),
+                ),
+                const SizedBox(width: 5.0),
+                Icon(
+                  Icons.arrow_forward_ios,
+                  size: 16,
+                  color: Colors.grey[600],
+                ),
+              ],
             ),
           ],
         ),
@@ -104,5 +302,3 @@ class ServiceCard extends StatelessWidget {
     );
   }
 }
-
-
