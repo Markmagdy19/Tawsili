@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:tawsilii/presentation/privateCar/privateCar1/Subscription_private_car_package/subscription_details.dart';
-
-import '../../../resources/color_manager.dart';
 import '../PrivateCar_subscription/private_car.dart';
 
 class SubscriptionScreen extends StatefulWidget {
@@ -52,6 +50,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       ),
     );
   }
+
 }
 
 class HeaderSection extends StatelessWidget {

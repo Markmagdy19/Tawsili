@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:tawsilii/presentation/privateCar/privateCar1/PrivateCar_subscription/subscribe_plan.dart';
 import '../../../Navigation_Bottom/navigation_bottom.dart';
 import '../../../resources/color_manager.dart';
+import '../../../resources/routes_manager.dart';
 import '../Subscription_private_car_package/API_service.dart';
 import '../Subscription_private_car_package/models.dart';
 import 'final_confirmation_content.dart';
@@ -505,7 +506,7 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
                     setState(() {
                       _showBookingPrompt = false;
                     });
-                    Navigator.of(context).popUntil((route) => route.isFirst);
+                    Navigator.pushNamed(context, Routes.HomeRoute);
                   },
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.blue,

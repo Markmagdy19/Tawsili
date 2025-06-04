@@ -7,6 +7,7 @@ import '../Authentication/Login/login_page.dart';
 import '../Home/Home_screen.dart';
 import '../Notifications/Notification_screen.dart';
 import '../complaint/complaint.dart';
+import '../live_tracking/map.dart';
 import '../onBoarding/onBoarding_view.dart';
 import '../privateCar/privateCar1/PrivateCar_subscription/private_car.dart';
 import '../profile_setup/profile_setup/profile_setup_page.dart';
@@ -42,7 +43,7 @@ class RouteGenerator {
         return MaterialPageRoute(builder: (_) => OTPPage());
         //////////////////////////////////////////////////////////
       case Routes.loginRoute:
-        return MaterialPageRoute(builder: (_) => SignInScreen ());           //SignInScreen());
+        return MaterialPageRoute(builder: (_) => SignInScreen());           //SignInScreen());
     //////////////////////////////////////////////////////////NavigationBottom
       case Routes.ProfileSetup:
         return MaterialPageRoute(builder: (_) => EditProfilePage());

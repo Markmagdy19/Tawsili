@@ -4,6 +4,7 @@ import 'package:tawsilii/presentation/map/autocomplete_prediction.dart';
 import 'package:tawsilii/presentation/map/network_utility.dart';
 import 'package:tawsilii/presentation/map/place_auto_complete_response.dart';
 import '../../app/constants.dart';
+import '../live_tracking/map.dart';
 import 'map_screen.dart'; // Import the MapScreen
 
 class SearchLocationScreen extends StatefulWidget {
@@ -211,10 +212,9 @@ class _SearchLocationScreenState extends State<SearchLocationScreen> {
         color: Colors.grey,
       ),
       onTap: () {
-        // Handle location selection - navigate to MapScreen
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (context) => const MapScreen()),
+          MaterialPageRoute(builder: (context) => const MapSScreen()),
         );
       },
     );

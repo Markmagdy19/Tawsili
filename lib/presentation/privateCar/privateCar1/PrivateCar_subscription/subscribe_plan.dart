@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../live_tracking/map.dart';
 import '../../../map/search_location_screen.dart';
 
 class SubscriptionPlanContent extends StatefulWidget {
@@ -29,6 +30,9 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
   TextEditingController();
   TimeOfDay _pickUpTime = TimeOfDay(hour: 12, minute: 0);
   TimeOfDay _dropOffTime = TimeOfDay(hour: 12, minute: 0);
+
+  // Define breakpoints for small vs. large screens
+  static const double _smallScreenBreakpoint = 600.0;
 
   @override
   void initState() {
@@ -110,6 +114,8 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
     // Group dates by week
     final Map<int, List<DateTime>> datesByWeek = {};
     for (final date in sortedDates) {
+      // Using a simple week calculation. For more precise week numbers (e.g., ISO 8601),
+      // consider a dedicated package or more complex logic.
       final weekOfYear =
       (date.difference(DateTime(date.year, 1, 1)).inDays / 7).ceil();
       datesByWeek.putIfAbsent(weekOfYear, () => []).add(date);
@@ -148,8 +154,20 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
         }
       }
 
+      // Add ordinal suffix (st, nd, rd, th) to week number
+      String weekSuffix;
+      if (weekCounter % 10 == 1 && weekCounter % 100 != 11) {
+        weekSuffix = 'st';
+      } else if (weekCounter % 10 == 2 && weekCounter % 100 != 12) {
+        weekSuffix = 'nd';
+      } else if (weekCounter % 10 == 3 && weekCounter % 100 != 13) {
+        weekSuffix = 'rd';
+      } else {
+        weekSuffix = 'th';
+      }
+
       formattedWeeks.add({
-        'week': '${weekCounter}st Week', // You might need to adjust "st", "nd", "rd", "th"
+        'week': '${weekCounter}$weekSuffix Week',
         'days': daysSummary,
       });
       weekCounter++;
@@ -157,37 +175,51 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
     return formattedWeeks;
   }
 
-
   @override
   Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final bool isSmallScreen = screenWidth < _smallScreenBreakpoint;
+
+    // Dynamic padding based on screen size
+    final double horizontalPadding = isSmallScreen ? 12.0 : 24.0;
+    final double verticalPadding = isSmallScreen ? 12.0 : 20.0;
+    final double dividerHeight = isSmallScreen ? 25.0 : 30.0;
+
     return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      padding: EdgeInsets.symmetric(
+          horizontal: horizontalPadding, vertical: verticalPadding),
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          minHeight: MediaQuery.of(context).size.height - (16 * 2),
+          minHeight:
+          MediaQuery.of(context).size.height - (verticalPadding * 2),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildPlanDetails(),
-            const Divider(height: 30, thickness: 1, indent: 0, endIndent: 20),
-            _buildDestinationSection(),
-            const Divider(height: 30, thickness: 1, indent: 0, endIndent: 20),
-            _buildPickYourDaysCalendar(),
-            const Divider(height: 30, thickness: 1, indent: 0, endIndent: 20),
-            _buildSetYourFixedTime(),
-            const Divider(height: 30, thickness: 1, indent: 0, endIndent: 20),
-            _buildNoteSection(),
-            const Divider(height: 30, thickness: 1, indent: 0, endIndent: 20),
-            if (_areAllFieldsValid()) _buildNextButton(),
-            const SizedBox(height: 20),
+            _buildPlanDetails(isSmallScreen),
+            Divider(height: dividerHeight, thickness: 1),
+            _buildDestinationSection(isSmallScreen),
+            Divider(height: dividerHeight, thickness: 1),
+            _buildPickYourDaysCalendar(isSmallScreen),
+            Divider(height: dividerHeight, thickness: 1),
+            _buildSetYourFixedTime(isSmallScreen),
+            Divider(height: dividerHeight, thickness: 1),
+            _buildNoteSection(isSmallScreen),
+            Divider(height: dividerHeight, thickness: 1),
+            if (_areAllFieldsValid()) _buildNextButton(isSmallScreen),
+            SizedBox(height: isSmallScreen ? 15 : 20),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildPlanDetails() {
+  Widget _buildPlanDetails(bool isSmallScreen) {
+    // Dynamic font sizes
+    final double titleFontSize = isSmallScreen ? 15 : 18;
+    final double subtitleFontSize = isSmallScreen ? 13 : 15;
+    final double iconSize = isSmallScreen ? 20 : 24;
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.start,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -195,33 +227,33 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: const [
+            children: [
               Text(
                 'Monthly',
                 style: TextStyle(
-                  fontSize: 16,
+                  fontSize: titleFontSize,
                   fontWeight: FontWeight.bold,
                   color: Colors.black87,
                 ),
               ),
-              SizedBox(width: 5),
+              SizedBox(width: isSmallScreen ? 4 : 5),
               Text(
                 'Subscription',
-                style: TextStyle(fontSize: 14, color: Colors.black),
+                style: TextStyle(fontSize: subtitleFontSize, color: Colors.black),
               ),
-              SizedBox(height: 3),
+              SizedBox(height: isSmallScreen ? 2 : 3),
               Text(
                 'package price',
-                style: TextStyle(fontSize: 14, color: Colors.black),
+                style: TextStyle(fontSize: subtitleFontSize, color: Colors.black),
               ),
             ],
           ),
         ),
         IconButton(
-          icon: const Icon(
+          icon: Icon(
             Icons.radio_button_checked,
             color: Colors.blue,
-            size: 23,
+            size: iconSize,
           ),
           onPressed: () {},
         ),
@@ -229,28 +261,33 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
     );
   }
 
-  Widget _buildDestinationSection() {
+  Widget _buildDestinationSection(bool isSmallScreen) {
+    // Dynamic font sizes and spacing
+    final double titleFontSize = isSmallScreen ? 15 : 18;
+    final double fieldSpacing = isSmallScreen ? 12 : 15;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Destination',
           style: TextStyle(
-            fontSize: 16,
+            fontSize: titleFontSize,
             fontWeight: FontWeight.bold,
             color: Colors.black87,
           ),
         ),
-        const SizedBox(height: 10),
+        SizedBox(height: isSmallScreen ? 8 : 10),
         _buildDestinationInputField(
           controller: _homeAddressController,
           hintText: 'Enter Pick-up Location',
           readOnly: false,
+          isSmallScreen: isSmallScreen, // Pass screen size info
           onLocationIconTap: () async {
             final String? selectedAddress = await Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (context) => const SearchLocationScreen(),
+                builder: (context) => const MapSScreen(),
               ),
             );
             if (selectedAddress != null) {
@@ -258,16 +295,17 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
             }
           },
         ),
-        const SizedBox(height: 15),
+        SizedBox(height: fieldSpacing),
         _buildDestinationInputField(
           controller: _dropOffLocationController,
           hintText: 'Enter Drop-off Location',
           readOnly: false,
+          isSmallScreen: isSmallScreen, // Pass screen size info
           onLocationIconTap: () async {
             final String? selectedAddress = await Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (context) => const SearchLocationScreen(),
+                builder: (context) => const MapSScreen(),
               ),
             );
             if (selectedAddress != null) {
@@ -275,7 +313,7 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
             }
           },
         ),
-        const SizedBox(height: 10),
+        SizedBox(height: isSmallScreen ? 8 : 10),
       ],
     );
   }
@@ -286,22 +324,29 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
     bool readOnly = false,
     String? initialValue,
     VoidCallback? onLocationIconTap,
+    required bool isSmallScreen, // New parameter
   }) {
     if (initialValue != null && controller.text.isEmpty) {
       controller.text = initialValue;
     }
 
+    final double horizontalPadding = isSmallScreen ? 12 : 15;
+    final double borderRadius = isSmallScreen ? 12 : 15;
+    final double fontSize = isSmallScreen ? 13 : 14;
+    final double iconSize = isSmallScreen ? 20 : 24;
+    final double contentVerticalPadding = isSmallScreen ? 10 : 12;
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 15),
+      padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(15),
+        borderRadius: BorderRadius.circular(borderRadius),
         border: Border.all(color: Colors.grey.shade300),
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withOpacity(0.05),
+            color: Colors.grey.withOpacity(isSmallScreen ? 0.03 : 0.05),
             spreadRadius: 1,
-            blurRadius: 3,
+            blurRadius: isSmallScreen ? 2 : 3,
             offset: const Offset(0, 2),
           ),
         ],
@@ -313,28 +358,34 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
           hintText: hintText,
           border: InputBorder.none,
           suffixIcon: IconButton(
-            icon: const Icon(Icons.location_on_outlined, color: Colors.grey),
+            icon: Icon(Icons.location_on_outlined, color: Colors.grey, size: iconSize),
             onPressed: onLocationIconTap,
           ),
+          contentPadding: EdgeInsets.symmetric(vertical: contentVerticalPadding),
         ),
-        style: const TextStyle(fontSize: 14),
+        style: TextStyle(fontSize: fontSize),
         cursorColor: Colors.blue,
       ),
     );
   }
 
-  Widget _buildBulletText(String text) {
+  Widget _buildBulletText(String text, bool isSmallScreen) {
+    // Dynamic bullet size and font size
+    final double bulletSize = isSmallScreen ? 6 : 8;
+    final double fontSize = isSmallScreen ? 12 : 13;
+    final double spacing = isSmallScreen ? 6 : 8;
+
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4.0),
+      padding: EdgeInsets.symmetric(vertical: isSmallScreen ? 3.0 : 4.0),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.circle, size: 8, color: Colors.grey),
-          const SizedBox(width: 8),
+          Icon(Icons.circle, size: bulletSize, color: Colors.grey),
+          SizedBox(width: spacing),
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(fontSize: 13, color: Colors.grey),
+              style: TextStyle(fontSize: fontSize, color: Colors.grey),
               softWrap: true,
             ),
           ),
@@ -343,32 +394,36 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
     );
   }
 
-  Widget _buildPickYourDaysCalendar() {
+  Widget _buildPickYourDaysCalendar(bool isSmallScreen) {
+    // Dynamic font size and spacing
+    final double titleFontSize = isSmallScreen ? 15 : 18;
+    final double containerPadding = isSmallScreen ? 12 : 15;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Pick Your Days',
           style: TextStyle(
-            fontSize: 16,
+            fontSize: titleFontSize,
             fontWeight: FontWeight.bold,
             color: Colors.black87,
           ),
         ),
-        const SizedBox(height: 8),
+        SizedBox(height: isSmallScreen ? 6 : 8),
         Container(
-          padding: const EdgeInsets.all(15),
+          padding: EdgeInsets.all(containerPadding),
           decoration: BoxDecoration(
             color: Colors.blue.shade50,
-            borderRadius: BorderRadius.circular(15),
+            borderRadius: BorderRadius.circular(isSmallScreen ? 12 : 15),
           ),
           child: Column(
             children: [
-              _buildMonthNavigation(),
-              const SizedBox(height: 10),
-              _buildDaysOfWeek(),
-              const SizedBox(height: 10),
-              _buildCalendarGrid(),
+              _buildMonthNavigation(isSmallScreen),
+              SizedBox(height: isSmallScreen ? 8 : 10),
+              _buildDaysOfWeek(isSmallScreen),
+              SizedBox(height: isSmallScreen ? 8 : 10),
+              _buildCalendarGrid(isSmallScreen),
             ],
           ),
         ),
@@ -376,12 +431,16 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
     );
   }
 
-  Widget _buildMonthNavigation() {
+  Widget _buildMonthNavigation(bool isSmallScreen) {
+    // Dynamic icon and font sizes
+    final double iconSize = isSmallScreen ? 14 : 16;
+    final double monthFontSize = isSmallScreen ? 15 : 16;
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.start,
       children: [
         IconButton(
-          icon: const Icon(Icons.arrow_back_ios, size: 16, color: Colors.grey),
+          icon: Icon(Icons.arrow_back_ios, size: iconSize, color: Colors.grey),
           onPressed: () {
             setState(() {
               _displayedMonth = DateTime(
@@ -396,8 +455,8 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
         Expanded(
           child: Text(
             DateFormat.yMMMM().format(_displayedMonth),
-            style: const TextStyle(
-              fontSize: 16,
+            style: TextStyle(
+              fontSize: monthFontSize,
               fontWeight: FontWeight.bold,
               color: Colors.black87,
             ),
@@ -405,9 +464,9 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
           ),
         ),
         IconButton(
-          icon: const Icon(
+          icon: Icon(
             Icons.arrow_forward_ios,
-            size: 16,
+            size: iconSize,
             color: Colors.grey,
           ),
           onPressed: () {
@@ -425,7 +484,11 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
     );
   }
 
-  Widget _buildDaysOfWeek() {
+  Widget _buildDaysOfWeek(bool isSmallScreen) {
+    // Dynamic font size and width
+    final double fontSize = isSmallScreen ? 11 : 12;
+    final double width = isSmallScreen ? 28 : 32;
+
     final List<String> daysOfWeek = [
       'SUN',
       'MON',
@@ -440,12 +503,12 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
       children: daysOfWeek.map((day) {
         final bool isWeekend = day == 'SAT' || day == 'SUN';
         return SizedBox(
-          width: 32,
+          width: width,
           child: Text(
             day,
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: fontSize,
               color: isWeekend ? Colors.black : Colors.black,
             ),
           ),
@@ -454,7 +517,7 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
     );
   }
 
-  Widget _buildCalendarGrid() {
+  Widget _buildCalendarGrid(bool isSmallScreen) {
     final int daysInMonth =
         DateTime(_displayedMonth.year, _displayedMonth.month + 1, 0).day;
     final int firstDayOfWeek =
@@ -465,6 +528,12 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
     for (int i = 0; i < firstDayOfWeek; i++) {
       dayWidgets.add(const SizedBox.shrink());
     }
+
+    // Dynamic margin, border radius, and font size for calendar days
+    final double dayMargin = isSmallScreen ? 1.5 : 2;
+    final double dayBorderRadius = isSmallScreen ? 6 : 8;
+    final double dayFontSize = isSmallScreen ? 13 : 14;
+    final double axisSpacing = isSmallScreen ? 3 : 4;
 
     for (int day = 1; day <= daysInMonth; day++) {
       final DateTime currentDay = _normalizeDate(DateTime(
@@ -493,12 +562,12 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
             });
           },
           child: Container(
-            margin: const EdgeInsets.all(2),
+            margin: EdgeInsets.all(dayMargin),
             decoration: BoxDecoration(
               color: isSelected
                   ? Colors.blue.shade300
                   : (isToday ? Colors.blue.shade100 : Colors.transparent),
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(dayBorderRadius),
             ),
             alignment: Alignment.center,
             child: Text(
@@ -509,6 +578,7 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
                     : (isWeekendDay ? Colors.black : Colors.black),
                 fontWeight:
                 isSelected || isToday ? FontWeight.bold : FontWeight.normal,
+                fontSize: dayFontSize,
               ),
             ),
           ),
@@ -519,31 +589,34 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 7,
         childAspectRatio: 1.0,
-        mainAxisSpacing: 4,
-        crossAxisSpacing: 4,
+        mainAxisSpacing: axisSpacing,
+        crossAxisSpacing: axisSpacing,
       ),
       itemCount: dayWidgets.length,
       itemBuilder: (context, index) => dayWidgets[index],
     );
   }
 
-  @override
-  Widget _buildSetYourFixedTime() {
+  Widget _buildSetYourFixedTime(bool isSmallScreen) {
+    // Dynamic font size and spacing
+    final double titleFontSize = isSmallScreen ? 15 : 18;
+    final double cardSpacing = isSmallScreen ? 8 : 10;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Set Your Fixed Time',
           style: TextStyle(
-            fontSize: 16,
+            fontSize: titleFontSize,
             fontWeight: FontWeight.bold,
             color: Colors.black87,
           ),
         ),
-        const SizedBox(height: 10),
+        SizedBox(height: isSmallScreen ? 8 : 10),
         Row(
           children: [
             Expanded(
@@ -554,9 +627,10 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
                   setState(() => _pickUpTime = newTime);
                   _validateInputs();
                 },
+                isSmallScreen: isSmallScreen, // Pass screen size info
               ),
             ),
-            const SizedBox(width: 10),
+            SizedBox(width: cardSpacing),
             Expanded(
               child: _buildTimePickerCard(
                 title: 'Drop-Off Time',
@@ -565,14 +639,16 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
                   setState(() => _dropOffTime = newTime);
                   _validateInputs();
                 },
+                isSmallScreen: isSmallScreen, // Pass screen size info
               ),
             ),
           ],
         ),
-        const SizedBox(height: 10),
-        _buildBulletText('Picked Pick-Up Time: ${_pickUpTime.format(context)}'),
+        SizedBox(height: isSmallScreen ? 8 : 10),
+        _buildBulletText('Picked Pick-Up Time: ${_pickUpTime.format(context)}', isSmallScreen),
         _buildBulletText(
           'Picked Drop-Off Time: ${_dropOffTime.format(context)}',
+          isSmallScreen,
         ),
       ],
     );
@@ -582,24 +658,33 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
     required String title,
     required TimeOfDay time,
     required Function(TimeOfDay) onTimeChanged,
+    required bool isSmallScreen, // New parameter
   }) {
+    // Dynamic padding, border radius, font sizes, and shadows
+    final double verticalPadding = isSmallScreen ? 8 : 10;
+    final double horizontalPadding = isSmallScreen ? 4 : 5;
+    final double borderRadius = isSmallScreen ? 12 : 15;
+    final double titleFontSize = isSmallScreen ? 14 : 16;
+    final double timeSeparatorFontSize = isSmallScreen ? 16 : 18;
+
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 5),
+      padding: EdgeInsets.symmetric(
+          vertical: verticalPadding, horizontal: horizontalPadding),
       decoration: BoxDecoration(
         color: Colors.blue.shade50,
-        borderRadius: BorderRadius.circular(15.0),
+        borderRadius: BorderRadius.circular(borderRadius),
         boxShadow: [
           BoxShadow(
-            color: Colors.blue.shade100.withOpacity(0.5),
-            offset: const Offset(4, 4),
-            blurRadius: 10,
-            spreadRadius: 1,
+            color: Colors.blue.shade100.withOpacity(isSmallScreen ? 0.4 : 0.5),
+            offset: Offset(isSmallScreen ? 3 : 4, isSmallScreen ? 3 : 4),
+            blurRadius: isSmallScreen ? 8 : 10,
+            spreadRadius: isSmallScreen ? 0.5 : 1,
           ),
           BoxShadow(
-            color: Colors.white.withOpacity(0.5),
-            offset: const Offset(-4, -4),
-            blurRadius: 10,
-            spreadRadius: 1,
+            color: Colors.white.withOpacity(isSmallScreen ? 0.4 : 0.5),
+            offset: Offset(isSmallScreen ? -3 : -4, isSmallScreen ? -3 : -4),
+            blurRadius: isSmallScreen ? 8 : 10,
+            spreadRadius: isSmallScreen ? 0.5 : 1,
           ),
         ],
       ),
@@ -608,12 +693,12 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
           Text(
             title,
             style: TextStyle(
-              fontSize: 16,
+              fontSize: titleFontSize,
               fontWeight: FontWeight.w600,
               color: Colors.blue.shade800,
             ),
           ),
-          const SizedBox(height: 10),
+          SizedBox(height: isSmallScreen ? 8 : 10),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -622,24 +707,28 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
                   value: time.hourOfPeriod.toString().padLeft(2, '0'),
                   onIncrement: () => _adjustTime(time, 'hour', 1, onTimeChanged),
                   onDecrement: () => _adjustTime(time, 'hour', -1, onTimeChanged),
+                  isSmallScreen: isSmallScreen, // Pass screen size info
                 ),
               ),
-              const Text(
+              Text(
                 ':',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                style: TextStyle(
+                    fontWeight: FontWeight.bold, fontSize: timeSeparatorFontSize),
               ),
               Expanded(
                 child: _buildTimeUnitController(
                   value: time.minute.toString().padLeft(2, '0'),
                   onIncrement: () => _adjustTime(time, 'minute', 1, onTimeChanged),
                   onDecrement: () => _adjustTime(time, 'minute', -1, onTimeChanged),
+                  isSmallScreen: isSmallScreen, // Pass screen size info
                 ),
               ),
-              const SizedBox(width: 5),
+              SizedBox(width: isSmallScreen ? 4 : 5),
               Flexible(
                 child: _buildAmPmController(
                   value: time.period == DayPeriod.am ? 'AM' : 'PM',
                   onToggle: () => _adjustTime(time, 'period', 1, onTimeChanged),
+                  isSmallScreen: isSmallScreen, // Pass screen size info
                 ),
               ),
             ],
@@ -653,41 +742,51 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
     required String value,
     required VoidCallback onIncrement,
     required VoidCallback onDecrement,
+    required bool isSmallScreen, // New parameter
   }) {
+    // Dynamic icon size, splash radius, padding, margin, font size, and border radius
+    final double iconSize = isSmallScreen ? 18 : 20;
+    final double splashRadius = isSmallScreen ? 18 : 20;
+    final double horizontalPadding = isSmallScreen ? 3 : 4;
+    final double verticalPadding = isSmallScreen ? 1 : 2;
+    final double verticalMargin = isSmallScreen ? 1 : 2;
+    final double fontSize = isSmallScreen ? 16 : 18;
+    final double borderRadius = isSmallScreen ? 5 : 6;
+
     return Column(
       children: [
         IconButton(
-          icon: const Icon(
+          icon: Icon(
             Icons.keyboard_arrow_up,
-            size: 20,
+            size: iconSize,
             color: Colors.blue,
           ),
           onPressed: onIncrement,
-          splashRadius: 20,
+          splashRadius: splashRadius,
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints(),
         ),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-          margin: const EdgeInsets.symmetric(vertical: 2),
+          padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: verticalPadding),
+          margin: EdgeInsets.symmetric(vertical: verticalMargin),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(borderRadius),
           ),
           child: Text(
             value,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.bold),
             textAlign: TextAlign.center,
           ),
         ),
         IconButton(
-          icon: const Icon(
+          icon: Icon(
             Icons.keyboard_arrow_down,
-            size: 20,
+            size: iconSize,
             color: Colors.blue,
           ),
           onPressed: onDecrement,
-          splashRadius: 20,
+          splashRadius: splashRadius,
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints(),
         ),
@@ -698,44 +797,54 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
   Widget _buildAmPmController({
     required String value,
     required VoidCallback onToggle,
+    required bool isSmallScreen, // New parameter
   }) {
+    // Dynamic icon size, splash radius, padding, margin, font size, and border radius
+    final double iconSize = isSmallScreen ? 18 : 20;
+    final double splashRadius = isSmallScreen ? 18 : 20;
+    final double horizontalPadding = isSmallScreen ? 3 : 4;
+    final double verticalPadding = isSmallScreen ? 3 : 4;
+    final double verticalMargin = isSmallScreen ? 1 : 2;
+    final double fontSize = isSmallScreen ? 16 : 18;
+    final double borderRadius = isSmallScreen ? 5 : 6;
+
     return Column(
       children: [
         IconButton(
-          icon: const Icon(
+          icon: Icon(
             Icons.keyboard_arrow_up,
-            size: 20,
+            size: iconSize,
             color: Colors.blue,
           ),
           onPressed: onToggle,
-          splashRadius: 20,
+          splashRadius: splashRadius,
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints(),
         ),
         GestureDetector(
           onTap: onToggle,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-            margin: const EdgeInsets.symmetric(vertical: 2),
+            padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: verticalPadding),
+            margin: EdgeInsets.symmetric(vertical: verticalMargin),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(borderRadius),
             ),
             child: Text(
               value,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.bold),
               textAlign: TextAlign.center,
             ),
           ),
         ),
         IconButton(
-          icon: const Icon(
+          icon: Icon(
             Icons.keyboard_arrow_down,
-            size: 20,
+            size: iconSize,
             color: Colors.blue,
           ),
           onPressed: onToggle,
-          splashRadius: 20,
+          splashRadius: splashRadius,
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints(),
         ),
@@ -743,26 +852,32 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
     );
   }
 
-  Widget _buildNoteSection() {
+  Widget _buildNoteSection(bool isSmallScreen) {
+    // Dynamic padding, border radius, font sizes, and shadows
+    final double containerPadding = isSmallScreen ? 12 : 15;
+    final double borderRadius = isSmallScreen ? 12 : 15;
+    final double titleFontSize = isSmallScreen ? 11 : 12;
+    final double contentFontSize = isSmallScreen ? 13 : 14;
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(15.0),
+      padding: EdgeInsets.all(containerPadding),
       decoration: BoxDecoration(
         color: Colors.blue.shade50,
-        borderRadius: BorderRadius.circular(15.0),
+        borderRadius: BorderRadius.circular(borderRadius),
         border: Border.all(color: Colors.blue.shade200, width: 1),
         boxShadow: [
           BoxShadow(
-            color: Colors.blue.shade100.withOpacity(0.5),
-            offset: const Offset(4, 4),
-            blurRadius: 10,
-            spreadRadius: 1,
+            color: Colors.blue.shade100.withOpacity(isSmallScreen ? 0.4 : 0.5),
+            offset: Offset(isSmallScreen ? 3 : 4, isSmallScreen ? 3 : 4),
+            blurRadius: isSmallScreen ? 8 : 10,
+            spreadRadius: isSmallScreen ? 0.5 : 1,
           ),
           BoxShadow(
-            color: Colors.white.withOpacity(0.5),
-            offset: const Offset(-4, -4),
-            blurRadius: 10,
-            spreadRadius: 1,
+            color: Colors.white.withOpacity(isSmallScreen ? 0.4 : 0.5),
+            offset: Offset(isSmallScreen ? -3 : -4, isSmallScreen ? -3 : -4),
+            blurRadius: isSmallScreen ? 8 : 10,
+            spreadRadius: isSmallScreen ? 0.5 : 1,
           ),
         ],
       ),
@@ -772,15 +887,15 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
           Text(
             'Note!',
             style: TextStyle(
-              fontSize: 12,
+              fontSize: titleFontSize,
               fontWeight: FontWeight.bold,
               color: Colors.black,
             ),
           ),
-          const SizedBox(height: 5),
+          SizedBox(height: isSmallScreen ? 4 : 5),
           Text(
             'The Driver will only waits 15 minutes',
-            style: TextStyle(fontSize: 14, color: Colors.grey.shade700),
+            style: TextStyle(fontSize: contentFontSize, color: Colors.grey.shade700),
             softWrap: true,
           ),
         ],
@@ -788,10 +903,17 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
     );
   }
 
-  Widget _buildNextButton() {
+  Widget _buildNextButton(bool isSmallScreen) {
+    // Dynamic padding and font size for the button
+    final double horizontalPadding = isSmallScreen ? 40 : 50;
+    final double verticalPadding = isSmallScreen ? 12 : 15;
+    final double fontSize = isSmallScreen ? 16 : 18;
+    final double borderRadius = isSmallScreen ? 12 : 15;
+
     return Center(
       child: ElevatedButton(
         onPressed: () {
+          // Debug prints, can be removed in production
           print('Next button tapped!');
           print('Selected Pick-Up Time: ${_pickUpTime.format(context)}');
           print('Selected Drop-Off Time: ${_dropOffTime.format(context)}');
@@ -814,14 +936,14 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
         style: ElevatedButton.styleFrom(
           backgroundColor: Colors.blue,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15.0),
+            borderRadius: BorderRadius.circular(borderRadius),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 50, vertical: 15),
+          padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: verticalPadding),
         ),
-        child: const Text(
+        child: Text(
           'Next',
           style: TextStyle(
-            fontSize: 18,
+            fontSize: fontSize,
             fontWeight: FontWeight.bold,
             color: Colors.white,
           ),
