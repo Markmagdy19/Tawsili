@@ -1,11 +1,23 @@
 import 'package:flutter/material.dart';
-
 import '../resources/color_manager.dart';
+import '../resources/routes_manager.dart';
+import 'API_service_logs.dart';
 
-
-
-class RideLogsHistoryScreen extends StatelessWidget {
+class RideLogsHistoryScreen extends StatefulWidget {
   const RideLogsHistoryScreen({super.key});
+
+  @override
+  State<RideLogsHistoryScreen> createState() => _RideLogsHistoryScreenState();
+}
+
+class _RideLogsHistoryScreenState extends State<RideLogsHistoryScreen> {
+  late Future<List<RideLog>> _rideLogsFuture; // Future to hold the API call result
+
+  @override
+  void initState() {
+    super.initState();
+    _rideLogsFuture = RideLogsApi().getRideLogs(); // Initialize the API call
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -21,161 +33,85 @@ class RideLogsHistoryScreen extends StatelessWidget {
         title: Text(
           'Ride Logs History',
           style: Theme.of(context).textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w600,
             fontFamily: 'Poppins', // Ensure Poppins for app bar title
           ),
         ),
         centerTitle: false,
         backgroundColor: Colors.white,
         elevation: 0,
+        actions: [
+          IconButton(
+            icon: Image.asset(
+              'assets/images/png/Filter_big.png',
+              width: 24,
+              height: 24,
+            ),
+            onPressed: () {
+Navigator.pushNamed(context, Routes.filterRoute) ;             print('Image button pressed');
+            },
+          ),
+        ],
       ),
-      body: SingleChildScrollView( // Use SingleChildScrollView for scrollability
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(left: 8.0, bottom: 24.0),
-              child: Text(
-                'Lorem ipsum dolor sit amet mins Lorem .', // The descriptive text
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color:
-                  ColorManager.blue,
-                  fontFamily: 'Poppins',
-                ),
-              ),
-            ),
-            // Filter and Search Section
-            _buildFilterAndSearchBar(context),
-            const SizedBox(height: 24.0),
-            Text(
-              'All Ride Logs History',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-                fontFamily: 'Poppins',
-              ),
-            ),
-            const SizedBox(height: 16.0),
+      body: FutureBuilder<List<RideLog>>(
+        future: _rideLogsFuture, // The future we are waiting for
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            // Show a loading indicator while fetching data
+            return const Center(child: CircularProgressIndicator());
+          } else if (snapshot.hasError) {
+            // Show an error message if something went wrong
+            return Center(child: Text('Error: ${snapshot.error}'));
+          } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
 
-            // List of Ride Log Items
-            _buildRideLogItem(
-              context,
-              planId: 'P.C. Plan # ID 12KH769U',
-              date: 'June 11, 2025',
-              time: '8:30 Am',
-              pickupLocation: 'Lorem ipsum dolor sit amet Lorem ipsum dolora ipsu...',
-              status: 'Completed',
-              isCompleted: true,
-            ),
-            const SizedBox(height: 12.0),
-            _buildRideLogItem(
-              context,
-              planId: 'P.C. Plan # ID 12KH769U',
-              date: 'June 11, 2025',
-              time: '8:30 Am',
-              pickupLocation: 'Lorem ipsum dolor sit amet Lorem ipsum dolora ipsu...',
-              status: 'Completed',
-              isCompleted: true,
-            ),
-            const SizedBox(height: 12.0),
-            _buildRideLogItem(
-              context,
-              planId: 'P.C. Plan # ID 12KH769U',
-              date: 'June 11, 2025',
-              time: '8:30 Am',
-              pickupLocation: 'Lorem ipsum dolor sit amet Lorem ipsum dolora ipsu...',
-              status: 'Cancelled',
-              isCompleted: false, // Indicates cancelled status
-            ),
-            const SizedBox(height: 12.0),
-            _buildRideLogItem(
-              context,
-              planId: 'P.C. Plan # ID 12KH769U',
-              date: 'June 11, 2025',
-              time: '8:30 Am',
-              pickupLocation: 'Lorem ipsum dolor sit amet Lorem ipsum dolora ipsu...',
-              status: 'Completed',
-              isCompleted: true,
-            ),
-            // Add more _buildRideLogItem widgets as needed based on your data
-          ],
-        ),
-      ),
-      // If you intend to have a BottomNavigationBar for this screen itself,
-      // uncomment and configure it here. Otherwise, it would be managed by a parent widget.
-      // bottomNavigationBar: BottomNavigationBar(
-      //   items: const <BottomNavigationBarItem>[
-      //     BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
-      //     BottomNavigationBarItem(icon: Icon(Icons.history), label: 'History'),
-      //     BottomNavigationBarItem(icon: Icon(Icons.settings), label: 'Settings'),
-      //   ],
-      //   currentIndex: 1, // Example: assuming this is the second tab
-      //   selectedItemColor: Colors.blue,
-      //   unselectedItemColor: Colors.grey,
-      //   onTap: (index) { /* handle tap */ },
-      //   backgroundColor: Colors.white,
-      //   type: BottomNavigationBarType.fixed,
-      // ),
-    );
-  }
-
-  Widget _buildFilterAndSearchBar(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          flex: 2, // Take 2 parts of the available space
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
-            decoration: BoxDecoration(
-              color: Colors.white, // Background of the filter box
-              borderRadius: BorderRadius.circular(12.0),
-              border: Border.all(color: Colors.grey.withOpacity(0.3)), // Subtle border
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.filter_list, color: Colors.black54, size: 20), // Placeholder filter icon
-                const SizedBox(width: 8.0),
-                Text(
-                  'Filter',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    fontFamily: 'Poppins',
-                    color: Colors.black54,
+            return const Center(child: Text('No ride logs found.'));
+          } else {
+            // Data has been loaded successfully, display the list
+            final List<RideLog> rideLogs = snapshot.data!;
+            return SingleChildScrollView(
+              padding: const EdgeInsets.all(16.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.only(left: 30.0, bottom: 24.0),
                   ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(width: 10.0), // Space between filter and search
-        Expanded(
-          flex: 5, // Take 5 parts of the available space
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12.0),
-            decoration: BoxDecoration(
-              color: ColorManager.lightGrayBackground, // Light grey background for search
-              borderRadius: BorderRadius.circular(12.0),
-            ),
-            child: TextField(
-              decoration: InputDecoration(
-                icon: const Icon(Icons.search, color: Colors.grey),
-                hintText: 'Search Logs',
-                hintStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  fontFamily: 'Poppins',
-                  color: Colors.grey,
-                ),
-                border: InputBorder.none, // Remove default underline
-                isDense: true, // Reduce vertical height
-                contentPadding: EdgeInsets.zero, // Remove internal padding
+                  const SizedBox(height: 24.0, width: 30),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 15.0),
+                    child: Text(
+                      'All Ride Logs History',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        fontFamily: 'Poppins',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16.0),
+                  // List of Ride Log Items
+                  ...rideLogs.map((log) => Padding(
+                    padding: const EdgeInsets.only(bottom: 12.0),
+                    child: Column(
+                      children: [
+                        _buildRideLogItem(
+                          context,
+                          planId: log.planId,
+                          date: log.date,
+                          time: log.time,
+                          pickupLocation: log.pickupLocation,
+                          status: log.status,
+                          isCompleted: log.isCompleted,
+                        ),
+                        const SizedBox(height: 8.0), // Add SizedBox between containers
+                      ],
+                    ),
+                  )).toList(),
+                ],
               ),
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                fontFamily: 'Poppins',
-                color: Colors.black87,
-              ),
-            ),
-          ),
-        ),
-      ],
+            );
+          }
+        },
+      ),
     );
   }
 
@@ -190,7 +126,7 @@ class RideLogsHistoryScreen extends StatelessWidget {
       }) {
     Color statusColor = isCompleted ? ColorManager.blue : ColorManager.red;
     IconData statusIcon = isCompleted ? Icons.check_circle : Icons.cancel;
-    Color containerColor = isCompleted ? Colors.white : ColorManager.red.withOpacity(0.1); // Light red for cancelled card
+    Color containerColor = isCompleted ? ColorManager.BlueNotification : ColorManager.redNotification;
 
     return Container(
       padding: const EdgeInsets.all(16.0),
@@ -206,6 +142,7 @@ class RideLogsHistoryScreen extends StatelessWidget {
           ),
         ],
       ),
+      height: 153, // Set container height to 153
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -233,7 +170,7 @@ class RideLogsHistoryScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8.0),
-                  const Icon(Icons.arrow_forward_ios, size: 16.0, color: Colors.grey),
+                  const Icon(Icons.arrow_forward_ios, size: 16.0, color: Colors.black),
                 ],
               ),
             ],
@@ -242,16 +179,16 @@ class RideLogsHistoryScreen extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Row( // Changed to Row to place Date & Time beside its title
                   children: [
                     Text(
                       'Date & Time',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Colors.grey[600],
+                        color: Colors.black,
                         fontFamily: 'Poppins',
                       ),
                     ),
+                    const SizedBox(width: 120.0), // Space between title and value
                     Text(
                       '$date $time',
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -262,7 +199,11 @@ class RideLogsHistoryScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 20.0), // Space between Date & Time and Pick-Up Location
+            ],
+          ),
+          const SizedBox(height: 8.0), // Added SizedBox for vertical spacing
+          Row(
+            children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -270,7 +211,7 @@ class RideLogsHistoryScreen extends StatelessWidget {
                     Text(
                       'Pick-Up Location',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Colors.grey[600],
+                        color: Colors.black,
                         fontFamily: 'Poppins',
                       ),
                     ),

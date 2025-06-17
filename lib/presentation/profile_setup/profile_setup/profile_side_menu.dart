@@ -486,7 +486,6 @@ Navigator.pushNamed(context, Routes.supportRoute);                    },
                       Expanded(
                         child: Text(
                           'verify_school_bus_tracking_service'.tr(),
-                          // Add this key to localization
                           style: const TextStyle(
                             fontSize: 16,
                             color: Colors.redAccent,

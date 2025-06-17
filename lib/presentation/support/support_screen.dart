@@ -16,27 +16,32 @@ class SupportPage extends StatelessWidget {
             Navigator.pop(context); // Handle back button
           },
         ),
-        titleSpacing: 0, // Remove default title spacing
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Support',
-              style: TextStyle(
-                color: Colors.black,
-                fontSize: 24.0,
-                fontWeight: FontWeight.bold,
+
+        titleSpacing: 0, // Remove default spacing to align content properly
+        title: Padding( // Apply padding to the entire title block
+          padding: const EdgeInsets.only(left: 16.0), // Adjust this value to match your desired horizontal alignment
+          child: Column( // This Column will stack "Support" and "How we can help you."
+            crossAxisAlignment: CrossAxisAlignment.start, // Align text to the left
+            children: [
+              const Text(
+                'Support',
+                style: TextStyle(
+                  color: Colors.black,
+                  fontSize: 20.0, // Adjusted to match image closer
+                  fontWeight: FontWeight.bold, // Using bold for clarity as per image
+                  // fontFamily: 'poppins' // Keep if you have Poppins font declared in pubspec.yaml
+                ),
               ),
-            ),
-            const SizedBox(height: 4.0),
-            Text(
-              'How we can help you.',
-              style: TextStyle(
-                color: Colors.blue[600],
-                fontSize: 14.0,
+              const SizedBox(height: 4.0), // Small gap between title and subtitle
+              Text(
+                'How we can help you.', // This text is now under "Support"
+                style: TextStyle(
+                  color: Colors.blue[600],
+                  fontSize: 12.0, // Adjusted to match image closer
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
       body: ListView(
@@ -65,7 +70,7 @@ class SupportPage extends StatelessWidget {
   }
 
   Widget _buildListItem({
-    required String imagePath, // Changed from IconData to String for image path
+    required String imagePath,
     required String title,
     VoidCallback? onTap,
   }) {
@@ -77,9 +82,9 @@ class SupportPage extends StatelessWidget {
           children: [
             Image.asset(
               imagePath,
-              width: 28.0, // Set the desired width for your image
-              height: 28.0, // Set the desired height for your image
-               color: Colors.black,
+              width: 28.0,
+              height: 28.0,
+              color: Colors.black, // Keep or remove based on your image design
             ),
             const SizedBox(width: 16.0),
             Expanded(
@@ -91,7 +96,7 @@ class SupportPage extends StatelessWidget {
                 ),
               ),
             ),
-            const Icon(Icons.arrow_forward_ios, size: 16.0, color: Colors.grey), // Arrow icon
+            const Icon(Icons.arrow_forward_ios, size: 16.0, color: Colors.grey),
           ],
         ),
       ),
@@ -100,9 +105,9 @@ class SupportPage extends StatelessWidget {
 
   Widget _buildDivider() {
     return const Divider(
-      height: 1, // Height of the divider line
-      thickness: 1, // Thickness of the divider line
-      color: Colors.grey, // Color of the divider line
+      height: 1,
+      thickness: 1,
+      color: Colors.grey,
     );
   }
 }

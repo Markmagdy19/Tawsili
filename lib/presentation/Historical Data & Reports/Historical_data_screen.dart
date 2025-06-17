@@ -22,7 +22,8 @@ class HistoricalDataScreen extends StatelessWidget {
     title: Text(
     'Historical Data & Reports',
     style: Theme.of(context).textTheme.titleLarge?.copyWith(
-    fontWeight: FontWeight.bold,
+    fontWeight: FontWeight.w600,
+      fontFamily: 'poppins'
     ),
     ),
     centerTitle: false,
@@ -36,23 +37,27 @@ class HistoricalDataScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.only(left: 8.0, bottom: 24.0),
-              child: Center(
-                child: Text(
-                  'this the Historical Data .',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: ColorManager.blue,
-                    fontWeight: FontWeight.bold,
+              padding: const EdgeInsets.only(left: 60.0, bottom: 24.0),
+              child: Row(
+                children: [
+                  Center(
+                    child: Text(
+                      'This is the Historical Data .',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: ColorManager.blue,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ),
-                ),
+                ],
               ),
             ),
             _buildHistoryListItem(
               context,
               iconWidget: Image.asset(
-                "assets/images/png/car1.png", // <--- REPLACE WITH YOUR ACTUAL IMAGE PATH
-                width: 24.0,
-                height: 24.0,
+                "assets/images/png/car1.png",
+                width: 26.84,
+                height: 42.0,
                 color: Colors.black,
               ),
               boldText: 'Ride',
@@ -67,7 +72,7 @@ class HistoricalDataScreen extends StatelessWidget {
               },
             ),
             const Divider(
-              height: 32,
+              height: 23,
               thickness: 1,
               indent: 20,
               endIndent: 20,
@@ -77,16 +82,24 @@ class HistoricalDataScreen extends StatelessWidget {
               context,
               iconWidget: Image.asset(
                 "assets/images/png/historie.png",
-                width: 24.0,
-                height: 24.0,
+                width: 26.84,
+                height: 42.0,
                 color: Colors.black,
               ),
               boldText: 'Subscription',
               normalText: ' History',
               onTap: () {
-                // Handle tap for Subscription History
+
                 print('Subscription History tapped');
               },
+            )
+            ,
+            const Divider(
+              height: 23.5,
+              thickness: 1,
+              indent: 20,
+              endIndent: 20,
+              color: ColorManager.divider,
             ),
           ],
         ),
@@ -111,14 +124,7 @@ class HistoricalDataScreen extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(12.0),
-          // boxShadow: [
-          //   BoxShadow(
-          //     color: Colors.grey.withOpacity(0.1),
-          //     spreadRadius: 1,
-          //     blurRadius: 5,
-          //     offset: const Offset(0, 3),
-          //   ),
-          // ],
+
         ),
         child: Row(
           children: [

@@ -40,7 +40,6 @@ class _MapSscreenState extends State<MapSscreen> {
       LocationManager.shared.currentPos?.longitude ?? 0.0,
     );
 
-    // Listen for all car location updates from Firebase
     _allCarsLocationSubscription = FirebaseManager.shared
         .streamAllCarsLocations()
         .listen((carData) {
@@ -53,12 +52,10 @@ class _MapSscreenState extends State<MapSscreen> {
       }
     });
 
-    // You can keep this FBroadcast listener if you still want to update your own car's marker locally
     FBroadcast.instance().register("update_location", (newLocation, callback) {
       if (newLocation is Position) {
         currentPosition = LatLng(newLocation.latitude, newLocation.longitude);
-        // You might want to update your own car's marker here as well,
-        // or rely solely on the Firebase stream for all cars including your own.
+
       }
     });
   }
@@ -66,10 +63,10 @@ class _MapSscreenState extends State<MapSscreen> {
   @override
   void dispose() {
     _allCarsLocationSubscription
-        ?.cancel(); // Cancel the subscription when the widget is disposed
+        ?.cancel(); // Cancel the
     FBroadcast.instance().unregister(
       "update_location",
-    ); // Unregister broadcast listener
+    );
     super.dispose();
   }
 

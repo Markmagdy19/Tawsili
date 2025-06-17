@@ -84,16 +84,15 @@ class ColorManager {
 
   static const Color darkGray = Color(0xFF2C2C2C); // Add this line
   static const Color BlueNotification = Color(0xffD1E4FC);
-  static const Color redNotification = Color(0xFF14001F);
+  static const Color redNotification = Color(0x1A2C2C2C);
   static const Color gradientStart = Color(0xFFEEF6FF); // Light blue-white
   static const Color gradientEnd = Color(0xFF1877F2);   // Facebook blue
 
-  // Gradient Generator Method
-  // Gradient Generator Method
-  static LinearGradient getBackgroundGradient({double angle = 180.0}) { // The angle parameter will now be ignored for vertical gradient
+
+  static LinearGradient getBackgroundGradient({double angle = 180.0}) {
     return LinearGradient(
-      begin: Alignment.topCenter,    // Gradient starts from the top center
-      end: Alignment.bottomCenter,   // Gradient ends at the bottom center
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
       colors: [gradientStart, gradientEnd],
       stops: const [0.0, 0.4095], // 0% and 40.95%
     );

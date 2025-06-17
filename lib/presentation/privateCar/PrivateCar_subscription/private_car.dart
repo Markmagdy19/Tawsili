@@ -46,9 +46,6 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
   @override
   void initState() {
     super.initState();
-    // Initialize _subscriptionFuture here if Final Confirmation should always fetch data
-    // Or fetch it in _goToFinalConfirmation if it should only fetch when that step is initiated.
-    // For this example, let's assume it fetches when final confirmation is initiated.
   }
 
   void _onItemTapped(int index) {
@@ -303,7 +300,7 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Image.asset(
-            'assets/images/png/schedule_subscription',
+            'assets/images/png/schedule_subscription.png',
             width: 40,
             height: 40,
             color: ColorManager.black,

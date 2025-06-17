@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:tawsilii/presentation/resources/strings_manager.dart';
 import '../Authentication/OTP/otp_page.dart';
 import '../Authentication/Login/login_page.dart';
+import '../Historical Data & Reports/filter_screen.dart';
 import '../Home/Home_screen.dart';
 import '../Notifications/Notification_screen.dart';
 import '../cancel-subscription/cancel subscription_screen.dart';
@@ -30,6 +31,8 @@ class Routes {
   static const String CancelRoute = '/Cancel';
   static const String CancelRoute2 = '/Cancel2';
   static const String supportRoute = '/support';
+  static const String filterRoute = '/filter';
+
 
 }
 
@@ -53,8 +56,8 @@ class RouteGenerator {
       case Routes.CancelRoute:
         return MaterialPageRoute(builder: (_) => CancellationScreen());
     ///////////////////////////////////////////////CancellationScreen///////////
-      case Routes.CancelRoute2:
-        return MaterialPageRoute(builder: (_) => CancellationSuccessScreen());
+      case Routes.filterRoute:
+        return MaterialPageRoute(builder: (_) => FilterScreen());
     ///////////////////////////////////////////////CancellationScreen///////////
 
 
@@ -62,6 +65,10 @@ class RouteGenerator {
         return MaterialPageRoute(builder: (_) => SupportPage());
     ///////////////////////////////////////////////CancellationScreen///////////
 
+
+      case Routes.supportRoute:
+        return MaterialPageRoute(builder: (_) => SupportPage());
+    ///////////////////////////////////////////////CancellationScreen///////////
 
 
 
