@@ -9,7 +9,7 @@ class ColorManager {
   // Accent Colors
   static Color secondary = const Color(0xFF3B4B59);
   static Color accent = const Color(0xFF4CAF50);
-
+  static const Color divider = Color(0x4D4285F4);
   // Background Colors
   static Color scaffoldBackground = const Color(0xFFF5F5F5);
   static Color cardBackground = const Color(0xFFFFFFFF);
@@ -35,7 +35,7 @@ class ColorManager {
   static Color success = const Color(0xFF388E3C);
   static Color warning = const Color(0xFFF57C00);
   static Color info = const Color(0xFF1976D2);
-
+  static const Color lightGrayBackground = Color(0xFFF2F3F2);
   // Dark Mode Colors
   static Color darkScaffoldBackground = const Color(0xFF121212);
   static Color darkCardBackground = const Color(0xFF1E1E1E);
@@ -80,4 +80,25 @@ class ColorManager {
   static List<Color> primaryGradient = [primary, darkPrimary];
   static List<Color> sunsetGradient = [const Color(0xFFFF7E5F), const Color(0xFFFEB47B)];
   static List<Color> oceanGradient = [const Color(0xFF00B4DB), const Color(0xFF0083B0)];
+
+
+  static const Color darkGray = Color(0xFF2C2C2C); // Add this line
+  static const Color BlueNotification = Color(0xffD1E4FC);
+  static const Color redNotification = Color(0xFF14001F);
+  static const Color gradientStart = Color(0xFFEEF6FF); // Light blue-white
+  static const Color gradientEnd = Color(0xFF1877F2);   // Facebook blue
+
+  // Gradient Generator Method
+  // Gradient Generator Method
+  static LinearGradient getBackgroundGradient({double angle = 180.0}) { // The angle parameter will now be ignored for vertical gradient
+    return LinearGradient(
+      begin: Alignment.topCenter,    // Gradient starts from the top center
+      end: Alignment.bottomCenter,   // Gradient ends at the bottom center
+      colors: [gradientStart, gradientEnd],
+      stops: const [0.0, 0.4095], // 0% and 40.95%
+    );
+  }
+
+
+
 }

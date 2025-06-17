@@ -75,7 +75,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   void _navigateToCreateAccount() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => const SignUpScreen(phoneNumber: null,)),
+      MaterialPageRoute(builder: (context) => const SignUpScreen()),
     );
   }
 

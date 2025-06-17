@@ -1,17 +1,17 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart'; // Import local notifications
 import '../resources/routes_manager.dart';
 
 class FirebaseNotifications {
   final FirebaseMessaging _firebaseMessaging = FirebaseMessaging.instance;
   final GlobalKey<NavigatorState>? navigatorKey;
+  final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin = FlutterLocalNotificationsPlugin(); // Initialize local notifications plugin
 
-  // Optional: pass the navigatorKey if needed
   FirebaseNotifications({this.navigatorKey});
 
   Future<String?> initNotifications() async {
     try {
-      // Request permission (works differently on iOS vs Android)
       NotificationSettings settings = await _firebaseMessaging.requestPermission(
         alert: true,
         badge: true,
@@ -19,6 +19,40 @@ class FirebaseNotifications {
       );
 
       print('User granted permission: ${settings.authorizationStatus}');
+
+      // Initialize local notifications
+      const AndroidInitializationSettings initializationSettingsAndroid =
+      AndroidInitializationSettings('@mipmap/ic_launcher'); // Your app icon
+      const DarwinInitializationSettings initializationSettingsIOS =
+      DarwinInitializationSettings(
+        requestAlertPermission: true,
+        requestBadgePermission: true,
+        requestSoundPermission: true,
+      );
+      const InitializationSettings initializationSettings = InitializationSettings(
+        android: initializationSettingsAndroid,
+        iOS: initializationSettingsIOS,
+      );
+      await flutterLocalNotificationsPlugin.initialize(
+        initializationSettings,
+        onDidReceiveNotificationResponse: (NotificationResponse notificationResponse) async {
+          // Handle notification tap
+          if (notificationResponse.payload != null) {
+            // You can parse the payload (e.g., a route name) and navigate
+            print('notification payload: ${notificationResponse.payload}');
+            if (navigatorKey?.currentState != null) {
+              // Assuming your payload is a JSON string of the RemoteMessage data
+              // You'll need to parse it back to a RemoteMessage or similar
+              // For simplicity, let's just push to a generic notification route for now
+              navigatorKey!.currentState!.pushNamed(
+                Routes.notificationRoute,
+                arguments: notificationResponse.payload, // Pass payload directly or parsed
+              );
+            }
+          }
+        },
+      );
+
 
       // Get token
       String? token = await _firebaseMessaging.getToken();
@@ -34,7 +68,8 @@ class FirebaseNotifications {
 
         if (message.notification != null) {
           print('Message also contained a notification: ${message.notification}');
-          // You might want to show a local notification here
+          // Show local notification
+          _showLocalNotification(message);
         }
       });
 
@@ -45,11 +80,37 @@ class FirebaseNotifications {
     }
   }
 
+  // Function to display a local notification
+  Future<void> _showLocalNotification(RemoteMessage message) async {
+    const AndroidNotificationDetails androidPlatformChannelSpecifics =
+    AndroidNotificationDetails(
+      'high_importance_channel', // id
+      'High Importance Notifications', // name
+      channelDescription: 'This channel is used for important notifications.', // description
+      importance: Importance.max,
+      priority: Priority.high,
+      showWhen: false,
+    );
+    const DarwinNotificationDetails iOSPlatformChannelSpecifics =
+    DarwinNotificationDetails();
+    const NotificationDetails platformChannelSpecifics = NotificationDetails(
+      android: androidPlatformChannelSpecifics,
+      iOS: iOSPlatformChannelSpecifics,
+    );
+
+    await flutterLocalNotificationsPlugin.show(
+      0, // Notification ID
+      message.notification!.title,
+      message.notification!.body,
+      platformChannelSpecifics,
+      payload: message.data['route'], // You can pass data here to handle on tap
+    );
+  }
+
   // Handle Notification when received in background/terminated
   void handleMessage(RemoteMessage? message) {
     if (message == null) return;
 
-    // Use navigatorKey if provided, otherwise try to use the default
     if (navigatorKey?.currentState != null) {
       navigatorKey!.currentState!.pushNamed(
         Routes.notificationRoute,

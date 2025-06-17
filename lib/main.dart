@@ -8,7 +8,7 @@ import 'package:tawsilii/presentation/Notifications/firebase_notification.dart';
 import 'package:tawsilii/presentation/live_tracking/location_manager.dart';
 import 'package:tawsilii/presentation/resources/language/language_manager.dart';
 import 'app/app.dart';
-import 'firebase_options.dart';
+import 'firebase_options.dart'; // Make sure this file is correctly generated
 
 // Provider for SharedPreferences
 final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
@@ -19,34 +19,30 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   try {
-    // Initialize Firebase services first
+    // 1. Initialize Firebase services first and only once
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
 
-    await Firebase.initializeApp();
+    // 2. Initialize Firebase App Check
     await FirebaseAppCheck.instance.activate(
-      androidProvider: AndroidProvider.debug, // or AndroidProvider.playIntegrity
-      appleProvider: AppleProvider.debug, // or AppleProvider.appAttest
+      // For production, change these to:
+      // androidProvider: AndroidProvider.playIntegrity, // or AndroidProvider.safetyNet
+      // appleProvider: AppleProvider.appAttest,
+      androidProvider: AndroidProvider.debug,
+      appleProvider: AppleProvider.debug,
     );
 
-
-
-    // Initialize App Check
-    // await FirebaseAppCheck.instance.activate(
-    //   webProvider: ReCaptchaV3Provider('recaptcha-v3-site-key'),
-    //   androidProvider: AndroidProvider.debug,
-    //   appleProvider: AppleProvider.debug,
-    // );
-
-    // Initialize other services in parallel
+    // Initialize SharedPreferences and EasyLocalization in parallel
     final (prefs, _) = await (
     SharedPreferences.getInstance(),
     EasyLocalization.ensureInitialized(),
     ).wait;
 
-    // Initialize notifications
+    // 3. Initialize notifications only once
     await FirebaseNotifications().initNotifications();
+
+    // Initialize location manager
     LocationManager.shared.initLocation();
 
     runApp(
@@ -93,6 +89,9 @@ void _runFallbackApp(Object error) {
                 ),
                 const SizedBox(height: 20),
                 ElevatedButton(
+                  // Calling main() recursively is generally not recommended for recovery.
+                  // For a real app, you might want a more sophisticated error recovery,
+                  // or instruct the user to restart the app manually.
                   onPressed: () => main(),
                   child: Text('Retry'.tr()),
                 ),

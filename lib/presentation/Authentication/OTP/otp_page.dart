@@ -6,7 +6,9 @@ import '../../resources/values_manager.dart';
 import 'otp_service.dart';
 
 class OTPPage extends StatefulWidget {
-  const OTPPage({super.key});
+  final String phoneNumber;
+
+  const OTPPage({super.key, required this.phoneNumber});
 
   @override
   State<OTPPage> createState() => _OTPPageState();
@@ -27,6 +29,7 @@ class _OTPPageState extends State<OTPPage> {
       context: context,
       otpControllers: _otpControllers,
       otpFocusNodes: _otpFocusNodes,
+      phoneNumber: widget.phoneNumber,
     );
   }
 

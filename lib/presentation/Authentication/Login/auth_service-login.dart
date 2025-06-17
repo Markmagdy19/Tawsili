@@ -11,26 +11,54 @@ import 'package:google_sign_in/google_sign_in.dart';
 import '../../../app/constants.dart';
 import '../../../app/utils.dart';
 import '../../Home/Home_screen.dart';
-import '../../profile_setup/profile_setup_screen.dart';
 import '../../profile_setup/welcome_profile/welcome_profile_screen.dart';
 
 class APIs {
   static FirebaseAuth auth = FirebaseAuth.instance;
+  static final Dio _dio = Dio(); // Use a Dio instance for API calls
 
-Stream<User?> authStateChanges() => auth.authStateChanges();
-String getUserEmail() => auth.currentUser?.email ??"User";
+  Stream<User?> authStateChanges() => auth.authStateChanges();
+  String getUserEmail() => auth.currentUser?.email ??"User";
 
 
   static Future<bool> userExists() async {
-    await Future.delayed(const Duration(seconds: 1)); // Simulate network call
-    log('APIs.userExists called');
-    return false;
+    await Future.delayed(const Duration(seconds: 1));
+    final user = auth.currentUser;
+    if (user == null) {
+      log('APIs.userExists: No current user logged in.');
+      return false;
+    }
+
+    try {
+      final response = await _dio.get('${Constants.baseUrl}/v1/users/${user.uid}/exists');
+      log('APIs.userExists: Checking for user with UID: ${user.uid}. Status: ${response.statusCode}');
+      return response.statusCode == 200 && response.data['exists'] == true;
+    } on DioException catch (e) {
+      log('Error checking user existence via API: ${e.message}');
+      return false;
+    }
   }
 
+
   static Future<void> createUser() async {
-    // Example: Create a new user document in your backend/database
-    await Future.delayed(const Duration(seconds: 1)); // Simulate network call
-    log('APIs.createUser called');
+    await Future.delayed(const Duration(seconds: 1));
+    final user = auth.currentUser;
+    if (user == null) {
+      log('APIs.createUser: No current user to create a profile for.');
+      return;
+    }
+
+    try {
+      await _dio.post('${Constants.baseUrl}/v1/users', data: {
+        'uid': user.uid,
+        'email': user.email,
+        'name': user.displayName,
+        // Add other initial user data
+      });
+      log('APIs.createUser: User profile created for UID: ${user.uid} via API.');
+    } on DioException catch (e) {
+      log('Error creating user profile via API: ${e.message}');
+    }
   }
 }
 
@@ -72,10 +100,9 @@ class AuthService {
     } catch (error) {
       log('Error during Google Sign-In: $error');
       if (context.mounted) {
-        // Error message already handled by _signInWithGoogle, but good to have a fallback
         Dialogs.showSnackbar(context, 'Failed to sign in with Google');
       }
-      Navigator.pop(context); // Dismiss progress bar even on error
+      Navigator.pop(context);
     }
   }
 
@@ -168,7 +195,6 @@ class AuthService {
     }
   }
 
-  // This method is now part of AuthService
   Future<void> signUp({
     required String name,
     required String phone,
@@ -200,13 +226,13 @@ class AuthService {
   Future<UserCredential?> signInWithApple() async {
     try {
       final appleCredential = await SignInWithApple.getAppleIDCredential(
-        scopes:[AppleIDAuthorizationScopes.email,
-          AppleIDAuthorizationScopes.fullName,] );
-final oAuthCredential = OAuthProvider("apple.com").credential(
-  idToken: appleCredential.identityToken,
-  accessToken: appleCredential.authorizationCode
-);
-return await _firebaseAuth.signInWithCredential(oAuthCredential);
+          scopes:[AppleIDAuthorizationScopes.email,
+            AppleIDAuthorizationScopes.fullName,] );
+      final oAuthCredential = OAuthProvider("apple.com").credential(
+          idToken: appleCredential.identityToken,
+          accessToken: appleCredential.authorizationCode
+      );
+      return await _firebaseAuth.signInWithCredential(oAuthCredential);
     }catch (e){
       print("Error During sign in with Apple: $e");
       return null;

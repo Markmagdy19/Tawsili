@@ -9,8 +9,8 @@ import '../../../resources/strings_manager.dart';
 import '../../OTP/otp_service.dart'; // Make sure this path is correct
 
 class OTPPageRegistration extends StatefulWidget {
-
-  const OTPPageRegistration({super.key});
+  final String phoneNumber;
+  const OTPPageRegistration({super.key, required this.phoneNumber});
 
   @override
   State<OTPPageRegistration> createState() => _OTPPageRegistrationState();
@@ -27,11 +27,11 @@ class _OTPPageRegistrationState extends State<OTPPageRegistration> {
   @override
   void initState() {
     super.initState();
-    // Initialize OTPLogic, passing the phone number received by this widget
     _otpLogic = OTPLogic(
       context: context,
       otpControllers: _otpControllers,
       otpFocusNodes: _otpFocusNodes,
+      phoneNumber: widget.phoneNumber,
     );
   }
 

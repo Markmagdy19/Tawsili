@@ -214,7 +214,7 @@ class _SearchLocationScreenState extends State<SearchLocationScreen> {
       onTap: () {
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (context) => const MapSScreen()),
+          MaterialPageRoute(builder: (context) => const MapSscreen()),
         );
       },
     );

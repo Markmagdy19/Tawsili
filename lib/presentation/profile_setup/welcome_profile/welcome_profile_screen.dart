@@ -79,15 +79,31 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                 padding: const EdgeInsets.all(20.0),
                 child: Column(
                   children: [
-                    Text(
-                      'Welcome ${user.first_name ?? 'there'}', // Directly use user.first_name here
-                      style: TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.bold,
-                        color: ColorManager.blue,
+                    Padding(
+                      padding: const EdgeInsets.all(45.0),
+                      child: RichText(
+                        text: TextSpan(
+                          style: TextStyle(
+                            fontSize: 28,
+                            color: ColorManager.blue,
+                            fontFamily: 'Poppins', // Base style that both spans inherit
+                          ),
+                          children: [
+                            TextSpan(
+                              text: 'Welcome, ',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold, // Only make this part bold
+                              ),
+                            ),
+                            TextSpan(
+                              text: user.first_name ?? 'there',
+                              // Inherits normal weight from parent style
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                    SizedBox(height: 8),
+                   // SizedBox(height:2),
                     Text(
                       'finishing_profile'.tr(),
                       textAlign: TextAlign.center,

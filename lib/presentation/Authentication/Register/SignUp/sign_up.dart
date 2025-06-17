@@ -16,7 +16,7 @@ import 'otp_registration.dart';
 
 
 class SignUpScreen extends ConsumerStatefulWidget {
-  const SignUpScreen({super.key, required phoneNumber});
+  const SignUpScreen({super.key}); // Removed required phoneNumber here as it's not passed to SignUpScreen itself
 
   @override
   ConsumerState<SignUpScreen> createState() => SignUpScreenState();
@@ -73,7 +73,7 @@ class SignUpScreenState extends ConsumerState<SignUpScreen> {
         );
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) =>  OTPPageRegistration()),
+          MaterialPageRoute(builder: (context) =>  OTPPageRegistration(phoneNumber: PhoneController.text)), // Pass phoneNumber here
         );
       } else if (state.error != null && mounted) {
         ScaffoldMessenger.of(context).hideCurrentSnackBar();

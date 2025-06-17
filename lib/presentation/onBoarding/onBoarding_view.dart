@@ -47,91 +47,7 @@ class _OnBoardingViewState extends ConsumerState<OnBoardingView> {
       child: Scaffold(
         resizeToAvoidBottomInset: false,
         backgroundColor: ColorManager.white,
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
-          backgroundColor: ColorManager.white,
-          elevation: AppSize.s0,
-          systemOverlayStyle: SystemUiOverlayStyle(
-            statusBarColor: ColorManager.white,
-            statusBarBrightness: Brightness.dark,
-          ),
-          title: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                "Tawsili",
-                style: Theme
-                    .of(context)
-                    .textTheme
-                    .displayLarge
-                    ?.copyWith(
-                  color: ColorManager.blue,
-                  fontWeight: FontWeight.bold,
-                  fontSize: AppSize.s28,
-                ),
-              ),
-              const Spacer(),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  DropdownButton<String>(
-                    value: context.locale.languageCode.toUpperCase(),
-                    icon: Icon(
-                        Icons.keyboard_arrow_down, color: ColorManager.black),
-                    underline: const SizedBox(),
-                    onChanged: (String? newValue) {
-                      if (newValue != null) {
-                        final newLocale = newValue.toLowerCase() == 'en'
-                            ? localeNotifier.setLocale(context, ENGLISH_LOCAL)
-
-                          : localeNotifier.setLocale(context, ARABIC_LOCAL);
-                      ;
-                    }
-                    },
-                    items: <String>['EN', 'AR']
-                        .map<DropdownMenuItem<String>>((String value) {
-                      return DropdownMenuItem<String>(
-                        value: value,
-                        child: Text(
-                          value,
-                          style: Theme
-                              .of(context)
-                              .textTheme
-                              .bodySmall
-                              ?.copyWith(
-                            color: ColorManager.black,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      Navigator.pushReplacementNamed(
-                          context, Routes.loginRoute);
-                    },
-                    style: TextButton.styleFrom(
-                      padding: EdgeInsets.zero,
-                      minimumSize: Size.square(3.0),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    child: Text(
-                      AppStrings.skip.tr(),
-                      style: Theme
-                          .of(context)
-                          .textTheme
-                          .titleSmall
-                          ?.copyWith(
-                        color: ColorManager.black,
-                      ),
-                    ),
-                  ),
-                ],              ),
-            ],
-          ),
-        ),
+        appBar: _buildAppBar(context, localeNotifier),
         body: SafeArea(
           child: Column(
             children: [
@@ -141,6 +57,86 @@ class _OnBoardingViewState extends ConsumerState<OnBoardingView> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  PreferredSizeWidget _buildAppBar(BuildContext context, LocaleNotifier localeNotifier) {
+    return AppBar(
+      automaticallyImplyLeading: false,
+      backgroundColor: ColorManager.white,
+      elevation: AppSize.s0,
+      systemOverlayStyle: SystemUiOverlayStyle(
+        statusBarColor: ColorManager.white,
+        statusBarBrightness: Brightness.dark,
+      ),
+      title: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            "Tawsili",
+            style: Theme.of(context).textTheme.displayLarge?.copyWith(
+              color: ColorManager.blue,
+              fontWeight: FontWeight.bold,
+              fontSize: AppSize.s28,
+            ),
+          ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildLanguageDropdown(context, localeNotifier),
+              const SizedBox(width: AppSize.s12),
+              _buildSkipButton(context),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLanguageDropdown(BuildContext context, LocaleNotifier localeNotifier) {
+    return DropdownButton<String>(
+      value: context.locale.languageCode.toUpperCase(),
+      icon: Icon(Icons.keyboard_arrow_down, color: ColorManager.black),
+      underline: const SizedBox(),
+      onChanged: (String? newValue) {
+        if (newValue != null) {
+          newValue.toLowerCase() == 'en'
+              ? localeNotifier.setLocale(context, ENGLISH_LOCAL)
+              : localeNotifier.setLocale(context, ARABIC_LOCAL);
+        }
+      },
+      items: <String>['EN', 'AR'].map<DropdownMenuItem<String>>((String value) {
+        return DropdownMenuItem<String>(
+          value: value,
+          child: Text(
+            value,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: ColorManager.black,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildSkipButton(BuildContext context) {
+    return TextButton(
+      onPressed: () {
+        Navigator.pushReplacementNamed(context, Routes.loginRoute);
+      },
+      style: TextButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: AppPadding.p8),
+        minimumSize: const Size(AppSize.s60, AppSize.s36),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+      child: Text(
+        AppStrings.skip.tr(),
+        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+          color: ColorManager.blue,
+          fontWeight: FontWeight.bold,
         ),
       ),
     );
@@ -180,8 +176,7 @@ class _OnBoardingViewState extends ConsumerState<OnBoardingView> {
             controller: _pageController,
             itemCount: state.numOfSlides,
             onPageChanged: (index) {
-              ref.read(onBoardingViewModelProvider.notifier).onPageChanged(
-                  index);
+              ref.read(onBoardingViewModelProvider.notifier).onPageChanged(index);
             },
             itemBuilder: (context, index) {
               if (index < 0 || index >= state.sliderObjects!.length) {
@@ -213,9 +208,7 @@ class _BottomNavigation extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final viewModel = ref.read(onBoardingViewModelProvider.notifier);
-    final bool isLastSlide =
-        sliderViewObject.currentIndex ==
-            (sliderViewObject.numOfSlides ?? 0) - 1;
+    final bool isLastSlide = sliderViewObject.currentIndex == (sliderViewObject.numOfSlides ?? 0) - 1;
 
     return Container(
       color: ColorManager.white,
@@ -226,10 +219,10 @@ class _BottomNavigation extends ConsumerWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          // Left placeholder (to balance the layout)
-          const SizedBox(width: AppSize.s40), // Same width as the arrow button
+          // Left placeholder for balance
+          const SizedBox(width: AppSize.s40),
 
-          // Dot indicators - now properly constrained
+          // Dot indicators
           Flexible(
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -239,12 +232,10 @@ class _BottomNavigation extends ConsumerWidget {
 
                 return Row(
                   mainAxisAlignment: MainAxisAlignment.center,
-                  mainAxisSize: MainAxisSize.min,
                   children: List.generate(
                     dotCount,
                         (index) {
                       final isActive = index == sliderViewObject.currentIndex;
-
                       return AnimatedContainer(
                         duration: const Duration(milliseconds: 300),
                         margin: const EdgeInsets.symmetric(horizontal: 4),
@@ -254,8 +245,7 @@ class _BottomNavigation extends ConsumerWidget {
                           color: isActive
                               ? ColorManager.blue
                               : ColorManager.lightBlue.withOpacity(0.5),
-                          borderRadius: BorderRadius.circular(
-                              isActive ? 6 : 12),
+                          borderRadius: BorderRadius.circular(isActive ? 6 : 12),
                         ),
                       );
                     },
@@ -265,7 +255,7 @@ class _BottomNavigation extends ConsumerWidget {
             ),
           ),
 
-          // Right button (arrow or finish)
+          // Navigation button
           isLastSlide
               ? _buildFinishButton(context)
               : _buildArrowButton(
@@ -274,8 +264,7 @@ class _BottomNavigation extends ConsumerWidget {
             onTap: () {
               pageController.animateToPage(
                 viewModel.goNext(),
-                duration: const Duration(
-                    milliseconds: Constants.sliderAnimationTime),
+                duration: const Duration(milliseconds: Constants.sliderAnimationTime),
                 curve: Curves.easeInOut,
               );
             },
@@ -285,9 +274,11 @@ class _BottomNavigation extends ConsumerWidget {
     );
   }
 
-
-  Widget _buildArrowButton(BuildContext context,
-      {required String icon, required VoidCallback onTap}) {
+  Widget _buildArrowButton(
+      BuildContext context, {
+        required String icon,
+        required VoidCallback onTap,
+      }) {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppSize.s30),
@@ -325,11 +316,7 @@ class _BottomNavigation extends ConsumerWidget {
         ),
         child: Text(
           AppStrings.finish,
-          style: Theme
-              .of(context)
-              .textTheme
-              .labelLarge
-              ?.copyWith(
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
             color: ColorManager.white,
             fontWeight: FontWeight.bold,
           ),
@@ -350,18 +337,10 @@ class OnBoardingPage extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: AppPadding.p16),
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          minHeight: MediaQuery
-              .of(context)
-              .size
-              .height -
-              Scaffold
-                  .of(context)
-                  .appBarMaxHeight! -
-              MediaQuery
-                  .of(context)
-                  .padding
-                  .top -
-              100, // Adjust for bottom navigation
+          minHeight: MediaQuery.of(context).size.height -
+              Scaffold.of(context).appBarMaxHeight! -
+              MediaQuery.of(context).padding.top -
+              100,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -369,10 +348,7 @@ class OnBoardingPage extends StatelessWidget {
             const SizedBox(height: AppSize.s30),
             Container(
               constraints: BoxConstraints(
-                maxHeight: MediaQuery
-                    .of(context)
-                    .size
-                    .height * 0.4,
+                maxHeight: MediaQuery.of(context).size.height * 0.4,
               ),
               width: double.infinity,
               decoration: BoxDecoration(
@@ -387,11 +363,7 @@ class OnBoardingPage extends StatelessWidget {
               child: Text(
                 _sliderObject.title,
                 textAlign: TextAlign.center,
-                style: Theme
-                    .of(context)
-                    .textTheme
-                    .displayLarge
-                    ?.copyWith(
+                style: Theme.of(context).textTheme.displayLarge?.copyWith(
                   fontSize: AppSize.s24,
                   fontWeight: FontWeight.bold,
                   color: ColorManager.black,
@@ -404,11 +376,7 @@ class OnBoardingPage extends StatelessWidget {
               child: Text(
                 _sliderObject.subTitle,
                 textAlign: TextAlign.center,
-                style: Theme
-                    .of(context)
-                    .textTheme
-                    .headlineMedium
-                    ?.copyWith(
+                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                   fontSize: AppSize.s16,
                   color: ColorManager.black,
                 ),

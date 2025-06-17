@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:dio/dio.dart';
 import '../../../app/constants.dart';
-import '../../profile_setup/profile_setup/profile_setup_page.dart';
-import '../../profile_setup/profile_setup_screen.dart';
 import '../../resources/routes_manager.dart';
 import '../newPassword/reset_password_screen.dart';
 
@@ -10,11 +8,13 @@ class OTPLogic {
   final BuildContext context;
   final List<TextEditingController> otpControllers;
   final List<FocusNode> otpFocusNodes;
+  final String phoneNumber; // Added this line
 
   OTPLogic({
     required this.context,
     required this.otpControllers,
     required this.otpFocusNodes,
+    required this.phoneNumber, // Added this line
   });
 
   void onOTPChanged(String value, int index) {
@@ -53,7 +53,7 @@ class OTPLogic {
             'Content-Type': 'application/json; charset=UTF-8',
           },
         ),
-        data: <String, String>{'otp': fullOtp, 'phoneNumber': ''},
+        data: <String, String>{'otp': fullOtp, 'phoneNumber': phoneNumber}, // Modified this line
       );
 
       if (response.statusCode == 200) {
@@ -81,7 +81,7 @@ class OTPLogic {
       if (e.response != null) {
         errorMessage =
             e.response?.data['message'] ??
-            'Server error: ${e.response?.statusCode}';
+                'Server error: ${e.response?.statusCode}';
       } else {
         errorMessage = 'Network error: ${e.message}';
       }
@@ -110,7 +110,7 @@ class OTPLogic {
             'Content-Type': 'application/json; charset=UTF-8',
           },
         ),
-        data: <String, String>{'phoneNumber': ''},
+        data: <String, String>{'phoneNumber': phoneNumber}, // Modified this line
       );
 
       if (response.statusCode == 200) {
@@ -139,7 +139,7 @@ class OTPLogic {
       if (e.response != null) {
         errorMessage =
             e.response?.data['message'] ??
-            'Server error: ${e.response?.statusCode}';
+                'Server error: ${e.response?.statusCode}';
       } else {
         errorMessage = 'Network error: ${e.message}';
       }
@@ -173,14 +173,12 @@ class OTPLogic {
 
       final response = await dio.post(
         '${Constants.baseUrl}/v1/auth/client/register_otp',
-
         options: Options(
           headers: <String, String>{
             'Content-Type': 'application/json; charset=UTF-8',
           },
         ),
-
-        data: <String, String>{'otp': fullOtp, 'phoneNumber': ""},
+        data: <String, String>{'otp': fullOtp, 'phoneNumber': phoneNumber}, // Modified this line
       );
 
       if (response.statusCode == 200) {
@@ -191,7 +189,7 @@ class OTPLogic {
           SnackBar(content: Text('Success: ${response.statusCode} - $message')),
         );
 
-            Navigator.pushReplacementNamed(context, Routes.WelcomeRoute);
+        Navigator.pushReplacementNamed(context, Routes.WelcomeRoute);
 
       } else {
         final String errorMessage =
@@ -211,7 +209,7 @@ class OTPLogic {
       if (e.response != null) {
         errorMessage =
             e.response?.data['message'] ??
-            'Server error: ${e.response?.statusCode}';
+                'Server error: ${e.response?.statusCode}';
       } else {
         errorMessage = 'Network error: ${e.message}';
       }
