@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
@@ -19,23 +20,26 @@ class DioFactory {
   Future<Dio> getDio() async {
     Dio dio = Dio();
 
-    String language = await _appPreferences.getAppLanguage();
+
+    Locale currentLocale = await _appPreferences.getLocal();
+    String languageCode = currentLocale.languageCode;
+
+
     Map<String, String> headers = {
       CONTENT_TYPE: APPLICATION_JSON,
       ACCEPT: APPLICATION_JSON,
       AUTHORIZATION: Constants.token,
-      DEFAULT_LANGUAGE: language
+      DEFAULT_LANGUAGE: languageCode, // Use the retrieved language code here
     };
 
     dio.options = BaseOptions(
-        baseUrl: Constants.baseUrl,
-        headers: headers,
-        receiveTimeout: const Duration(milliseconds: Constants.apiTimeOut),
-        sendTimeout:const Duration(milliseconds: Constants.apiTimeOut),
+      baseUrl: Constants.baseUrl,
+      headers: headers,
+      receiveTimeout: const Duration(milliseconds: Constants.apiTimeOut),
+      sendTimeout:const Duration(milliseconds: Constants.apiTimeOut),
     );
 
     if (!kReleaseMode) {
-      // its debug mode so print app logs
       dio.interceptors.add(PrettyDioLogger(
         requestHeader: true,
         requestBody: true,

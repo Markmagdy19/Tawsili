@@ -1,4 +1,6 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import '../../resources/color_manager.dart';
 import '../../resources/routes_manager.dart';
 import 'api-service-time.dart';
 
@@ -13,29 +15,34 @@ class ActivePrivateCarSubscription extends StatefulWidget {
   });
 
   @override
-  State<ActivePrivateCarSubscription> createState() => _ActivePrivateCarSubscriptionState();
+  State<ActivePrivateCarSubscription> createState() =>
+      _ActivePrivateCarSubscriptionState();
 }
 
-class _ActivePrivateCarSubscriptionState extends State<ActivePrivateCarSubscription> {
-  String _upcomingRideTime = 'Loading...'; // Initial state for the time
-  late ApiServices _apiService; // Declare ApiService instance
+class _ActivePrivateCarSubscriptionState
+    extends State<ActivePrivateCarSubscription> {
+  String _upcomingRideTime = 'Loading...';
+  late ApiServices _apiService;
+  DateTime _rescheduleDate = DateTime.now();
 
   @override
   void initState() {
     super.initState();
-    _apiService = ApiServices(); // Initialize ApiService
-    _fetchUpcomingRideTime(); // Fetch the time when the widget initializes
+    _apiService = ApiServices();
+    _fetchUpcomingRideTime();
   }
 
   Future<void> _fetchUpcomingRideTime() async {
     try {
-      final time = await _apiService.fetchUpcomingRideTime(widget.subscriptionId);
+      final time = await _apiService.fetchUpcomingRideTime(
+        widget.subscriptionId,
+      );
       setState(() {
         _upcomingRideTime = time;
       });
     } catch (e) {
       setState(() {
-        _upcomingRideTime = 'Error: Failed to load time. Check API configuration/network.';
+        _upcomingRideTime = 'Error: Failed to load time.';
       });
       print('--- API Fetch Error Details ---');
       print('Exception type: ${e.runtimeType}');
@@ -47,174 +54,279 @@ class _ActivePrivateCarSubscriptionState extends State<ActivePrivateCarSubscript
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () {
-            Navigator.pop(context);
-          },
-        ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Private Car Service',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            Text(
-              'Active Subscriptions / ${widget.subscriptionTitle} / ID: ${widget.subscriptionId}',
-              style: const TextStyle(
-                fontSize: 12,
-                color: Colors.blue,
-              ),
-            ),
-          ],
-        ),
-      ),
-      body: Column(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+      backgroundColor: Colors.white,
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(kToolbarHeight + 40),
+        child: AppBar(
+          backgroundColor: Colors.white,
+          automaticallyImplyLeading: false,
+          elevation: 0,
+          flexibleSpace: Padding(
+            padding: const EdgeInsets.only(top: 20, left: 16, right: 16),
+            child: SafeArea(
+              child: Row(
                 children: [
-                  Card(
-                    elevation: 0,
-                    margin: const EdgeInsets.symmetric(vertical: 8.0),
-                    child: ListTile(
-                      leading: const Icon(Icons.description, color: Colors.black54),
-                      title: const Text(
-                        'Subscription ',
-                        style: TextStyle(fontSize: 16),
-                      ),
-                      trailing: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'Details & Receipt',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                          ),
-                          Icon(Icons.chevron_right),
-                        ],
-                      ),
-                      onTap: () {
-                        // Handle subscription details tap
-                      },
-                    ),
+                  IconButton(
+                    icon: const Icon(Icons.arrow_back, color: Colors.black),
+                    onPressed: () => Navigator.pop(context),
                   ),
-                  const Divider(),
-                  Card(
-                    elevation: 0,
-                    margin: const EdgeInsets.symmetric(vertical: 8.0),
-                    child: ListTile(
-                      leading: const Icon(Icons.thumb_down_alt_outlined, color: Colors.black54),
-                      title: const Text(
-                        'Submit a ',
-                        style: TextStyle(fontSize: 16),
-                      ),
-                      trailing: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'Complaint',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                          ),
-                          Icon(Icons.chevron_right),
-                        ],
-                      ),
-                      onTap: () {
-                        // Handle submit complaint tap
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  const Divider(),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 16.0),
-                    child: Row(
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.directions_car, color: Colors.blue),
-                        const SizedBox(width: 10),
-                        Expanded( // <--- Wrapped in Expanded to make it flexible
-                          child: Text(
-                            'Your Upcoming Ride', // <--- Combined the two Text widgets
-                            style: const TextStyle( // Make const for efficiency if possible
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.blue,
-                            ),
-                            overflow: TextOverflow.ellipsis, // Optional: add ellipsis if text is too long
+                        const Text(
+                          'Private Car Service',
+                          style: TextStyle(
+                            fontSize: 25,
+                            fontWeight: FontWeight.w600,
+                            fontFamily: 'poppins',
+                            color: ColorManager.darkGray,
                           ),
                         ),
-                        const Spacer(), // This spacer will take remaining space and push time to right
                         Text(
-                          _upcomingRideTime, // Display the fetched time here
+                          'Active Subscriptions / ${widget.subscriptionTitle} / ID: ${widget.subscriptionId}',
                           style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: Theme.of(context).primaryColor,
+                            fontSize: 14,
+                            color: ColorManager.blue,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  ExpansionTile(
-                    leading: const Icon(Icons.access_time),
-                    title: const Text('Reschedule Your Upcoming Ride'),
-                    onExpansionChanged: (bool expanded) {
-                      // Handle expansion
-                    },
-                    children: const <Widget>[
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-                        child: Text('Options to reschedule will appear here.'),
-                      ),
-                    ],
-                  ),
-                  ExpansionTile(
-                    leading: const Icon(Icons.remove_circle_outline),
-                    title: const Text('Cancel Your Upcoming Ride'),
-                    onExpansionChanged: (bool expanded) {
-                      // Handle expansion
-                    },
-                    children: const <Widget>[
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-                        child: Text('Options to cancel will appear here.'),
-                      ),
-                    ],
-                  ),
                 ],
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Center(
-              child: ElevatedButton(
-                onPressed: () {
-                  Navigator.pushNamed(context, Routes.CancelRoute);
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.red,
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size(double.infinity, 50),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
+        ),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildInfoRow(
+              iconPath: 'assets/images/png/Shape.png',
+              iconColor: ColorManager.black,
+              darkGrayText: 'Subscription',
+              blackText: 'Details & Receipt',
+              onTap: () {},
+            ),
+            Divider(
+              height: 23,
+              thickness: 1,
+              indent: 20,
+              endIndent: 20,
+              color: ColorManager.divider,
+            ),
+            const SizedBox(height: 16),
+            _buildInfoRow(
+              iconPath: 'assets/images/png/Shape.png',
+              iconColor: ColorManager.black,
+              darkGrayText: 'Submit',
+              blackText: 'a Complaint',
+              onTap: () {},
+            ),
+            Divider(
+              height: 23,
+              thickness: 1,
+              indent: 20,
+              endIndent: 20,
+              color: ColorManager.divider,
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Image.asset(
+                  'assets/images/png/car1.png',
+                  color: ColorManager.blue,
+                  height: 32,
+                  width: 25,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Your Upcoming Ride',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: ColorManager.blue,
+                    ),
                   ),
                 ),
-                child: const Text(
-                  'Cancel My Subscription',
-                  style: TextStyle(fontSize: 18),
+                Text(
+                  _upcomingRideTime,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: ColorManager.blue,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            ExpansionTile(
+              leading: const Icon(Icons.access_time),
+              title: const Text('Reschedule Your Upcoming Ride'),
+              children: [
+                buildCupertinoDatePickerSection(
+                  scheduledDate: _rescheduleDate,
+                  onDateChanged: (date) {
+                    setState(() {
+                      _rescheduleDate = date;
+                    });
+                  },
+                ),
+                const SizedBox(height: 20),
+Text("Adjusted Ride Time Request",style: TextStyle(fontSize: 14,fontWeight: FontWeight.w700,color: ColorManager.blue,),)    ,            const SizedBox(height: 30),
+                Padding(
+                  padding:
+                  const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                  child: Center(
+                    child: ElevatedButton(
+                      onPressed: () {
+                        print('Requesting time change to: $_rescheduleDate');
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: ColorManager.darkGray,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(283, 60),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: const Text(
+                        'Request Time Change',
+                        style: TextStyle(fontSize: 18),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            ExpansionTile(
+              leading: const Icon(Icons.remove_circle_outline),
+              title: const Text('Cancel Your Upcoming Ride'),
+              children: const [
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                  child: Text('Options to cancel will appear here.'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Center(
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.pushNamed(context, Routes.CancelRoute);
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.red,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(283, 60),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: const Text(
+                    'Cancel My Subscription',
+                    style: TextStyle(fontSize: 18),
+                  ),
                 ),
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildInfoRow({
+    required String iconPath,
+    required Color iconColor,
+    required String darkGrayText,
+    required String blackText,
+    VoidCallback? onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8.0),
+        child: Row(
+          children: [
+            Image.asset(
+              iconPath,
+              width: 25.6,
+              height: 33,
+              color: iconColor,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              darkGrayText,
+              style: TextStyle(
+                color: ColorManager.black,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(width: 5),
+            Text(
+              blackText,
+              style: TextStyle(
+                color: ColorManager.black,
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const Spacer(),
+            const Icon(Icons.arrow_forward_ios, size: 16.0, color: Colors.black),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget buildCupertinoDatePickerSection({
+    required DateTime scheduledDate,
+    required Function(DateTime) onDateChanged,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+      child: SizedBox(
+        height: 180,
+        child: DefaultTextStyle(
+          style: const TextStyle(
+            color: Colors.black,
+            fontSize: 16,
           ),
-        ],
+          child: Stack(
+            children: [
+              CupertinoDatePicker(
+                mode: CupertinoDatePickerMode.date,
+                onDateTimeChanged: onDateChanged,
+                initialDateTime: scheduledDate,
+                minimumDate: DateTime(2000),
+                maximumDate: DateTime(2101),
+                backgroundColor: ColorManager.white,
+              ),
+              IgnorePointer(
+                child: Center(
+                  child: Container(
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: ColorManager.transparent,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

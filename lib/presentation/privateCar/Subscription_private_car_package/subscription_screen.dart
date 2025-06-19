@@ -1,7 +1,10 @@
-
 import 'package:flutter/material.dart';
-import '../PrivateCar_subscription/private_car.dart';
-import 'active_subscriptions.dart'; // Ensure this import path is correct
+import '../../complaint/test.dart';
+import '../../resources/color_manager.dart';
+import 'active_subscriptions.dart';
+import 'cancelled_subscription/cancelled_subscription.dart';
+
+
 
 class SubscriptionScreen extends StatefulWidget {
   const SubscriptionScreen({super.key});
@@ -11,13 +14,45 @@ class SubscriptionScreen extends StatefulWidget {
 }
 
 class _SubscriptionScreenState extends State<SubscriptionScreen> {
+  bool _showSubscriptionBanner = true;
+  int selectedIndex = 0;
+  int currentIndex = 0;
+
+  void onItemTapped(int index) {
+    if (selectedIndex == index) return;
+    setState(() {
+      selectedIndex = index; // Update the selected tab index
+    });
+
+    if (index == 0) {
+      // No navigation needed if staying on the same screen (Active Subscriptions)
+    } else if (index == 1) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => CancelledSubscriptionScreen()),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFE6F0FF),
       body: Column(
         children: [
-          const HeaderSection(),
+          HeaderSection(
+            showSubscriptionBanner: _showSubscriptionBanner,
+            onCloseBanner: () {
+              setState(() {
+                _showSubscriptionBanner = false; // Hide the banner when close is tapped
+              });
+            },
+            selectedIndex: selectedIndex, // Pass selected index to HeaderSection
+            onTabTapped: (index) {
+              // Call onItemTapped here to handle navigation and state update
+              onItemTapped(index);
+            },
+          ),
           Expanded(
             child: Container(
               decoration: const BoxDecoration(
@@ -27,21 +62,20 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               padding: const EdgeInsets.all(20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: const [
-                  ToggleTabs(),
-                  SizedBox(height: 20),
-                  Text(
+                children: [
+                  const SizedBox(height: 20), // Add spacing for the tabs from the curved edge
+                  const Text(
                     "Here you can view\nYour subscription details & Manage your Rides.",
                     style: TextStyle(fontWeight: FontWeight.w500),
                   ),
-                  SizedBox(height: 20),
+                  const SizedBox(height: 20),
                   SubscriptionTile(
-                    title: "Private Car Package # 1",
-                    id: "12KH769U", // This ID should match what your API expects
+                    title: "Private Car Plan # 1",
+                    id: "12KH769U",
                   ),
                   SubscriptionTile(
-                    title: "Private Car Package # 2",
-                    id: "04BK0768U", // This ID should match what your API expects
+                    title: "Private Car Plan # 2",
+                    id: "04BK0768U",
                   ),
                 ],
               ),
@@ -51,147 +85,241 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       ),
     );
   }
-
 }
 
 class HeaderSection extends StatelessWidget {
-  const HeaderSection({super.key});
+  final bool showSubscriptionBanner;
+  final VoidCallback onCloseBanner;
+  final int selectedIndex; // Added for tab selection
+  final ValueChanged<int> onTabTapped; // Callback for tab tap
+
+  const HeaderSection({
+    super.key,
+    required this.showSubscriptionBanner,
+    required this.onCloseBanner,
+    required this.selectedIndex,
+    required this.onTabTapped,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 50, 16, 20),
-      width: double.infinity,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Color(0xFFE7F1FF), Color(0xFFD9E7FF)],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    final double screenWidth = MediaQuery.of(context).size.width;
+    const double headerHeight = 300.0; // Adjusted height to accommodate tabs and banner
+    const double tabBarHeight = 63.0;
+    const double outerBorderRadius = 70.5;
+    const double selectedTabWidth = 311.0; // From complaint_chat_screen.dart
+
+    return SizedBox(
+      height: headerHeight,
+      child: Stack(
         children: [
-          Row(
-            children: const [
-              Icon(Icons.arrow_back, color: Colors.black),
-              SizedBox(width: 10),
-              Text(
-                'Private Car Service',
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 25,
-                  color: Colors.black,
-                ),
+          // Background gradient
+          Container(
+            padding: const EdgeInsets.fromLTRB(16, 50, 16, 20),
+            width: double.infinity,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFFEEF6FF), Color(0xFF1877F2)],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
               ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          GestureDetector(
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const PrivateCarServiceScreen()),
-              );
-            },
-            child: Row(
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Image.asset(
-                  'assets/images/png/plus.square.on.square.png',
-                  width: 20,
-                  height: 20,
-                  fit: BoxFit.contain,
+                Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.arrow_back, color: Colors.black),
+                      onPressed: () {
+                        Navigator.pop(context);
+                      },
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      'Private Car Service',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 25,
+                        color: ColorManager.darkGray,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                const Expanded(
-                  child: Text(
-                    "Add another Package Subscription",
-                    style: TextStyle(fontWeight: FontWeight.w500),
+                const SizedBox(height: 20),
+                if (showSubscriptionBanner)
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: ColorManager.lightBlueBackground,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.check, color: ColorManager.blue, size: 24),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                "You're currently subscribed to 2 monthly Plans.",
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  color: ColorManager.blue,
+                                  fontSize: 18,
+                                ),
+                              ),
+                              SizedBox(height: 4),
+                              Text(
+                                "You'll be notified on the upcoming renewal date for each subscription.",
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: ColorManager.darkGray,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        GestureDetector(
+                          onTap: onCloseBanner,
+                          child: const Icon(Icons.close, color: Colors.black54, size: 20),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                const Icon(Icons.arrow_forward_ios, size: 16)
+                const SizedBox(height: 20),
               ],
+            ),
+          ),
+          Positioned(
+            left: -20,
+            right: 20,
+            bottom: -13, // Adjusted to align correctly with the design
+            child: Container(
+              height: tabBarHeight,
+              width: screenWidth,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.vertical(top: Radius.circular(outerBorderRadius)),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (selectedIndex == 0)
+                    SizedBox(
+                      width: selectedTabWidth,
+                      child: _buildTab(
+                        isSelected: true,
+                        onTap: () => onTabTapped(0),
+                        iconPath: 'assets/images/png/recycle.png', // Placeholder, use your asset
+                        label: 'Active ',
+                        boldLabel: 'Subscriptions',
+                      ),
+                    )
+                  else
+                    Expanded(
+                      child: _buildTab(
+                        isSelected: false,
+                        onTap: () => onTabTapped(0),
+                        iconPath: 'assets/images/png/recycle.png', // Placeholder, use your asset
+                        label: 'Active ',
+                        boldLabel: 'Subscriptions',
+                      ),
+                    ),
+                  const SizedBox(width: 0),
+                  if (selectedIndex == 1)
+                    SizedBox(
+                      width: selectedTabWidth,
+                      child: _buildTab(
+                        isSelected: true,
+                        onTap: () => onTabTapped(1),
+                        iconPath: 'assets/images/png/cancelled.png', // Placeholder, use your asset
+                        label: '',
+                        boldLabel: 'Cancelled',
+                      ),
+                    )
+                  else
+                    Expanded(
+                      child: _buildTab(
+                        isSelected: false,
+                        onTap: () => onTabTapped(1),
+                        iconPath: 'assets/images/png/cancelled.png', // Placeholder, use your asset
+                        label: '',
+                        boldLabel: 'Cancelled',
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ],
       ),
     );
   }
-}
 
-class ToggleTabs extends StatefulWidget {
-  const ToggleTabs({super.key});
-
-  @override
-  State<ToggleTabs> createState() => _ToggleTabsState();
-}
-
-class _ToggleTabsState extends State<ToggleTabs> {
-  bool active = true;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 50,
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: const Color(0xFFF1F5F9),
-        borderRadius: BorderRadius.circular(25),
-      ),
-      child: Row(
-        children: [
-          _buildTab("Active Subscriptions", active, () {
-            setState(() => active = true);
-          } ,Icons.recycling),
-          _buildTab("Cancelled", !active, () {
-            setState(() => active = false);
-          },Icons.cancel),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTab(String title, bool selected, VoidCallback onTap, IconData iconData) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
+  Widget _buildTab({required bool isSelected, required VoidCallback onTap, required String iconPath, required String label, required String boldLabel}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: CustomPaint(
+        painter: isSelected ? TCustomIndicatorPainter() : TSelectedCategoryPainter(isSelected: isSelected),
         child: Container(
-          decoration: BoxDecoration(
-            color: selected ? Colors.blue : Colors.transparent,
-            borderRadius: BorderRadius.circular(25),
-          ),
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
-          alignment: Alignment.center,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                iconData,
-                size: 18,
-                color: selected ? Colors.white : Colors.black54,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                title,
-                style: TextStyle(
-                  color: selected ? Colors.white : Colors.black54,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
+          height: 63,
+          child: isSelected
+              ? Padding(
+            padding: const EdgeInsets.only(left: 44.0),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 0.0),
+                  child: Image.asset(iconPath, color: isSelected ? ColorManager.blue : Colors.black, width: 40, height: 40),
                 ),
-              ),
-            ],
+                Expanded(
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(text: label, style: TextStyle(fontSize: 16, color: isSelected ? ColorManager.blue : Colors.black)),
+                        TextSpan(text: boldLabel, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: isSelected ? ColorManager.blue : Colors.black)),
+                      ],
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          )
+              : Padding( // Added Padding only for unselected tabs
+            padding: const EdgeInsets.only(right: 70.0),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Image.asset(iconPath, color: isSelected ? ColorManager.blue : Colors.black, width: 40, height: 40),
+                const SizedBox(width: 4),
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(text: label, style: TextStyle(fontSize: 14, color: isSelected ? ColorManager.blue : Colors.black)),
+                      TextSpan(text: boldLabel, style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: isSelected ? ColorManager.blue : Colors.black)),
+                    ],
+                  ),
+                ),
+              ],),
+
           ),
         ),
       ),
     );
-  }}
-
+  }
+}
 
 class SubscriptionTile extends StatelessWidget {
   final String title;
   final String id;
 
   const SubscriptionTile({super.key, required this.title, required this.id});
+
   @override
   Widget build(BuildContext context) {
     return ListTile(
@@ -199,14 +327,14 @@ class SubscriptionTile extends StatelessWidget {
       subtitle: Text("Subscription ID Number\n$id"),
       trailing: const Icon(Icons.chevron_right),
       isThreeLine: true,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 0, vertical: 8),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
       onTap: () {
         Navigator.push(
           context,
           MaterialPageRoute(
             builder: (context) => ActivePrivateCarSubscription(
-              subscriptionTitle: title, // <--- Pass title
-              subscriptionId: id,       // <--- Pass id
+              subscriptionTitle: title,
+              subscriptionId: id,
             ),
           ),
         );

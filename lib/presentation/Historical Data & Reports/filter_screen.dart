@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../resources/color_manager.dart'; // Assuming ColorManager is defined here
-import 'package:intl/intl.dart'; // For date formatting
+import '../resources/color_manager.dart';
+import 'package:flutter/cupertino.dart';
 
 class FilterScreen extends StatefulWidget {
   const FilterScreen({super.key});
@@ -10,9 +10,11 @@ class FilterScreen extends StatefulWidget {
 }
 
 class _FilterScreenState extends State<FilterScreen> {
-  DateTime? _selectedFromDate;
-  DateTime? _selectedToDate;
-  String _selectedPeriod = 'Today';
+  // Initialize with today's date
+  DateTime _selectedFromDate = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
+  DateTime _selectedToDate = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
+
+  String _selectedPeriod = 'Today'; // Default filter period
   String _selectedServiceType = 'Private Car'; // Default service type
 
   // Dummy service types for demonstration
@@ -33,79 +35,119 @@ class _FilterScreenState extends State<FilterScreen> {
             Navigator.pop(context); // Go back to the previous screen
           },
         ),
-        title: Text(
-          'Ride Logs History', // App bar title as per the image
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w600,
-            fontFamily: 'Poppins',
-          ),
+        title: Row( // Wrap title and other elements in a Row
+          children: [
+            const SizedBox(width: 11), // Add SizedBox here
+            Text(
+              'Ride Logs History', // App bar title as per the image
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+                fontFamily: 'Poppins',
+              ),
+            ),
+          ],
         ),
         centerTitle: false,
         backgroundColor: Colors.white,
         elevation: 0,
-        actions: [
-          TextButton(
-            onPressed: () {
-              // Reset all filters
-              setState(() {
-                _selectedFromDate = null;
-                _selectedToDate = null;
-                _selectedPeriod = 'Today';
-                _selectedServiceType = 'Private Car'; // Reset to default
-              });
-            },
-            child: Text(
-              'Reset All',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: ColorManager.blue, // Assuming blue is your primary color
-                fontFamily: 'Poppins',
-              ),
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.close),
-            onPressed: () {
-              Navigator.pop(context); // Close the filter screen
-            },
-          ),
-        ],
+        actions: const [],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Filter By :',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-                fontFamily: 'Poppins',
-              ),
+            const SizedBox(height: 24),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Spacer(),
+                TextButton(
+                  onPressed: () {
+                    Navigator.pop(context); // Close the filter screen
+                  },
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Cancel',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: ColorManager.black,
+                          fontFamily: 'Poppins',
+                        ),
+                      ),
+                      const SizedBox(width: 4), // Spacing between image and text
+                      Image.asset(
+                        'assets/images/png/x.png', // Path to your image
+                        width: 20, // Adjust width as needed
+                        height: 20, // Adjust height as needed
+                        color: ColorManager.black, // Optional: Apply color tint
+                      )
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Filter By :',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    fontFamily: 'Poppins',
+                    fontSize: 14,
+                  ),
+                ),
+                TextButton(
+                  onPressed: () {
+                    // Reset all filters
+                    setState(() {
+                      // Reset to current date only (midnight)
+                      _selectedFromDate = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
+                      _selectedToDate = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
+                      _selectedPeriod = 'Today';
+                      _selectedServiceType = 'Private Car'; // Reset to default
+                    });
+                  },
+                  child: Text(
+                    'Reset All',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: ColorManager.blue, // Assuming blue is your primary color
+                      fontFamily: 'Poppins',
+                      decoration: TextDecoration.underline, // Add underline here
+                    ),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 16.0),
             _buildSectionTitle('Date Range'),
             const SizedBox(height: 8.0),
-            _buildDatePickerField(
-              context,
+
+            // Directly embed the CupertinoDatePicker for "From"
+            buildCupertinoDatePickerSection(
               title: 'From',
               selectedDate: _selectedFromDate,
-              onDateSelected: (date) {
+              onDateChanged: (date) {
                 setState(() {
                   _selectedFromDate = date;
                 });
               },
             ),
-            const SizedBox(height: 16.0),
-            _buildDatePickerField(
-              context,
+            const SizedBox(height: 16.0), // Spacing between the two date pickers
+
+            // Directly embed the CupertinoDatePicker for "To"
+            buildCupertinoDatePickerSection(
               title: 'To',
               selectedDate: _selectedToDate,
-              onDateSelected: (date) {
+              onDateChanged: (date) {
                 setState(() {
                   _selectedToDate = date;
                 });
               },
             ),
+
             const SizedBox(height: 24.0),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -115,8 +157,7 @@ class _FilterScreenState extends State<FilterScreen> {
                 _buildPeriodButton('This Month'),
               ],
             ),
-            const SizedBox(height: 24.0),
-
+            const SizedBox(height: 20.0),
             const Divider(
               height: 23,
               thickness: 1,
@@ -124,16 +165,22 @@ class _FilterScreenState extends State<FilterScreen> {
               endIndent: 20,
               color: ColorManager.divider,
             ),
-
+            const SizedBox(height: 28.0),
             _buildServiceTypeSelection(),
-            const SizedBox(height: 32.0),
+            const SizedBox(height: 28.0),
+            const Divider(
+              height: 23,
+              thickness: 1,
+              indent: 20,
+              endIndent: 20,
+              color: ColorManager.divider,
+            ),
             Center(
               child: ElevatedButton(
                 onPressed: () {
-                  // Apply filters and pass them back to the previous screen
                   Navigator.pop(context, {
-                    'fromDate': _selectedFromDate?.toIso8601String(),
-                    'toDate': _selectedToDate?.toIso8601String(),
+                    'fromDate': _selectedFromDate.toIso8601String(),
+                    'toDate': _selectedToDate.toIso8601String(),
                     'period': _selectedPeriod,
                     'serviceType': _selectedServiceType,
                   });
@@ -165,82 +212,44 @@ class _FilterScreenState extends State<FilterScreen> {
     return Text(
       title,
       style: Theme.of(context).textTheme.titleSmall?.copyWith(
-        fontWeight: FontWeight.bold,
+        fontWeight: FontWeight.w700,
         fontFamily: 'Poppins',
         color: Colors.black87,
+        fontSize: 16,
       ),
     );
   }
 
-  Widget _buildDatePickerField(
-      BuildContext context, {
-        required String title,
-        required DateTime? selectedDate,
-        required Function(DateTime) onDateSelected,
-      }) {
+  // New widget to build the Cupertino Date Picker section
+  Widget buildCupertinoDatePickerSection({
+    required String title,
+    required DateTime selectedDate,
+    required Function(DateTime) onDateChanged,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           title,
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: Colors.grey[600],
+            color: ColorManager.blue,
             fontFamily: 'Poppins',
+            fontWeight: FontWeight.w600,
+            fontSize: 16,
           ),
         ),
         const SizedBox(height: 4.0),
-        GestureDetector(
-          onTap: () async {
-            DateTime? pickedDate = await showDatePicker(
-              context: context,
-              initialDate: selectedDate ?? DateTime.now(),
-              firstDate: DateTime(2000),
-              lastDate: DateTime(2101),
-              builder: (context, child) {
-                return Theme(
-                  data: ThemeData.light().copyWith(
-                    colorScheme: ColorScheme.light(
-                      primary: ColorManager.blue, // Header background color
-                      onPrimary: Colors.white, // Header text color
-                      surface: Colors.white, // Body background color
-                      onSurface: Colors.black, // Body text color
-                    ),
-                    textButtonTheme: TextButtonThemeData(
-                      style: TextButton.styleFrom(
-                        foregroundColor: ColorManager.blue, // Button text color
-                      ),
-                    ),
-                  ),
-                  child: child!,
-                );
-              },
-            );
-            if (pickedDate != null) {
-              onDateSelected(pickedDate);
-            }
-          },
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
-            decoration: BoxDecoration(
-              color: Colors.grey[100],
-              borderRadius: BorderRadius.circular(12.0),
-              border: Border.all(color: Colors.grey[300]!),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  selectedDate == null
-                      ? 'Select Date'
-                      : DateFormat('MMMM d, yyyy').format(selectedDate),
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: selectedDate == null ? Colors.grey[700] : Colors.black87,
-                    fontFamily: 'Poppins',
-                  ),
-                ),
-                const Icon(Icons.calendar_today, size: 20, color: Colors.grey),
-              ],
-            ),
+        SizedBox( // Use SizedBox to give the date picker a fixed height
+          height: 180, // Adjust height as needed to fit the content
+          child: CupertinoDatePicker(
+            mode: CupertinoDatePickerMode.date,
+            onDateTimeChanged: onDateChanged,
+            initialDateTime: selectedDate,
+            minimumDate: DateTime(2000),
+            maximumDate: DateTime(2101),
+
+            backgroundColor: Colors.white,
+
           ),
         ),
       ],
@@ -258,8 +267,9 @@ class _FilterScreenState extends State<FilterScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
         decoration: BoxDecoration(
-          color: isSelected ? Colors.black : Colors.grey[200],
+          color: isSelected ? ColorManager.darkGray : Colors.white,
           borderRadius: BorderRadius.circular(10.0),
+          border: Border.all(color: Colors.black),
         ),
         child: Text(
           period,
@@ -276,35 +286,39 @@ class _FilterScreenState extends State<FilterScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildSectionTitle('Service Type'), // Title for service type selection
         const SizedBox(height: 8.0),
-        Wrap(
-          spacing: 10.0,
-          runSpacing: 10.0,
-          children: _serviceTypes.map((type) {
-            bool isSelected = _selectedServiceType == type;
-            return GestureDetector(
-              onTap: () {
-                setState(() {
-                  _selectedServiceType = type;
-                });
-              },
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                decoration: BoxDecoration(
-                  color: isSelected ? Colors.black : Colors.grey[200],
-                  borderRadius: BorderRadius.circular(10.0),
-                ),
-                child: Text(
-                  type,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: isSelected ? Colors.white : Colors.black87,
-                    fontFamily: 'Poppins',
+        SingleChildScrollView( // Make the row scrollable
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: _serviceTypes.map((type) {
+              bool isSelected = _selectedServiceType == type;
+              return Padding(
+                padding: const EdgeInsets.only(right: 10.0),
+                child: GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      _selectedServiceType = type;
+                    });
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: isSelected ? ColorManager.darkGray : Colors.white,
+                      borderRadius: BorderRadius.circular(10.0),
+                      border: Border.all(color: Colors.black),
+                    ),
+                    child: Text(
+                      type,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: isSelected ? Colors.white : Colors.black87,
+                        fontFamily: 'Poppins',
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            );
-          }).toList(),
+              );
+            }).toList(),
+          ),
         ),
       ],
     );

@@ -1,12 +1,12 @@
 import 'dart:async';
 import 'dart:math' as Math;
-
 import 'package:fbroadcast/fbroadcast.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:tawsilii/presentation/live_tracking/service_call.dart';
-import 'firebase_manager.dart';
+import 'socket_manager.dart'; // Import the new SocketManager
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+
 
 
 class LocationManager {
@@ -19,6 +19,7 @@ class LocationManager {
 
   void initLocation() {
     getLocaitonUpdates();
+    SocketManager.shared.connect(); // Connect to WebSocket when location services are initialized
   }
 
   getLocaitonUpdates() async {
@@ -53,7 +54,7 @@ class LocationManager {
           LatLng(currentPos?.latitude ?? 0.0, currentPos?.longitude ?? 0.0),
           LatLng(position.latitude, position.longitude));
       currentPos = position;
-      apiCarUpdateLocation();
+      apiCarUpdateLocation(); // This will now send to WebSocket
       FBroadcast.instance().broadcast("update_location", value: position);
       debugPrint(position.toString());
     });
@@ -83,14 +84,14 @@ class LocationManager {
     return radians * (180.0 / Math.pi);
   }
 
-  //TODO: ApiCalling
-
   void apiCarUpdateLocation() {
-    // Replace the ServiceCall.post with FirebaseManager.shared.updateCarLocation
-    FirebaseManager.shared.updateCarLocation(
-      ServiceCall.userUUID,
-      currentPos?.latitude ?? 0.0,
-      currentPos?.longitude ?? 0.0,
-    );
+    // Send car location and degree to the WebSocket server
+    SocketManager.shared.sendMessage({
+      'carUuid': ServiceCall.userUUID, // Assuming ServiceCall.userUUID is the car's UUID
+      'latitude': currentPos?.latitude ?? 0.0,
+      'longitude': currentPos?.longitude ?? 0.0,
+      'degree': carDegree, // Send the calculated degree
+      'timestamp': DateTime.now().millisecondsSinceEpoch, // Add a timestamp
+    });
   }
 }

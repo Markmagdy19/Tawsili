@@ -1,4 +1,9 @@
-import 'package:flutter/material.dart';
+
+import "package:flutter/material.dart";
+
+import "../complaint/complaint_forms_support_history.dart";
+import "../resources/color_manager.dart";
+
 
 class SupportPage extends StatelessWidget {
   const SupportPage({super.key});
@@ -8,106 +13,161 @@ class SupportPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: Colors.white, // White app bar
-        elevation: 0, // No shadow
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black),
+          icon: const Icon(Icons.arrow_back),
           onPressed: () {
-            Navigator.pop(context); // Handle back button
+            // Handle back button press
+            Navigator.pop(context);
           },
         ),
-
-        titleSpacing: 0, // Remove default spacing to align content properly
-        title: Padding( // Apply padding to the entire title block
-          padding: const EdgeInsets.only(left: 16.0), // Adjust this value to match your desired horizontal alignment
-          child: Column( // This Column will stack "Support" and "How we can help you."
-            crossAxisAlignment: CrossAxisAlignment.start, // Align text to the left
-            children: [
-              const Text(
-                'Support',
-                style: TextStyle(
-                  color: Colors.black,
-                  fontSize: 20.0, // Adjusted to match image closer
-                  fontWeight: FontWeight.bold, // Using bold for clarity as per image
-                  // fontFamily: 'poppins' // Keep if you have Poppins font declared in pubspec.yaml
-                ),
-              ),
-              const SizedBox(height: 4.0), // Small gap between title and subtitle
-              Text(
-                'How we can help you.', // This text is now under "Support"
-                style: TextStyle(
-                  color: Colors.blue[600],
-                  fontSize: 12.0, // Adjusted to match image closer
-                ),
-              ),
-            ],
+        title: Text(
+          'Support',
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w600,
+              fontFamily: 'poppins'
           ),
         ),
+        centerTitle: false,
+        backgroundColor: Colors.white, // AppBar background also white for consistency
+        elevation: 0, // No shadow for the app bar
       ),
-      body: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-        children: [
-          _buildListItem(
-            imagePath: 'assets/images/png/Group 625772.png',
-            title: 'Support History',
-            onTap: () {
-              print('Support History tapped');
-            },
-          ),
-          _buildDivider(),
-          _buildListItem(
-            imagePath: 'assets/images/png/brand-hipchat.png', // Replace with your image path
-            title: 'Customer Complaint & Support',
-            onTap: () {
-              // Handle tap for Customer Complaint & Support
-              print('Customer Complaint & Support tapped');
-            },
-          ),
-          _buildDivider(), // Optional: Add more list items and dividers if needed
-        ],
-      ),
-    );
-  }
 
-  Widget _buildListItem({
-    required String imagePath,
-    required String title,
-    VoidCallback? onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 16.0),
-        child: Row(
+      body: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Image.asset(
-              imagePath,
-              width: 28.0,
-              height: 28.0,
-              color: Colors.black, // Keep or remove based on your image design
-            ),
-            const SizedBox(width: 16.0),
-            Expanded(
-              child: Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 18.0,
-                  color: Colors.black,
-                ),
+            Padding(
+              padding: const EdgeInsets.only(left: 60.0, bottom: 24.0),
+              child: Row(
+                children: [
+                  Center(
+                    child: Text(
+                      'How can i help you.',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: ColorManager.blue,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-            const Icon(Icons.arrow_forward_ios, size: 16.0, color: Colors.grey),
+            _buildHistoryListItem(
+              context,
+              iconWidget: Image.asset(
+                'assets/images/png/Group 625772.png',
+                width: 26.84,
+                height: 42.0,
+                color: Colors.black,
+              ),
+              normalText: '  Support',
+              boldText: 'History',
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const ComplaintFormSupportScreenHistory(),
+                  ),
+                );
+              },
+            ),
+            const Divider(
+              height: 23,
+              thickness: 1,
+              indent: 20,
+              endIndent: 20,
+              color: ColorManager.divider,
+            ),
+            _buildHistoryListItem(
+              context,
+              iconWidget: Image.asset(
+                'assets/images/png/brand-hipchat.png',                width: 26.84,
+                height: 42.0,
+                color: Colors.black,
+              ),
+              boldText: 'Complaint & Support',
+              normalText: ' Customer',
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const ComplaintFormSupportScreenHistory(),
+                  ),
+                );
+                print('Subscription History tapped');
+              },
+            )
+            ,
+            const Divider(
+              height: 23.5,
+              thickness: 1,
+              indent: 20,
+              endIndent: 20,
+              color: ColorManager.divider,
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildDivider() {
-    return const Divider(
-      height: 1,
-      thickness: 1,
-      color: Colors.grey,
+  Widget _buildHistoryListItem(
+      BuildContext context, {
+        required Widget iconWidget,
+        required String boldText,
+        required String normalText,
+        required VoidCallback onTap,
+      }) {
+    final TextStyle? baseStyle = Theme.of(context).textTheme.titleMedium;
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12.0),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 16.0, horizontal: 12.0),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12.0),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8.0),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(8.0),
+              ),
+              child: iconWidget,
+            ),
+            const SizedBox(width: 0.0),
+            Expanded(
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      normalText,
+                      style: baseStyle?.copyWith(fontWeight: FontWeight.w500),
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                  Flexible(
+                    child: Text(
+                      boldText,
+                      style: baseStyle?.copyWith(fontWeight: FontWeight.bold),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.arrow_forward_ios, size: 16.0, color: Colors.black),
+          ],
+        ),
+      ),
     );
   }
+
 }
+
+

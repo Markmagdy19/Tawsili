@@ -10,16 +10,10 @@ class FirebaseManager {
 
   final DatabaseReference _databaseRef = FirebaseDatabase.instance.ref();
 
-  // Reference to the 'cars' node in your database
   DatabaseReference get carsRef => _databaseRef.child('cars');
 
-  // Reference to the 'drivers' node (if you store driver info)
   DatabaseReference get driversRef => _databaseRef.child('drivers');
 
-  // No explicit 'initSocket' equivalent needed, Firebase is initialized globally
-
-  /// Updates the car's location in the Firebase Realtime Database.
-  /// This replaces the 'updateSocketIdApi' and 'UpdateSocket' event.
   Future<void> updateCarLocation(String carUuid, double latitude, double longitude) async {
     if (carUuid.isEmpty) {
       if (kDebugMode) {
@@ -32,8 +26,8 @@ class FirebaseManager {
       final carData = {
         'latitude': latitude,
         'longitude': longitude,
-        'timestamp': ServerValue.timestamp, // Firebase's way to get server timestamp
-        // You might also include a 'driverId' if applicable
+        'timestamp': ServerValue.timestamp,
+
       };
       await carsRef.child(carUuid).update(carData);
       if (kDebugMode) {
@@ -46,8 +40,6 @@ class FirebaseManager {
     }
   }
 
-  /// Listens for real-time updates to a specific car's location.
-  /// This replaces the 'socket?.on("UpdateSocket", ...)' listener.
   Stream<Map<dynamic, dynamic>?> streamCarLocation(String carUuid) {
     return carsRef.child(carUuid).onValue.map((event) {
       if (event.snapshot.value != null) {
@@ -57,7 +49,6 @@ class FirebaseManager {
     });
   }
 
-  /// Listens for real-time updates to all cars.
   Stream<Map<dynamic, dynamic>?> streamAllCarsLocations() {
     return carsRef.onValue.map((event) {
       if (event.snapshot.value != null) {
@@ -67,10 +58,6 @@ class FirebaseManager {
     });
   }
 
-  // Example: How to update the user's "socket ID" equivalent
-  // In Firebase, you'd typically just link the user to their car or
-  // directly update the car's data. If you truly need a user's presence,
-  // you might have a 'users' node and update a 'lastOnline' timestamp.
   Future<void> updateUserPresence(String userUuid) async {
     if (userUuid.isEmpty) {
       return;
@@ -78,8 +65,7 @@ class FirebaseManager {
     try {
       await _databaseRef.child('users').child(userUuid).update({
         'lastOnline': ServerValue.timestamp,
-        // You might also link their current active car here
-        // 'activeCarId': ServiceCall.currentCarId,
+
       });
       if (kDebugMode) {
         print("User $userUuid presence updated.");
@@ -91,6 +77,4 @@ class FirebaseManager {
     }
   }
 
-// Disconnect is not explicitly managed like Socket.IO, Firebase handles connections automatically.
-// You might want to detach listeners when a widget is disposed, though.
 }

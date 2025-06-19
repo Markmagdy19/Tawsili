@@ -58,7 +58,8 @@ class OnBoardingApiServiceImpl implements OnBoardingApiService {
       } else {
         throw Exception('Failed to load onboarding data: ${response.statusCode}');
       }
-    } on DioException catch (e) {
+    } on DioException catch (e, st) {
+      print(st.toString());
       throw Exception('Network error: ${e.message}');
     } catch (e) {
       throw Exception('Unexpected error: $e');

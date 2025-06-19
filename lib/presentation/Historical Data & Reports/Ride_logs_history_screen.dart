@@ -1,7 +1,11 @@
+// Ride_logs_history_screen.dart
 import 'package:flutter/material.dart';
 import '../resources/color_manager.dart';
 import '../resources/routes_manager.dart';
 import 'API_service_logs.dart';
+import 'dart:developer' as developer;
+
+import 'ride_details.dart'; // For better logging than print()
 
 class RideLogsHistoryScreen extends StatefulWidget {
   const RideLogsHistoryScreen({super.key});
@@ -13,10 +17,28 @@ class RideLogsHistoryScreen extends StatefulWidget {
 class _RideLogsHistoryScreenState extends State<RideLogsHistoryScreen> {
   late Future<List<RideLog>> _rideLogsFuture; // Future to hold the API call result
 
+  // Keep track of current filter parameters
+  DateTime? _filterFromDate;
+  DateTime? _filterToDate;
+  String? _filterPeriod;
+  String? _filterServiceType;
+
+
   @override
   void initState() {
     super.initState();
-    _rideLogsFuture = RideLogsApi().getRideLogs(); // Initialize the API call
+    _fetchRideLogs(); // Initial fetch without filters
+  }
+
+  void _fetchRideLogs() {
+    setState(() {
+      _rideLogsFuture = RideLogsApi().getRideLogs(
+        dateFrom: _filterFromDate,
+        dateTo: _filterToDate,
+        period: _filterPeriod,
+        serviceType: _filterServiceType,
+      );
+    });
   }
 
   @override
@@ -47,8 +69,27 @@ class _RideLogsHistoryScreenState extends State<RideLogsHistoryScreen> {
               width: 24,
               height: 24,
             ),
-            onPressed: () {
-Navigator.pushNamed(context, Routes.filterRoute) ;             print('Image button pressed');
+            onPressed: () async {
+              // Navigate to filter screen and await results
+              final Map<String, dynamic>? filterResult =
+              await Navigator.pushNamed(context, Routes.filterRoute) as Map<String, dynamic>?;
+
+              if (filterResult != null) {
+                developer.log('Filter Result: $filterResult', name: 'RideLogsHistoryScreen'); // Log the result
+
+                setState(() {
+                  // Update filter parameters based on the result
+                  _filterFromDate = filterResult['fromDate'] != null
+                      ? DateTime.parse(filterResult['fromDate'])
+                      : null;
+                  _filterToDate = filterResult['toDate'] != null
+                      ? DateTime.parse(filterResult['toDate'])
+                      : null;
+                  _filterPeriod = filterResult['period'];
+                  _filterServiceType = filterResult['serviceType'];
+                });
+                _fetchRideLogs(); // Re-fetch logs with new filters
+              }
             },
           ),
         ],
@@ -61,10 +102,10 @@ Navigator.pushNamed(context, Routes.filterRoute) ;             print('Image butt
             return const Center(child: CircularProgressIndicator());
           } else if (snapshot.hasError) {
             // Show an error message if something went wrong
+            developer.log('Error fetching ride logs: ${snapshot.error}', error: snapshot.error, name: 'RideLogsHistoryScreen');
             return Center(child: Text('Error: ${snapshot.error}'));
           } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-
-            return const Center(child: Text('No ride logs found.'));
+            return const Center(child: Text('No ride logs found with current filters.'));
           } else {
             // Data has been loaded successfully, display the list
             final List<RideLog> rideLogs = snapshot.data!;
@@ -95,12 +136,7 @@ Navigator.pushNamed(context, Routes.filterRoute) ;             print('Image butt
                       children: [
                         _buildRideLogItem(
                           context,
-                          planId: log.planId,
-                          date: log.date,
-                          time: log.time,
-                          pickupLocation: log.pickupLocation,
-                          status: log.status,
-                          isCompleted: log.isCompleted,
+                          log: log, // Pass the entire log object
                         ),
                         const SizedBox(height: 8.0), // Add SizedBox between containers
                       ],
@@ -117,119 +153,125 @@ Navigator.pushNamed(context, Routes.filterRoute) ;             print('Image butt
 
   Widget _buildRideLogItem(
       BuildContext context, {
-        required String planId,
-        required String date,
-        required String time,
-        required String pickupLocation,
-        required String status,
-        required bool isCompleted,
+        required RideLog log, // Receive the entire RideLog object
       }) {
-    Color statusColor = isCompleted ? ColorManager.blue : ColorManager.red;
-    IconData statusIcon = isCompleted ? Icons.check_circle : Icons.cancel;
-    Color containerColor = isCompleted ? ColorManager.BlueNotification : ColorManager.redNotification;
+    Color statusColor = log.isCompleted ? ColorManager.blue : ColorManager.red;
+    IconData statusIcon = log.isCompleted ? Icons.check_circle : Icons.cancel;
+    Color containerColor = log.isCompleted ? ColorManager.BlueNotification : ColorManager.redNotification;
 
-    return Container(
-      padding: const EdgeInsets.all(16.0),
-      decoration: BoxDecoration(
-        color: containerColor,
-        borderRadius: BorderRadius.circular(16.0),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withOpacity(0.1),
-            spreadRadius: 1,
-            blurRadius: 5,
-            offset: const Offset(0, 3),
+    return InkWell( // Wrap the container with InkWell for tap detection
+      onTap: () {
+        // Navigate to the RideDetailsScreen when the item is tapped
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => RideDetailsScreen(rideLog: log), // Pass the RideLog object to the details screen
           ),
-        ],
-      ),
-      height: 153, // Set container height to 153
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                planId,
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  fontFamily: 'Poppins',
-                  color: Colors.black87,
-                ),
-              ),
-              Row(
-                children: [
-                  Icon(statusIcon, color: statusColor, size: 18),
-                  const SizedBox(width: 4.0),
-                  Text(
-                    status,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: statusColor,
-                      fontWeight: FontWeight.w600,
-                      fontFamily: 'Poppins',
-                    ),
+        );
+      },
+      child: Container(
+        padding: const EdgeInsets.all(16.0),
+        decoration: BoxDecoration(
+          color: containerColor,
+          borderRadius: BorderRadius.circular(16.0),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.grey.withOpacity(0.1),
+              spreadRadius: 1,
+              blurRadius: 5,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        height: 153, // Set container height to 153
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  log.planId,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'Poppins',
+                    color: Colors.black87,
                   ),
-                  const SizedBox(width: 8.0),
-                  const Icon(Icons.arrow_forward_ios, size: 16.0, color: Colors.black),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: 8.0),
-          Row(
-            children: [
-              Expanded(
-                child: Row( // Changed to Row to place Date & Time beside its title
+                ),
+                Row(
                   children: [
+                    Icon(statusIcon, color: statusColor, size: 18),
+                    const SizedBox(width: 4.0),
                     Text(
-                      'Date & Time',
+                      log.status,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Colors.black,
+                        color: statusColor,
+                        fontWeight: FontWeight.w600,
                         fontFamily: 'Poppins',
                       ),
                     ),
-                    const SizedBox(width: 120.0), // Space between title and value
-                    Text(
-                      '$date $time',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        fontFamily: 'Poppins',
-                        color: Colors.black87,
-                      ),
-                    ),
+                    const SizedBox(width: 8.0),
+                    const Icon(Icons.arrow_forward_ios, size: 16.0, color: Colors.black),
                   ],
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8.0), // Added SizedBox for vertical spacing
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Pick-Up Location',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Colors.black,
-                        fontFamily: 'Poppins',
+              ],
+            ),
+            const SizedBox(height: 8.0),
+            Row(
+              children: [
+                Expanded(
+                  child: Row( // Changed to Row to place Date & Time beside its title
+                    children: [
+                      Text(
+                        'Date & Time',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Colors.black,
+                          fontFamily: 'Poppins',
+                        ),
                       ),
-                    ),
-                    Text(
-                      pickupLocation,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        fontFamily: 'Poppins',
-                        color: Colors.black87,
+                      const SizedBox(width: 120.0), // Space between title and value
+                      Text(
+                        '${log.date} ${log.time}',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontFamily: 'Poppins',
+                          color: Colors.black87,
+                        ),
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          ),
-        ],
+              ],
+            ),
+            const SizedBox(height: 8.0), // Added SizedBox for vertical spacing
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Pick-Up Location',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Colors.black,
+                          fontFamily: 'Poppins',
+                        ),
+                      ),
+                      Text(
+                        log.pickupLocation,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontFamily: 'Poppins',
+                          color: Colors.black87,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

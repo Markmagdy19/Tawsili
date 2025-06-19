@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../../app/constants.dart';
 import 'models.dart';
 
-class ApiService {
+class ApiServiceDetails {
   final Dio _dio = Dio();
 
   Future<Subscription> fetchSubscriptionDetails() async {

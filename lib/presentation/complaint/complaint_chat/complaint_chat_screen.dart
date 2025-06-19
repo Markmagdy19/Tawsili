@@ -1,12 +1,13 @@
+// complaint_chat_screen.dart
 import 'dart:convert'; // Import for JSON decoding
 
 import 'package:flutter/material.dart';
-import '../../domain/models/Message/Message.dart';
-import '../complaint/test.dart';
-import 'Api services.dart';
-import 'Bubble_message.dart';
-import '../complaint/complaint.dart';
-import '../resources/color_manager.dart';
+import '../../../domain/models/Message/Message.dart';
+import '../test.dart'; // Ensure this path is correct for TCustomCurvedEdges and TopCurvedEdgesClipper
+import 'Api services.dart'; // Ensure this path is correct
+import '../../chat/Bubble_message.dart';
+import '../complaint.dart';
+import '../../resources/color_manager.dart';
 
 class ComplainChatScreen extends StatefulWidget {
   const ComplainChatScreen({super.key});
@@ -17,31 +18,7 @@ class ComplainChatScreen extends StatefulWidget {
 
 class _ComplainChatScreenState extends State<ComplainChatScreen>
     with SingleTickerProviderStateMixin {
-  final List<Message> _messages = [
-    Message(
-      text: "el mafroud yeage mn el backend",
-      time: '8:35 Am',
-      isSender: true,
-      senderName: 'Mark',
-    ),
-    Message(
-      text: 'Hii Mark',
-      time: '8:36 Am',
-      isSender: true,
-      senderName: 'Mark',
-    ),
-    Message(
-      text: '3amel ehhh',
-      time: '8:35 Am',
-      isSender: false,
-    ),
-    Message(
-      text: 'ya welcome',
-      time: '8:36 Am',
-      isSender: false,
-    ),
-  ];
-
+  final List<Message> _messages = []; // Initialize as empty
   final TextEditingController _textController = TextEditingController();
   final MessageService _messageService = MessageService();
 
@@ -51,11 +28,22 @@ class _ComplainChatScreenState extends State<ComplainChatScreen>
   @override
   void initState() {
     super.initState();
-    _initiateChatAndConnectWebSocket();
+    _loadChatHistoryAndConnectWebSocket();
   }
 
-  Future<void> _initiateChatAndConnectWebSocket() async {
-    const String senderName = 'Mark'; // Replace with actual user's name
+  Future<void> _loadChatHistoryAndConnectWebSocket() async {
+    // First, load chat history
+    try {
+      final List<Message> history = await _messageService.getChatHistory();
+      setState(() {
+        _messages.clear();
+        _messages.addAll(history);
+      });
+    } catch (e) {
+      print('Error loading chat history: $e');
+    }
+
+    const String senderName = 'Mark';
     try {
       _socketUrl = await _messageService.initiateChat(senderName);
       if (_socketUrl != null) {
@@ -70,18 +58,18 @@ class _ComplainChatScreenState extends State<ComplainChatScreen>
   }
 
   void _handleIncomingWebSocketMessage(dynamic message) {
-    // Assuming the incoming message is a JSON string representing a Message object
     try {
       final decodedMessage = jsonDecode(message);
-      // You'll need to adapt this based on the actual structure of messages
-      // received from your WebSocket.
-      // For demonstration, let's assume the backend sends messages in a similar
-      // format to your Message model, but with an 'is_sender' field.
+
+      final int timestamp = decodedMessage['timestamp'] ?? DateTime.now().millisecondsSinceEpoch;
+      final DateTime messageTime = DateTime.fromMillisecondsSinceEpoch(timestamp);
+      final String formattedTime = '${messageTime.hour % 12 == 0 ? 12 : messageTime.hour % 12}:${messageTime.minute.toString().padLeft(2, '0')} ${messageTime.hour < 12 ? 'Am' : 'Pm'}';
+
       final incomingMessage = Message(
-        text: decodedMessage['text'] ?? 'No text',
-        time: decodedMessage['time'] ?? 'Unknown time', // Backend should send timestamp
-        isSender: decodedMessage['sender_id'] != null, // Example: check sender_id
-        senderName: decodedMessage['sender_name'] ?? 'Support',
+        text: decodedMessage['content'] ?? 'No text', // Assuming 'content' for message text
+        time: formattedTime,
+        isSender: !(decodedMessage['is_agent'] ?? false), // Assuming 'is_agent' determines sender
+        senderName: decodedMessage['name_from'] ?? 'Support', // Assuming 'name_from' for sender name
       );
       setState(() {
         _messages.add(incomingMessage);
@@ -99,7 +87,7 @@ class _ComplainChatScreenState extends State<ComplainChatScreen>
   @override
   void dispose() {
     _textController.dispose();
-    _messageService.disconnectWebSocket(); // Disconnect WebSocket on dispose
+    _messageService.disconnectWebSocket();
     super.dispose();
   }
 
@@ -114,7 +102,7 @@ class _ComplainChatScreenState extends State<ComplainChatScreen>
         Message(
           text: text,
           time:
-          '${DateTime.now().hour}:${DateTime.now().minute.toString().padLeft(2, '0')} ${DateTime.now().hour < 12 ? 'Am' : 'Pm'}',
+          '${DateTime.now().hour % 12 == 0 ? 12 : DateTime.now().hour % 12}:${DateTime.now().minute.toString().padLeft(2, '0')} ${DateTime.now().hour < 12 ? 'Am' : 'Pm'}',
           isSender: true,
           senderName: senderName,
         ),
@@ -122,14 +110,12 @@ class _ComplainChatScreenState extends State<ComplainChatScreen>
     });
     _textController.clear();
 
-    // Send the message via WebSocket
     if (_socketUrl != null) {
-      // You might need to send a JSON string with more details based on your backend's expectation
       final messageToSend = jsonEncode({
-        'text': text,
-        'senderName': senderName,
+        'content': text, // Use 'content' as per API structure
+        'name_from': senderName, // Use 'name_from' as per API structure
         'timestamp': DateTime.now().millisecondsSinceEpoch,
-        // Add other relevant fields your backend expects
+        'is_agent': false, // Assuming client sends messages
       });
       _messageService.sendMessageViaWebSocket(messageToSend);
     } else {
@@ -138,7 +124,6 @@ class _ComplainChatScreenState extends State<ComplainChatScreen>
     }
   }
 
-  // Method to handle tab taps for the complaint/chat switch
   void _onTabTapped(int index) {
     if (_selectedIndex == index) return; // If already selected, do nothing
 
@@ -163,15 +148,15 @@ class _ComplainChatScreenState extends State<ComplainChatScreen>
     final double screenWidth = MediaQuery.of(context).size.width;
     const double headerHeight = 200.0;
     const double tabBarHeight = 63.0;
-    const double outerBorderRadius = 70.5; // From complaint.dart for the outer header curve
-    const double selectedTabWidth = 311.0; // Desired fixed width for the selected tab
+    const double outerBorderRadius = 70.5;
+    const double selectedTabWidth = 180.0;
 
     return Scaffold(
       backgroundColor: Colors.white,
+
       body: SafeArea(
         child: Column(
           children: <Widget>[
-            // Integrated Header Section
             SizedBox(
               height: headerHeight,
               child: Stack(
@@ -207,7 +192,7 @@ class _ComplainChatScreenState extends State<ComplainChatScreen>
                           padding: EdgeInsets.only(left: 20.0), // Adjusted padding to match complaint.dart
                           child: Text(
                             'Help & Support.', // Fixed subtitle
-                            style: TextStyle(color: Colors.black54, fontSize: 13),
+                            style: TextStyle(color: Colors.black, fontSize: 13),
                           ),
                         ),
                       ],
@@ -224,10 +209,9 @@ class _ComplainChatScreenState extends State<ComplainChatScreen>
                         borderRadius: BorderRadius.vertical(top: Radius.circular(outerBorderRadius)),
                       ),
                       child: Row(
-                        mainAxisAlignment: MainAxisAlignment.start, // Align tabs to the start
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center, // Align tabs to the start
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          // Complaint tab
                           if (_selectedIndex == 0) // If Complaint tab is selected
                             SizedBox(
                               width: selectedTabWidth, // Fixed width when selected
@@ -249,20 +233,22 @@ class _ComplainChatScreenState extends State<ComplainChatScreen>
                                 boldLabel: 'Complaint',
                               ),
                             ),
-                          // Chat tab
+                          const SizedBox(width: 0),
                           if (_selectedIndex == 1)
                             SizedBox(
-                              width: selectedTabWidth, // Fixed width when selected
+                              width: selectedTabWidth,
                               child: _buildTab(
                                 isSelected: true,
                                 onTap: () => _onTabTapped(1),
                                 iconPath: 'assets/images/png/headset.png',
                                 label: '',
                                 boldLabel: 'Chat',
+
+
                               ),
                             )
-                          else // If Chat tab is not selected
-                            Expanded( // Expands to fill remaining space
+                          else
+                            Expanded(
                               child: _buildTab(
                                 isSelected: false,
                                 onTap: () => _onTabTapped(1),
@@ -278,7 +264,6 @@ class _ComplainChatScreenState extends State<ComplainChatScreen>
                 ],
               ),
             ),
-            // "Today" button
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 16.0),
               child: Center(
@@ -296,25 +281,36 @@ class _ComplainChatScreenState extends State<ComplainChatScreen>
                 ),
               ),
             ),
-            Expanded(
-              child: ListView.builder(
-                padding: const EdgeInsets.all(8.0),
-                itemCount: _messages.length,
-                itemBuilder: (BuildContext context, int index) {
-                  final message = _messages[index];
-                  return MessageBubble(message: message);
-                },
+            Expanded( // This Expanded ensures the clipped area takes available space
+              child: ClipPath(
+                clipper: TopCurvedEdgesClipper(radius: 40.0), // Use the new clipper for top curves, adjust radius as needed
+                child: Container(
+                  color: Colors.transparent, // Set a background color for the clipped area
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: ListView.builder(
+                          padding: const EdgeInsets.all(8.0),
+                          itemCount: _messages.length,
+                          itemBuilder: (BuildContext context, int index) {
+                            final message = _messages[index];
+                            return MessageBubble(message: message);
+                          },
+                        ),
+                      ),
+                      // The styled message input box
+                      _buildTextComposer(),
+                    ],
+                  ),
+                ),
               ),
             ),
-            // The styled message input box
-            _buildTextComposer(),
           ],
         ),
       ),
     );
   }
 
-  // Widget to build individual tabs (Complaint and Chat) - Copied from complaint.dart
   Widget _buildTab({required bool isSelected, required VoidCallback onTap, required String iconPath, required String label, required String boldLabel}) {
     return GestureDetector(
       onTap: onTap,
@@ -322,11 +318,38 @@ class _ComplainChatScreenState extends State<ComplainChatScreen>
         painter: isSelected ? TCustomIndicatorPainter() : TSelectedCategoryPainter(isSelected: isSelected),
         child: Container(
           height: 63,
-          child: Row(
+          child: isSelected // Apply Padding only if the tab is selected
+              ? Padding(
+            padding: const EdgeInsets.only(left: 30.0), // Padding for selected tab content
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 8.0), // Padding to the right of the image
+                  child: Image.asset(iconPath, color: isSelected ? ColorManager.blue : Colors.black, width: 40, height: 40),
+                ),
+                Expanded( // Wrap Text.rich with Expanded to prevent overflow
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(text: label, style: TextStyle(fontSize: 16, color: isSelected ? ColorManager.blue : Colors.black)),
+                        TextSpan(text: boldLabel, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: isSelected ? ColorManager.blue : Colors.black)),
+                      ],
+                    ),
+                    overflow: TextOverflow.ellipsis, // Add overflow handling for long text
+                  ),
+                ),
+              ],
+            ),
+          )
+              : Row( // No padding for unselected tab
             mainAxisAlignment: MainAxisAlignment.start,
             children: [
-              Image.asset(iconPath, color: isSelected ? ColorManager.blue : Colors.black, width: 40, height: 40),
-              const SizedBox(width: 4),
+              Padding(
+                padding: const EdgeInsets.only(left: 0.0), // Keep existing padding for unselected image
+                child: Image.asset(iconPath, color: isSelected ? ColorManager.blue : Colors.black, width: 40, height: 40),
+              ),
+              const SizedBox(width: 4), // Keep SizedBox for unselected text
               Text.rich(
                 TextSpan(
                   children: [
@@ -371,6 +394,7 @@ class _ComplainChatScreenState extends State<ComplainChatScreen>
                           border: InputBorder.none,
                         ),
                         style: const TextStyle(color: Colors.black),
+                        textAlign: TextAlign.left, // Added for text alignment
                       ),
                     ),
                     GestureDetector(
@@ -430,33 +454,4 @@ class HeaderCurvePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-// Updated CurvedTabClipper to match the curve.png image (concave left side for tabs) - Copied from complaint.dart
-class CurvedTabClipper extends CustomClipper<Path> {
-  @override
-  Path getClip(Size size) {
-    double concaveDepth = 30.0;
-    double deepestPointX = -15.0;
-
-    Path path = Path();
-
-    path.moveTo(size.width, 0);
-    path.lineTo(size.width, size.height);
-    path.lineTo(concaveDepth, size.height);
-
-    path.quadraticBezierTo(
-      deepestPointX,
-      size.height / 2,
-      concaveDepth,
-      0,
-    );
-
-    path.close();
-
-    return path;
-  }
-
-  @override
-  bool shouldReclip(CustomClipper<Path> oldClipper) => false;
 }

@@ -10,7 +10,7 @@ class HistoricalDataScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white, // Changed background color to white
+      backgroundColor: Colors.white,
       appBar: AppBar(
     leading: IconButton(
     icon: const Icon(Icons.arrow_back),
@@ -89,7 +89,12 @@ class HistoricalDataScreen extends StatelessWidget {
               boldText: 'Subscription',
               normalText: ' History',
               onTap: () {
-
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const RideLogsHistoryScreen(),
+                  ),
+                );
                 print('Subscription History tapped');
               },
             )

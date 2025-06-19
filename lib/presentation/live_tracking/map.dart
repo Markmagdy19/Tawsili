@@ -1,13 +1,17 @@
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+
+
 import 'dart:async';
 import 'package:fbroadcast/fbroadcast.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:tawsilii/presentation/live_tracking/service_call.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../chat/chat_driver/chat_driver_screen.dart';
 import '../resources/color_manager.dart';
 import 'firebase_manager.dart';
 import 'location_manager.dart';
+import 'socket_manager.dart'; // Import the new SocketManager
 
 class MapSscreen extends StatefulWidget {
   const MapSscreen({super.key});
@@ -20,7 +24,7 @@ class _MapSscreenState extends State<MapSscreen> {
   final Completer<GoogleMapController> _controller =
   Completer<GoogleMapController>();
 
-  static  final CameraPosition _kGooglePlex = CameraPosition(
+  static final CameraPosition _kGooglePlex = CameraPosition(
     target: LatLng(37.42796133580664, -122.085749655962),
     zoom: 14.4746,
   );
@@ -28,7 +32,8 @@ class _MapSscreenState extends State<MapSscreen> {
   late LatLng currentPosition;
   Map<String, Marker> usersCarArr = {};
   BitmapDescriptor? icon;
-  StreamSubscription? _allCarsLocationSubscription; // For listening to all cars
+  StreamSubscription? _allCarsLocationSubscription;
+  final String _driverPhoneNumber = '01207169677';
 
   @override
   void initState() {
@@ -40,34 +45,65 @@ class _MapSscreenState extends State<MapSscreen> {
       LocationManager.shared.currentPos?.longitude ?? 0.0,
     );
 
+    // Listen to all cars locations from Firebase (for other cars)
     _allCarsLocationSubscription = FirebaseManager.shared
         .streamAllCarsLocations()
         .listen((carData) {
       if (carData != null) {
         carData.forEach((key, value) {
           if (value is Map<dynamic, dynamic>) {
-            updateCarMarker(key.toString(), value);
+            // Only update if it's not the current user's car (which will be updated by socket)
+            if (key.toString() != ServiceCall.userUUID) {
+              updateCarMarker(key.toString(), value);
+            }
           }
         });
       }
     });
 
+    // Listen for location updates from the LocationManager (for the current user's car)
     FBroadcast.instance().register("update_location", (newLocation, callback) {
       if (newLocation is Position) {
         currentPosition = LatLng(newLocation.latitude, newLocation.longitude);
+      }
+    });
 
+    // Register to receive car location updates from the WebSocket
+    FBroadcast.instance().register("update_car_location_socket", (carData, callback) {
+      if (carData is Map<dynamic, dynamic>) {
+        final String carUuid = carData['carUuid'] as String;
+        final double latitude = (carData['latitude'] as num?)?.toDouble() ?? 0.0;
+        final double longitude = (carData['longitude'] as num?)?.toDouble() ?? 0.0;
+        final double degree = (carData['degree'] as num?)?.toDouble() ?? 0.0;
+
+        // Update the marker for the car that sent the WebSocket update
+        updateCarMarker(carUuid, {'latitude': latitude, 'longitude': longitude, 'degree': degree});
+
+        // If this is the car being tracked, animate the camera
+        if (carUuid == ServiceCall.userUUID) { // Assuming ServiceCall.userUUID is the ID of the car being tracked
+          _animateCameraToCar(LatLng(latitude, longitude));
+        }
       }
     });
   }
 
   @override
   void dispose() {
-    _allCarsLocationSubscription
-        ?.cancel(); // Cancel the
-    FBroadcast.instance().unregister(
-      "update_location",
-    );
+    _allCarsLocationSubscription?.cancel();
+    FBroadcast.instance().unregister("update_location");
+    FBroadcast.instance().unregister("update_car_location_socket");
+    SocketManager.shared.disconnect(); // Disconnect WebSocket when the map screen is disposed
     super.dispose();
+  }
+
+  Future<void> _animateCameraToCar(LatLng targetLatLng) async {
+    final GoogleMapController controller = await _controller.future;
+    controller.animateCamera(CameraUpdate.newCameraPosition(
+      CameraPosition(
+        target: targetLatLng,
+        zoom: 16.0, // You can adjust the zoom level
+      ),
+    ));
   }
 
   @override
@@ -80,6 +116,7 @@ class _MapSscreenState extends State<MapSscreen> {
             initialCameraPosition: _kGooglePlex,
             onMapCreated: (GoogleMapController controller) {
               _controller.complete(controller);
+              updateUserPresenceOnMapLoad(); // Call this when map is created
             },
             markers: usersCarArr.values.toSet(),
           ),
@@ -268,7 +305,7 @@ class _MapSscreenState extends State<MapSscreen> {
                         // Driver Details Section
                         Row(
                           children: [
-                            CircleAvatar(
+                            const CircleAvatar(
                               radius: 30,
                               backgroundImage: AssetImage(
                                 'assets/images/png/driver_avatar.png',
@@ -305,9 +342,11 @@ class _MapSscreenState extends State<MapSscreen> {
                                       Navigator.push(
                                         context,
                                         MaterialPageRoute(
-                                          builder: (context) => const ChatDriverScreen(),
+                                          builder: (context) =>
+                                          const ChatDriverScreen(),
                                         ),
-                                      );                                       },
+                                      );
+                                    },
                                   ),
                                 ),
                                 const SizedBox(width: 10),
@@ -322,8 +361,23 @@ class _MapSscreenState extends State<MapSscreen> {
                                       width: 42,
                                       height: 42,
                                     ),
-                                    onPressed: () {
-                                                                     },
+                                    onPressed: () async {
+                                      final Uri launchUri = Uri(
+                                        scheme: 'tel',
+                                        path: _driverPhoneNumber, // Use the driver's phone number
+                                      );
+                                      if (await canLaunchUrl(launchUri)) {
+                                        await launchUrl(launchUri);
+                                      } else {
+                                        ScaffoldMessenger.of(context)
+                                            .showSnackBar(
+                                          const SnackBar(
+                                            content: Text(
+                                                'Could not launch phone dialer.'),
+                                          ),
+                                        );
+                                      }
+                                    },
                                   ),
                                 ),
                               ],

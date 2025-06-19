@@ -7,6 +7,7 @@ part of 'subscription.dart';
 // **************************************************************************
 
 Subscription _$SubscriptionFromJson(Map<String, dynamic> json) => Subscription(
+  cancellationDate: DateTime.parse(json['cancellationDate'] as String),
   id: json['id'] as String,
   serviceType: json['serviceType'] as String,
   startDate: DateTime.parse(json['startDate'] as String),
@@ -25,4 +26,5 @@ Map<String, dynamic> _$SubscriptionToJson(Subscription instance) =>
       'status': instance.status,
       'schedule': instance.schedule,
       'receipt': instance.receipt,
+      'cancellationDate': instance.cancellationDate.toIso8601String(),
     };

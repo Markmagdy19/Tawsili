@@ -13,7 +13,10 @@ class Subscription {
   final Schedule schedule;
   final PaymentReceipt receipt;
 
+  final DateTime cancellationDate;
+
   Subscription({
+    required this.cancellationDate,
     required this.id,
     required this.serviceType,
     required this.startDate,

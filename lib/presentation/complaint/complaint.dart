@@ -5,10 +5,12 @@ import 'package:tawsilii/presentation/complaint/test.dart';
 import '../base/Navigation_Bottom/navigation_bottom.dart';
 import 'api_service.dart';
 import 'complaint_details/complain_details.dart';
-import '../chat/complaint_chat_screen.dart';
+import 'complaint_chat/complaint_chat_screen.dart';
 import '../resources/color_manager.dart';
 
 class ComplaintSupportScreen extends StatefulWidget {
+  const ComplaintSupportScreen({super.key});
+
   @override
   _ComplaintSupportScreenState createState() => _ComplaintSupportScreenState();
 }
@@ -116,7 +118,6 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
         print('Response Status: ${response.statusCode}');
         print('Response Data: ${response.data}');
 
-        // Navigate to confirmation screen on successful submission
         if (mounted) { // Check if the widget is still in the widget tree
           Navigator.push(
             context,
@@ -185,7 +186,6 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
     setState(() => _selectedIndex = index); // Update the selected tab index
 
     if (index == 1) {
-      // Navigate to ChatScreen when Chat tab is selected
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (_) => ComplainChatScreen()),
@@ -228,7 +228,7 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
                               onPressed: () => Navigator.pop(context),
                             ),
                             const SizedBox(width: 8),
-                            // Screen title
+
                             const Text(
                               'Complaint & Support',
                               style: TextStyle(
@@ -251,7 +251,7 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
                       ],
                     ),
                   ),
-                  // Positioned widget for the tab bar at the bottom of the header
+
                   Positioned(
                     left: -25, // Adjusted to align correctly with the design
                     right: 0,
@@ -325,7 +325,6 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Service Type text field
                       _buildTextFieldWithLabel('Service Type', 'Private Car Service', controller: _serviceTypeController, suffixIconPath: "assets/images/png/Group 7.png"),
                       const SizedBox(height: 15),
                       // Subscription ID text field
@@ -394,7 +393,8 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
         painter: isSelected ? TCustomIndicatorPainter() : TSelectedCategoryPainter(isSelected: isSelected),
         child: Container(
           height:63 ,
-          child: Row(
+          child: isSelected
+              ? Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Image.asset(iconPath, color: isSelected ? ColorManager.blue : Colors.black, width: 40, height: 40),
@@ -408,6 +408,24 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
                 ),
               ),
             ],
+          )
+              : Padding( // Added Padding only for unselected tabs
+            padding: const EdgeInsets.only(right: 30.0),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Image.asset(iconPath, color: isSelected ? ColorManager.blue : Colors.black, width: 40, height: 40),
+                const SizedBox(width: 4),
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(text: label, style: TextStyle(fontSize: 16, color: isSelected ? ColorManager.blue : Colors.black)),
+                      TextSpan(text: boldLabel, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: isSelected ? ColorManager.blue : Colors.black)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -455,7 +473,7 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
                   suffixIconPath,
                   width: iconSize,
                   height: iconSize,
-                  color: Colors.black54,
+                  color: Colors.black,
                 ),
               )
                   : null,
@@ -491,7 +509,6 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
     );
   }
 
-  // Widget for the attachments section
   Widget _buildAttachmentsField() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -524,7 +541,6 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
   }
 }
 
-// CustomPainter for the gradient header background
 class HeaderCurvePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
@@ -540,94 +556,4 @@ class HeaderCurvePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(CustomPainter oldDelegate) => false;
-}
-
-// CustomClipper for the top of the body content, creating the triple curve as in clip.png.
-class TCustomCurvedEdges extends CustomClipper<Path> {
-  @override
-  Path getClip(Size size) {
-    Path path = Path();
-
-    // Start from the top-left corner
-    path.lineTo(0, size.height); // Draw a straight line down to the bottom-left corner
-
-    // First quadratic Bezier curve (bottom-left to a point further right and slightly up)
-    final firstCurve = Offset(0, size.height-20);
-    final lastCurve = Offset(30, size.height-20);
-    path.quadraticBezierTo(firstCurve.dx, firstCurve.dy, lastCurve.dx, lastCurve.dy);
-
-
-    final firstCurveControl = Offset(0, size.height - 20); // Controls the dip
-    final secondLastCurve = Offset(30, size.height - 20); // End of the first curve segment
-    path.quadraticBezierTo(firstCurveControl.dx, firstCurveControl.dy, secondLastCurve.dx, secondLastCurve.dy);
-
-    // Second quadratic Bezier curve (continues the curve across the bottom)
-    final secondCurveControl = Offset(size.width / 2, size.height - 50); // Deeper dip in the middle
-    final secondCurveEnd = Offset(size.width - 30, size.height - 20); // End of the second curve segment
-    path.quadraticBezierTo(secondCurveControl.dx, secondCurveControl.dy, secondCurveEnd.dx, secondCurveEnd.dy);
-
-
-    // Third quadratic Bezier curve (from right side of middle curve to bottom-right corner)
-    final thirdCurveControl = Offset(size.width, size.height - 20); // Controls the dip on the right
-    final thirdCurveEnd = Offset(size.width, size.height); // End point, straight to bottom-right
-    path.quadraticBezierTo(thirdCurveControl.dx, thirdCurveControl.dy, thirdCurveEnd.dx, thirdCurveEnd.dy);
-
-    path.lineTo(size.width, 0); // Straight line up to the top-right corner
-    path.close(); // Close the path, drawing a straight line back to the starting point (0,0) implicitly.
-
-    return path;
-  }
-
-  @override
-  // Setting shouldReclip to true to ensure the curve adapts if the size changes.
-  bool shouldReclip(CustomClipper<Path> oldClipper) => true;
-}
-
-
-// Updated CurvedTabClipper to match the curve.png image (concave left side for tabs)
-class CurvedTabClipper extends CustomClipper<Path> {
-  @override
-  Path getClip(Size size) {
-    // These values are adjusted to visually match the curve in 'curve.png'
-    // 'concaveDepth' controls how far from the left edge the curve begins and ends vertically.
-    // 'deepestPointX' controls how far inwards the curve's deepest point goes.
-    double concaveDepth = 30.0; // Adjusted for a slightly less aggressive start/end
-    double deepestPointX = -15.0; // Adjusted for a less extreme inward curve
-
-    Path path = Path();
-
-    // 1. Start at the Top-Right Corner of the tab's bounding box
-    path.moveTo(size.width, 0);
-
-    // 2. Draw a straight line down to the Bottom-Right Corner
-    path.lineTo(size.width, size.height);
-
-    // 3. Draw a straight line from the Bottom-Right to the bottom start of the left curve
-    // This point is at (concaveDepth, size.height), defining the vertical line segment before the curve starts.
-    path.lineTo(concaveDepth, size.height);
-
-    // 4. Define the concave curve for the left side using a quadratic Bezier curve.
-    // The curve starts at (concaveDepth, size.height) (from the previous lineTo).
-    // The control point (deepestPointX, size.height / 2) pulls the curve inwards
-    // and up/down towards the middle of the tab's height.
-    // The curve ends at (concaveDepth, 0).
-    path.quadraticBezierTo(
-      deepestPointX,       // x-coordinate of the control point (pulls the curve inward)
-      size.height / 2,     // y-coordinate of the control point (vertical center for the dip)
-      concaveDepth,        // x-coordinate of the end point of the curve
-      0,                   // y-coordinate of the end point of the curve (top edge)
-    );
-
-    // 5. Close the path. This draws a straight line from the current point
-    // (concaveDepth, 0) back to the starting point of the path (size.width, 0),
-    // effectively completing the top straight edge.
-    path.close();
-
-    return path;
-  }
-
-  @override
-  // Setting shouldReclip to false indicates that the clipper does not need
-  // to reclip if its properties haven't changed, optimizing performance.
-  bool shouldReclip(CustomClipper<Path> oldClipper) => false;
 }

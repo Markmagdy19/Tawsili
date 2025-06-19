@@ -36,7 +36,7 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
   List<Map<String, String>> _selectedDaysPerWeek = [];
 
   Future<Subscription>? _subscriptionFuture;
-  final ApiService _apiService = ApiService();
+  final ApiServiceDetails _apiService = ApiServiceDetails();
 
   int _selectedIndex = 0;
 
