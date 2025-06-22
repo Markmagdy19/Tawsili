@@ -1,3 +1,5 @@
+// lib/presentation/home/home_screen.dart (assuming this is your file)
+
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +16,7 @@ import '../profile_setup/profile_setup/profile_side_menu.dart';
 import '../resources/routes_manager.dart';
 import 'package:tawsilii/presentation/profile_setup/welcome_profile/api_service.dart';
 import '../support/support_screen.dart';
+import '../university_bus/package_selection.dart';
 import 'Api_service.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -51,7 +54,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       backgroundColor: Colors.white,
       drawer: SizedBox(
         width: MediaQuery.of(context).size.width,
-        child: Opacity( // Added Opacity widget here
+        child: Opacity(
+          // Added Opacity widget here
           opacity: 0.9, // 30% transparent (1.0 - 0.3)
           child: const ProfileSideMenu(),
         ),
@@ -69,16 +73,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 class _HomeScreenContent extends ConsumerStatefulWidget {
   final AsyncValue<User> userProfileAsyncValue;
 
-  const _HomeScreenContent({Key? key, required this.userProfileAsyncValue}) : super(key: key);
+  const _HomeScreenContent({Key? key, required this.userProfileAsyncValue})
+      : super(key: key);
 
   @override
   ConsumerState<_HomeScreenContent> createState() => _HomeScreenContentState();
 }
 
 class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
-  // Removed _showOfferCard as it's no longer needed for rendering the offer card.
-  // bool _showOfferCard = true;
-
   @override
   Widget build(BuildContext context) {
     final subscribedPackagesAsyncValue = ref.watch(subscribedPackagesProvider);
@@ -89,11 +91,6 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
         children: [
           _buildHeader(widget.userProfileAsyncValue),
           const SizedBox(height: 20.0),
-          // Removed the offer card rendering block:
-          // if (_showOfferCard) ...[
-          //   _buildOfferCard(),
-          //   const SizedBox(height: 20.0),
-          // ],
           _buildServicesSection(subscribedPackagesAsyncValue),
         ],
       ),
@@ -112,7 +109,8 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
               child: Row(
                 children: [
                   userProfileAsyncValue.when(
-                    data: (user) => Container( // Wrapped CircleAvatar with Container
+                    data: (user) => Container(
+                      // Wrapped CircleAvatar with Container
                       decoration: BoxDecoration(
                         shape: BoxShape.circle, // Ensures the border is circular
                         border: Border.all(
@@ -122,13 +120,15 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                       ),
                       child: CircleAvatar(
                         radius: 30,
-                        backgroundImage: user.profilePictureUrl != null && user.profilePictureUrl!.isNotEmpty
+                        backgroundImage: user.profilePictureUrl != null &&
+                            user.profilePictureUrl!.isNotEmpty
                             ? NetworkImage(user.profilePictureUrl!)
                             : const AssetImage('assets/images/png/profile_pic.png')
                         as ImageProvider,
                       ),
                     ),
-                    loading: () => Container( // Apply border for loading state
+                    loading: () => Container(
+                      // Apply border for loading state
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(
@@ -139,7 +139,8 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                       child: const CircleAvatar(
                           radius: 30, child: CircularProgressIndicator()),
                     ),
-                    error: (err, stack) => Container( // Apply border for error state
+                    error: (err, stack) => Container(
+                      // Apply border for error state
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(
@@ -209,7 +210,6 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
     );
   }
 
-
   Widget _buildServicesSection(AsyncValue<int> subscribedPackagesAsyncValue) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20.0),
@@ -232,7 +232,8 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
     );
   }
 
-  Widget _buildServiceCard(String title, String subtitle, AsyncValue<int>? subscribedPackagesAsyncValue) {
+  Widget _buildServiceCard(
+      String title, String subtitle, AsyncValue<int>? subscribedPackagesAsyncValue) {
     return GestureDetector(
       onTap: () {
         if (title == 'Private Car') {
@@ -241,7 +242,8 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
               if (count > 0) {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => const SubscriptionScreen()),
+                  MaterialPageRoute(
+                      builder: (context) => const SubscriptionScreen()),
                 );
               } else {
                 Navigator.push(
@@ -254,18 +256,24 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
               print('Loading subscription count, tap ignored.');
             },
             error: (err, stack) {
-              print('Error loading subscription count, tap ignored. Error: $err');
+              print(
+                  'Error loading subscription count, tap ignored. Error: $err');
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => const SubscriptionScreen()),
+                MaterialPageRoute(
+                    builder: (context) => const SubscriptionScreen()),
               );
             },
+          );
+        } else if (title == 'University Bus') {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const PackageSelectionScreen()),
           );
         }
       },
       child: Container(
-        padding:
-        const EdgeInsets.symmetric(horizontal: 20.0, vertical: 25.0),
+        padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 25.0),
         decoration: BoxDecoration(
           color: Colors.blue.shade50,
           borderRadius: BorderRadius.circular(15.0),
@@ -284,7 +292,8 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                     color: Colors.black87,
                   ),
                 ),
-                if (title == 'Private Car' && subscribedPackagesAsyncValue != null)
+                if (title == 'Private Car' &&
+                    subscribedPackagesAsyncValue != null)
                   subscribedPackagesAsyncValue.when(
                     data: (count) => Text(
                       '$count Active Subscriptions',

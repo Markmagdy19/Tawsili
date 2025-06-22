@@ -43,7 +43,6 @@ class LoginData {
   }
 }
 
-/// Model for the 'subscriptions' field within the API response.
 class Subscriptions {
   final int privateCar;
   final int universityBus;
