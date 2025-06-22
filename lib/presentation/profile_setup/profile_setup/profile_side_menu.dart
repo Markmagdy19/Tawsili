@@ -10,10 +10,7 @@ import '../../resources/language/language_manager.dart';
 import '../../resources/language/language_notifier.dart';
 import '../../resources/routes_manager.dart';
 
-
-
 class ProfileSideMenu extends ConsumerStatefulWidget {
-
   const ProfileSideMenu({super.key});
 
   @override
@@ -21,7 +18,6 @@ class ProfileSideMenu extends ConsumerStatefulWidget {
 }
 
 class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
-
   bool _notificationsEnabled = true;
   late String _selectedLanguage;
 
@@ -36,9 +32,9 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
     super.didChangeDependencies();
     final currentLocaleCode = context.locale.languageCode;
     final newSelectedLanguage =
-    (currentLocaleCode == LanguageType.ENGLISH.getValue())
-        ? 'English'
-        : 'العربية';
+        (currentLocaleCode == LanguageType.ENGLISH.getValue())
+            ? 'English'
+            : 'العربية';
 
     if (_selectedLanguage != newSelectedLanguage) {
       setState(() {
@@ -46,8 +42,6 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
       });
     }
   }
-
-
 
   // Custom widget to represent a menu item as seen in the design
   Widget _buildMenuItem({
@@ -61,7 +55,8 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
   }) {
     return InkWell(
       onTap: onTap,
-      child: Padding( // Keep internal padding for menu items
+      child: Padding(
+        // Keep internal padding for menu items
         padding: const EdgeInsets.symmetric(vertical: 12.0, horizontal: 20.0),
         child: Row(
           children: [
@@ -100,10 +95,12 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: <Widget>[
                   // Main content card - Removed outer Padding
-                  Padding( // Added a consistent top padding for the first card
+                  Padding(
+                    // Added a consistent top padding for the first card
                     padding: const EdgeInsets.only(top: 40.0),
                     child: Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 20.0), // Use margin for spacing from sides
+                      margin: const EdgeInsets.symmetric(horizontal: 20.0),
+                      // Use margin for spacing from sides
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(20),
@@ -121,96 +118,132 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                           userProfileAsyncValue.when(
                             data:
                                 (user) => Padding(
-                              padding: const EdgeInsets.all(20.0),
-                              child: Column(
-                                children: [
-                                  Row(
+                                  padding: const EdgeInsets.all(20.0),
+                                  child: Column(
                                     children: [
-                                      userProfileAsyncValue.when(
-                                        data:
-                                            (user) => CircleAvatar(
-                                          radius: 30,
-                                          backgroundImage:
-                                          user.profilePictureUrl !=
-                                              null &&
-                                              user
-                                                  .profilePictureUrl!
-                                                  .isNotEmpty
-                                              ? NetworkImage(
-                                            user.profilePictureUrl!,
-                                          )
-                                              : const AssetImage(
-                                            'assets/images/png/profile_pic.png',
-                                          )
-                                          as ImageProvider,
-                                        ),
-                                        loading:
-                                            () => const CircleAvatar(
-                                          radius: 30,
-                                          child: CircularProgressIndicator(),
-                                        ),
-                                        error:
-                                            (err, stack) => const CircleAvatar(
-                                          radius: 30,
-                                          backgroundImage: AssetImage(
-                                            'assets/images/png/profile_pic.png',
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 15.0),
-                                      Column(
-                                        crossAxisAlignment:
-                                        CrossAxisAlignment.start,
+                                      Row(
                                         children: [
-
                                           userProfileAsyncValue.when(
-                                            data: (user) => Column( // Use a Column to arrange multiple widgets vertically
-                                              crossAxisAlignment: CrossAxisAlignment.start, // Optional: Align text to the start
-                                              children: [
-                                                Text(
-                                                  user.first_name ?? 'User Name',
-                                                  style: const TextStyle(
-                                                    fontSize: 24,
-                                                    fontWeight: FontWeight.bold,
+                                            data:
+                                                (user) => CircleAvatar(
+                                                  radius: 30,
+                                                  backgroundImage:
+                                                      user.profilePictureUrl !=
+                                                                  null &&
+                                                              user
+                                                                  .profilePictureUrl!
+                                                                  .isNotEmpty
+                                                          ? NetworkImage(
+                                                            user.profilePictureUrl!,
+                                                          )
+                                                          : const AssetImage(
+                                                                'assets/images/png/profile_pic.png',
+                                                              )
+                                                              as ImageProvider,
+                                                ),
+                                            loading:
+                                                () => const CircleAvatar(
+                                                  radius: 30,
+                                                  child:
+                                                      CircularProgressIndicator(),
+                                                ),
+                                            error:
+                                                (
+                                                  err,
+                                                  stack,
+                                                ) => const CircleAvatar(
+                                                  radius: 30,
+                                                  backgroundImage: AssetImage(
+                                                    'assets/images/png/profile_pic.png',
                                                   ),
                                                 ),
-                                                const SizedBox(height: 4), // Now correctly inside the Column's children
-                                                Text(
-                                                  user.email ?? 'No Email Provided', // Handle null email
-                                                  style: const TextStyle(fontSize: 14, color: Colors.grey),
-                                                ),
-                                                const SizedBox(height: 4), // Now correctly inside the Column's children
-                                                Text(
-                                                  user.phoneNumber ?? 'No Phone Number Provided', // Handle null phoneNumber
-                                                  style: const TextStyle(fontSize: 14, color: Colors.grey),
-                                                ),
-                                              ],
-                                            ),
-                                            loading: () => const Text(
-                                              'Loading...',
-                                              style: TextStyle(
-                                                fontSize: 24,
-                                                fontWeight: FontWeight.bold,
-                                              ),
-                                            ),
-                                            error: (err, stack) => const Text(
-                                              'User Name', // Consider a more informative error message here
-                                              style: TextStyle(
-                                                fontSize: 24,
-                                                fontWeight: FontWeight.bold,
-                                              ),
-                                            ),
                                           ),
-
+                                          const SizedBox(width: 15.0),
+                                          Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              userProfileAsyncValue.when(
+                                                data:
+                                                    (user) => Column(
+                                                      // Use a Column to arrange multiple widgets vertically
+                                                      crossAxisAlignment:
+                                                          CrossAxisAlignment
+                                                              .start,
+                                                      // Optional: Align text to the start
+                                                      children: [
+                                                        Text(
+                                                          user.first_name ??
+                                                              'User Name',
+                                                          style:
+                                                              const TextStyle(
+                                                                fontSize: 24,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .bold,
+                                                              ),
+                                                        ),
+                                                        const SizedBox(
+                                                          height: 4,
+                                                        ),
+                                                        // Now correctly inside the Column's children
+                                                        Text(
+                                                          user.email ??
+                                                              'No Email Provided',
+                                                          // Handle null email
+                                                          style:
+                                                              const TextStyle(
+                                                                fontSize: 14,
+                                                                color:
+                                                                    Colors.grey,
+                                                              ),
+                                                        ),
+                                                        const SizedBox(
+                                                          height: 4,
+                                                        ),
+                                                        // Now correctly inside the Column's children
+                                                        Text(
+                                                          user.phoneNumber ??
+                                                              'No Phone Number Provided',
+                                                          // Handle null phoneNumber
+                                                          style:
+                                                              const TextStyle(
+                                                                fontSize: 14,
+                                                                color:
+                                                                    Colors.grey,
+                                                              ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                loading:
+                                                    () => const Text(
+                                                      'Loading...',
+                                                      style: TextStyle(
+                                                        fontSize: 24,
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                      ),
+                                                    ),
+                                                error:
+                                                    (err, stack) => const Text(
+                                                      'User Name',
+                                                      // Consider a more informative error message here
+                                                      style: TextStyle(
+                                                        fontSize: 24,
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                      ),
+                                                    ),
+                                              ),
+                                            ],
+                                          ),
                                         ],
                                       ),
                                     ],
                                   ),
-                                ],
-                              ),
-                            ),
-                            loading: (
-                                ) => const CircularProgressIndicator(), // Added a loading indicator for the entire profile section
+                                ),
+                            loading: () => const CircularProgressIndicator(),
+                            // Added a loading indicator for the entire profile section
                             error: (err, stack) => Text('Error: $err'),
                           ),
                           _buildMenuItem(
@@ -260,7 +293,8 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                             iconPath: 'assets/images/png/gearshape.png',
                             title: 'support',
                             onTap: () {
-                              Navigator.pushNamed(context, Routes.supportRoute);                    },
+                              Navigator.pushNamed(context, Routes.supportRoute);
+                            },
                             trailing: Icon(
                               Icons.arrow_forward_ios,
                               size: 16,
@@ -283,7 +317,7 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                           ),
 
                           _buildMenuItem(
-                            iconPath: 'assets/images/png/Path.png',
+                            iconPath: 'assets/images/png/Group 627.png',
                             title: 'terms_and_privacy_policy',
                             // You'll need to add this key to your localization files
                             onTap: () {
@@ -297,7 +331,7 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                           ),
 
                           _buildMenuItem(
-                            iconPath: 'assets/images/png/Oval.png',
+                            iconPath: 'assets/images/png/help.png',
                             title: 'FAQS',
                             // You'll need to add this key to your localization files
                             onTap: () {
@@ -312,7 +346,7 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
 
                           _buildMenuItem(
                             iconPath:
-                            'assets/images/png/list.bullet.below.rectangle.png',
+                                'assets/images/png/list.bullet.below.rectangle.png',
                             title: 'knowledge_base',
                             onTap: () {
                               // TODO: Implement navigation to Knowledge Base screen
@@ -331,7 +365,8 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                             color: Colors.grey,
                           ),
 
-                          Padding( // Keep padding for language section title
+                          Padding(
+                            // Keep padding for language section title
                             padding: const EdgeInsets.only(
                               left: 20.0,
                               right: 20.0,
@@ -365,9 +400,9 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                                   'english'.tr(),
                                   style: TextStyle(
                                     color:
-                                    _selectedLanguage == 'English'
-                                        ? ColorManager.blue
-                                        : Colors.black,
+                                        _selectedLanguage == 'English'
+                                            ? ColorManager.blue
+                                            : Colors.black,
                                     fontSize: 16,
                                   ),
                                 ),
@@ -388,7 +423,8 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                                 fillColor: MaterialStateProperty.all(
                                   ColorManager.blue,
                                 ),
-                                controlAffinity: ListTileControlAffinity.trailing,
+                                controlAffinity:
+                                    ListTileControlAffinity.trailing,
                                 contentPadding: const EdgeInsets.symmetric(
                                   horizontal: 20.0,
                                 ), // Adjust padding
@@ -398,9 +434,9 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                                   'arabic'.tr(),
                                   style: TextStyle(
                                     color:
-                                    _selectedLanguage == 'العربية'
-                                        ? ColorManager.blue
-                                        : Colors.black,
+                                        _selectedLanguage == 'العربية'
+                                            ? ColorManager.blue
+                                            : Colors.black,
                                     fontSize: 16,
                                   ),
                                 ),
@@ -410,7 +446,10 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                                   if (value != null) {
                                     setState(() {
                                       _selectedLanguage = value;
-                                      localeNotifier.setLocale(context, ARABIC_LOCAL);
+                                      localeNotifier.setLocale(
+                                        context,
+                                        ARABIC_LOCAL,
+                                      );
                                     });
                                   }
                                 },
@@ -418,7 +457,8 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                                 fillColor: MaterialStateProperty.all(
                                   ColorManager.blue,
                                 ),
-                                controlAffinity: ListTileControlAffinity.trailing,
+                                controlAffinity:
+                                    ListTileControlAffinity.trailing,
                                 contentPadding: const EdgeInsets.symmetric(
                                   horizontal: 20.0,
                                 ), // Adjust padding
@@ -436,7 +476,8 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
 
                   // Verify School Bus Tracking Service - Removed outer Padding, using margin
                   Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 20.0), // Use margin for consistent spacing
+                    margin: const EdgeInsets.symmetric(horizontal: 20.0),
+                    // Use margin for consistent spacing
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(
                       vertical: 15.0,
@@ -454,9 +495,13 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                         ),
                       ],
                     ),
-                    child: InkWell( // InkWell inside Container to make it tappable
+                    child: InkWell(
+                      // InkWell inside Container to make it tappable
                       onTap: () {
-                        // TODO: Implement navigation for Verify School Bus Tracking Service
+                        Navigator.pushNamed(
+                          context,
+                          Routes.verifySchoolBusTrackingService,
+                        );
                       },
                       child: Row(
                         children: [
@@ -465,7 +510,8 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                             width: 22,
                             height: 22,
                             color:
-                            Colors.redAccent, // Red color for this icon as in design
+                                Colors
+                                    .redAccent, // Red color for this icon as in design
                           ),
                           const SizedBox(width: 15),
                           Expanded(
@@ -488,10 +534,12 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                     ),
                   ),
 
-                  const SizedBox(height: 20), // Spacing before Log Out button
+                  const SizedBox(height: 20),
+                  // Spacing before Log Out button
                   // Log Out Button - Removed outer Padding, using margin
                   Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 20.0), // Use margin for consistent spacing
+                    margin: const EdgeInsets.symmetric(horizontal: 20.0),
+                    // Use margin for consistent spacing
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(
                       vertical: 15.0,
@@ -509,7 +557,8 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                         ),
                       ],
                     ),
-                    child: InkWell( // InkWell inside Container to make it tappable
+                    child: InkWell(
+                      // InkWell inside Container to make it tappable
                       onTap: () async {
                         Dialogs.showProgressBar(context); // Show a progress bar
                         try {
@@ -518,15 +567,23 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                             Navigator.pop(context); // Dismiss the progress bar
                             // Navigate to the login screen and remove all previous routes
                             Navigator.of(context).pushAndRemoveUntil(
-                              MaterialPageRoute(builder: (context) => SignInScreen()),
-                                  (Route<dynamic> route) => false,
+                              MaterialPageRoute(
+                                builder: (context) => SignInScreen(),
+                              ),
+                              (Route<dynamic> route) => false,
                             );
-                            Dialogs.showSnackbar(context, 'Signed out successfully!');
+                            Dialogs.showSnackbar(
+                              context,
+                              'Signed out successfully!',
+                            );
                           }
                         } catch (e) {
                           if (context.mounted) {
                             Navigator.pop(context); // Dismiss the progress bar
-                            Dialogs.showSnackbar(context, 'Failed to sign out: $e');
+                            Dialogs.showSnackbar(
+                              context,
+                              'Failed to sign out: $e',
+                            );
                           }
                         }
                       },

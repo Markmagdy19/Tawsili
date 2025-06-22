@@ -6,9 +6,11 @@ import '../Authentication/Login/login_page.dart';
 import '../Historical Data & Reports/filter_screen.dart';
 import '../Home/Home_screen.dart';
 import '../Notifications/Notification_screen.dart';
+import '../School_bus/subscription_code_entry.dart';
 import '../cancel-subscription/cancel subscription_screen.dart';
 import '../complaint/complaint.dart';
 import '../onBoarding/onBoarding_view.dart';
+import '../privateCar/Subscription_private_car_package/subscription_details.dart';
 import '../profile_setup/profile_setup/profile_setup_page.dart';
 import '../profile_setup/welcome_profile/welcome_profile_screen.dart';
 import '../settings/settings_page.dart';
@@ -32,6 +34,10 @@ class Routes {
   static const String CancelRoute2 = '/Cancel2';
   static const String supportRoute = '/support';
   static const String filterRoute = '/filter';
+  static const String detailsRoute = '/details';
+  static const String complaintRoute = '/complaint';
+  static const String verifySchoolBusTrackingService  ='/verifySchoolBusTrackingService';
+
 
 
 }
@@ -45,7 +51,7 @@ class RouteGenerator {
         return MaterialPageRoute(builder: (_) => OTPPage(phoneNumber: phoneNumber));
     //////////////////////////////////////////////////////////
       case Routes.loginRoute:
-        return MaterialPageRoute(builder: (_) => WelcomeScreen ());           //SignInScreen());
+        return MaterialPageRoute(builder: (_) => SignInScreen ());           //SignInScreen());
     //////////////////////////////////////////////////////////NavigationBottom
       case Routes.ProfileSetup:
         return MaterialPageRoute(builder: (_) => EditProfilePage());
@@ -66,9 +72,25 @@ class RouteGenerator {
     ///////////////////////////////////////////////CancellationScreen///////////
 
 
-      case Routes.supportRoute:
-        return MaterialPageRoute(builder: (_) => SupportPage());
+      case Routes.detailsRoute:
+        return MaterialPageRoute(builder: (_) => SubscriptionDetailsScreen());
     ///////////////////////////////////////////////CancellationScreen///////////
+
+
+
+      case Routes.complaintRoute:
+        return MaterialPageRoute(builder: (_) => ComplaintSupportScreen());
+    ///////////////////////////////////////////////CancellationScreen///////////
+
+
+
+
+      case Routes.verifySchoolBusTrackingService:
+        return MaterialPageRoute(builder: (_) => SubscriptionCodeScreen());
+    ///////////////////////////////////////////////CancellationScreen///////////
+
+
+
 
 
 

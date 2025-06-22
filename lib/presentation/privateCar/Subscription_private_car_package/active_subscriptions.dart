@@ -111,7 +111,10 @@ class _ActivePrivateCarSubscriptionState
               iconColor: ColorManager.black,
               darkGrayText: 'Subscription',
               blackText: 'Details & Receipt',
-              onTap: () {},
+              onTap: () {
+                Navigator.pushNamed(context, Routes.detailsRoute);
+
+              },
             ),
             Divider(
               height: 23,
@@ -126,7 +129,10 @@ class _ActivePrivateCarSubscriptionState
               iconColor: ColorManager.black,
               darkGrayText: 'Submit',
               blackText: 'a Complaint',
-              onTap: () {},
+              onTap: () {
+                Navigator.pushNamed(context, Routes.complaintRoute);
+
+                },
             ),
             Divider(
               height: 23,

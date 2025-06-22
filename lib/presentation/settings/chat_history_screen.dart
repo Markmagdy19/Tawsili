@@ -34,7 +34,7 @@ class _ChatHistoryScreenState extends State<ChatHistoryScreen> {
         MaterialPageRoute(builder: (context) => const ComplaintFormSupportScreenHistory()),
       );
     }
-    // No explicit navigation needed for index 1 (Cancelled) as we are already on this screen
+
   }
 
   @override
