@@ -137,7 +137,6 @@ class RideLogsApi {
     // Prepare query parameters
     Map<String, dynamic> queryParams = {};
 
-    // Handle 'period' filter first, as it might override dateFrom/dateTo
     if (period != null) {
       DateTime now = DateTime.now();
       DateTime startDate;

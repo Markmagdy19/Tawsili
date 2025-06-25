@@ -128,7 +128,6 @@ class _CancelledSubscriptionDetailsScreenState extends State<CancelledSubscripti
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Your Subscription Details & Receipt Section
                     Row(
                       children: [
                         Image.asset('assets/images/png/Shape.png',width:25.6 ,height: 33,color: ColorManager.red,)    ,                    const SizedBox(width: 8),

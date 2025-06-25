@@ -1,18 +1,14 @@
-// lib/presentation/home/home_screen.dart (assuming this is your file)
-
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import '../../domain/models/user.dart';
 import '../Historical Data & Reports/Historical_data_screen.dart';
 import '../Notifications/Notification_screen.dart';
 import '../base/Navigation_Bottom/navigation_bottom.dart';
-import '../complaint/complaint.dart';
-import '../customer_service/customer_service_screen.dart';
 import '../privateCar/PrivateCar_subscription/private_car.dart';
 import '../privateCar/Subscription_private_car_package/subscription_screen.dart';
 import '../profile_setup/profile_setup/profile_side_menu.dart';
+import '../resources/color_manager.dart';
 import '../resources/routes_manager.dart';
 import 'package:tawsilii/presentation/profile_setup/welcome_profile/api_service.dart';
 import '../support/support_screen.dart';
@@ -44,21 +40,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       _HomeScreenContent(
         userProfileAsyncValue: userProfileAsyncValue,
       ),
-      const ProfileSideMenu(), // Replace with your actual profile screen
+      const ProfileSideMenu(),
       const NotificationScreen(),
       const SupportPage(),
       const HistoricalDataScreen(),
     ];
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: ColorManager.white,
       drawer: SizedBox(
         width: MediaQuery.of(context).size.width,
-        child: Opacity(
-          // Added Opacity widget here
-          opacity: 0.9, // 30% transparent (1.0 - 0.3)
-          child: const ProfileSideMenu(),
-        ),
+        child: const ProfileSideMenu(),
       ),
       body: _widgetOptions[_selectedIndex],
       bottomNavigationBar: NavigationBottom(
@@ -81,6 +73,8 @@ class _HomeScreenContent extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
+  bool _showTawsiliOffer = true;
+
   @override
   Widget build(BuildContext context) {
     final subscribedPackagesAsyncValue = ref.watch(subscribedPackagesProvider);
@@ -91,6 +85,59 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
         children: [
           _buildHeader(widget.userProfileAsyncValue),
           const SizedBox(height: 20.0),
+          if (_showTawsiliOffer)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2.0),
+              child: SizedBox(
+                width: double.infinity,
+                height: 145,
+                child: Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: ColorManager.lightBlue1,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Stack(
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Tawsili Offers you\na list of services for your convenience!',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF2C3E50),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            'You can easily Subscribe to a service or two, if you\'re\nboth an Employee and a Parent.',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: ColorManager.darkGray,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Positioned(
+                        bottom: 70,
+                        right: -6,
+                        child: IconButton(
+                          icon: const Icon(Icons.close, color: Colors.black),
+                          onPressed: () {
+                            setState(() {
+                              _showTawsiliOffer = false;
+                            });
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          const SizedBox(height: 30),
           _buildServicesSection(subscribedPackagesAsyncValue),
         ],
       ),
@@ -110,12 +157,11 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                 children: [
                   userProfileAsyncValue.when(
                     data: (user) => Container(
-                      // Wrapped CircleAvatar with Container
                       decoration: BoxDecoration(
-                        shape: BoxShape.circle, // Ensures the border is circular
+                        shape: BoxShape.circle,
                         border: Border.all(
-                          color: Colors.blue, // Blue outline color
-                          width: 2.0, // Adjust border thickness as needed
+                          color: Colors.blue,
+                          width: 2.0,
                         ),
                       ),
                       child: CircleAvatar(
@@ -123,12 +169,12 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                         backgroundImage: user.profilePictureUrl != null &&
                             user.profilePictureUrl!.isNotEmpty
                             ? NetworkImage(user.profilePictureUrl!)
-                            : const AssetImage('assets/images/png/profile_pic.png')
-                        as ImageProvider,
+                            : const AssetImage(
+                          'assets/images/png/profile_pic.png',
+                        ) as ImageProvider,
                       ),
                     ),
                     loading: () => Container(
-                      // Apply border for loading state
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(
@@ -137,15 +183,16 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                         ),
                       ),
                       child: const CircleAvatar(
-                          radius: 30, child: CircularProgressIndicator()),
+                        radius: 30,
+                        child: CircularProgressIndicator(),
+                      ),
                     ),
                     error: (err, stack) => Container(
-                      // Apply border for error state
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(
                           color: Colors.blue,
-                          width: 2.0,
+                          width: 5.0,
                         ),
                       ),
                       child: const CircleAvatar(
@@ -159,15 +206,15 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      const Text(
                         'Hello,',
-                        style: TextStyle(fontSize: 16, color: Colors.grey[700]),
+                        style: TextStyle(fontSize: 25, color: Colors.black),
                       ),
                       userProfileAsyncValue.when(
                         data: (user) => Text(
                           user.first_name ?? 'User Name',
                           style: const TextStyle(
-                            fontSize: 24,
+                            fontSize: 25,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -181,7 +228,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                         error: (err, stack) => const Text(
                           'User Name',
                           style: TextStyle(
-                            fontSize: 24,
+                            fontSize: 25,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -224,7 +271,8 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
             ),
           ),
           const SizedBox(height: 15.0),
-          _buildServiceCard('Private Car', 'Employees', subscribedPackagesAsyncValue),
+          _buildServiceCard(
+              'Private Car', 'Employees', subscribedPackagesAsyncValue),
           const SizedBox(height: 15.0),
           _buildServiceCard('University Bus', 'Students', null),
         ],
@@ -233,7 +281,10 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
   }
 
   Widget _buildServiceCard(
-      String title, String subtitle, AsyncValue<int>? subscribedPackagesAsyncValue) {
+      String title,
+      String subtitle,
+      AsyncValue<int>? subscribedPackagesAsyncValue,
+      ) {
     return GestureDetector(
       onTap: () {
         if (title == 'Private Car') {
@@ -243,32 +294,37 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                      builder: (context) => const SubscriptionScreen()),
+                    builder: (context) => const SubscriptionScreen(),
+                  ),
                 );
               } else {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => PrivateCarServiceScreen()),
+                  MaterialPageRoute(
+                    builder: (context) => PrivateCarServiceScreen(),
+                  ),
                 );
               }
             },
-            loading: () {
-              print('Loading subscription count, tap ignored.');
-            },
+            loading: () =>
+                debugPrint('Loading subscription count, tap ignored.'),
             error: (err, stack) {
-              print(
-                  'Error loading subscription count, tap ignored. Error: $err');
+              debugPrint(
+                  'Error loading subscription count: $err. Redirecting...');
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                    builder: (context) => const SubscriptionScreen()),
+                  builder: (context) => const SubscriptionScreen(),
+                ),
               );
             },
           );
         } else if (title == 'University Bus') {
           Navigator.push(
             context,
-            MaterialPageRoute(builder: (context) => const PackageSelectionScreen()),
+            MaterialPageRoute(
+              builder: (context) => const PackageSelectionScreen(),
+            ),
           );
         }
       },
@@ -281,17 +337,16 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: ColorManager.black,
+              ),
+            ),
+            Row(
               children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.black87,
-                  ),
-                ),
                 if (title == 'Private Car' &&
                     subscribedPackagesAsyncValue != null)
                   subscribedPackagesAsyncValue.when(
@@ -299,7 +354,8 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                       '$count Active Subscriptions',
                       style: TextStyle(
                         fontSize: 14,
-                        color: Colors.grey[600],
+                        color: ColorManager.blue,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     loading: () => Text(
@@ -311,28 +367,26 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                     ),
                     error: (err, stack) => Text(
                       'Error loading subscriptions',
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 14,
                         color: Colors.red,
                       ),
                     ),
+                  )
+                else if (title == 'University Bus')
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: ColorManager.darkGray,
+                      fontWeight: FontWeight.w300,
+                    ),
                   ),
-              ],
-            ),
-            Row(
-              children: [
-                Text(
-                  subtitle,
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: Colors.grey[600],
-                  ),
-                ),
                 const SizedBox(width: 5.0),
-                Icon(
+                const Icon(
                   Icons.arrow_forward_ios,
                   size: 16,
-                  color: Colors.grey[600],
+                  color: Colors.black,
                 ),
               ],
             ),

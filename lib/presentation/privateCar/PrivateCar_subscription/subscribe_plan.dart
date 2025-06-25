@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../live_tracking/map.dart';
+import '../../map/search_location_screen.dart';
+import '../../resources/color_manager.dart';
 
 class SubscriptionPlanContent extends StatefulWidget {
   final Function({
@@ -10,7 +11,7 @@ class SubscriptionPlanContent extends StatefulWidget {
   required List<Map<String, String>> selectedDaysPerWeek,
   })? onNext;
 
-  const SubscriptionPlanContent({Key? key, this.onNext}) : super(key: key);
+  const SubscriptionPlanContent({super.key, this.onNext});
 
   @override
   State<SubscriptionPlanContent> createState() =>
@@ -18,14 +19,18 @@ class SubscriptionPlanContent extends StatefulWidget {
 }
 
 class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
-  Set<String> _selectedDaysOfWeek = {};
+  final Set<String> _selectedDaysOfWeek = {};
   final TextEditingController _homeAddressController = TextEditingController(
     text: '',
   );
+
+  TimeOfDay _pickUpTime = TimeOfDay(hour: 0, minute: 0); // Changed from 1:00
+  TimeOfDay _dropOffTime = TimeOfDay(hour: 0, minute: 0); // Changed from 1:00
+
+  bool _showPickUpTimePicker = false;
+  bool _showDropOffTimePicker = false;
   final TextEditingController _dropOffLocationController =
   TextEditingController();
-  TimeOfDay _pickUpTime = TimeOfDay(hour: 8, minute: 0);
-  TimeOfDay _dropOffTime = TimeOfDay(hour: 12, minute: 0);
 
   static const double _smallScreenBreakpoint = 600.0;
 
@@ -34,6 +39,8 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
     super.initState();
     _homeAddressController.addListener(_validateInputs);
     _dropOffLocationController.addListener(_validateInputs);
+    // Add listeners for time changes if you want real-time validation based on time picker interaction
+    // However, _validateInputs is called in onTimeChanged for the inline pickers, which is sufficient.
   }
 
   @override
@@ -73,39 +80,51 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
   }
 
   bool _areAllFieldsValid() {
+    // Check if both pick-up and drop-off times have been explicitly set (not 0:00)
+    // You might need a more sophisticated check if 0:00 is a valid selectable time.
+    // A simple way is to ensure they are not the initial unset value.
+    final bool isPickUpTimeSet = !(_pickUpTime.hour == 0 && _pickUpTime.minute == 0 && !_showPickUpTimePicker);
+    final bool isDropOffTimeSet = !(_dropOffTime.hour == 0 && _dropOffTime.minute == 0 && !_showDropOffTimePicker);
+
     return _homeAddressController.text.isNotEmpty &&
         _dropOffLocationController.text.isNotEmpty &&
-        _selectedDaysOfWeek.isNotEmpty;
+        _selectedDaysOfWeek.isNotEmpty &&
+        isPickUpTimeSet &&
+        isDropOffTimeSet;
   }
 
   void _validateInputs() {
     setState(() {});
   }
 
-  // MODIFIED: This method now returns a List of Maps, where each map contains
-  // a 'day' key with the individual day string. This format is often expected
-  // when iterating over selected items in a confirmation screen.
   List<Map<String, String>> _formatSelectedDaysForOutput() {
     if (_selectedDaysOfWeek.isEmpty) {
       return [];
     }
-    final List<String> orderedDays = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+    final Map<String, String> dayAbbreviationsMap = {
+      'SUN': 'Sunday',
+      'MON': 'Monday',
+      'TUE': 'Tuesday',
+      'WED': 'Wednesday',
+      'THU': 'Thursday',
+      'FRI': 'Friday',
+      'SAT': 'Saturday',
+    };
+    final List<String> orderedDays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday',];
     final List<String> sortedSelectedDays = orderedDays
-        .where((day) => _selectedDaysOfWeek.contains(day))
+        .where((day) => _selectedDaysOfWeek.contains(day.substring(0, 3).toUpperCase()))
         .toList();
 
     return sortedSelectedDays.map((day) => {'day': day}).toList();
   }
-
 
   @override
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
     final bool isSmallScreen = screenWidth < _smallScreenBreakpoint;
 
-    final double horizontalPadding = isSmallScreen ? 12.0 : 24.0;
+    final double horizontalPadding = 0;
     final double verticalPadding = isSmallScreen ? 12.0 : 20.0;
-    final double dividerHeight = isSmallScreen ? 25.0 : 30.0;
 
     return SingleChildScrollView(
       padding: EdgeInsets.symmetric(
@@ -119,15 +138,45 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildPlanDetails(isSmallScreen),
-            Divider(height: dividerHeight, thickness: 1),
+            const Divider(
+              height: 23,
+              thickness: 1,
+              indent: 20,
+              endIndent: 20,
+              color: ColorManager.divider,
+            ),
             _buildDestinationSection(isSmallScreen),
-            Divider(height: dividerHeight, thickness: 1),
+            const Divider(
+              height: 23,
+              thickness: 1,
+              indent: 20,
+              endIndent: 20,
+              color: ColorManager.divider,
+            ),
             _buildPickYourDaysSelection(isSmallScreen),
-            Divider(height: dividerHeight, thickness: 1),
+            const Divider(
+              height: 30,
+              thickness: 1,
+              indent: 20,
+              endIndent: 20,
+              color: ColorManager.divider,
+            ),
             _buildSetYourFixedTime(isSmallScreen),
-            Divider(height: dividerHeight, thickness: 1),
+            const Divider(
+              height: 23,
+              thickness: 1,
+              indent: 20,
+              endIndent: 20,
+              color: ColorManager.divider,
+            ),
             _buildNoteSection(isSmallScreen),
-            Divider(height: dividerHeight, thickness: 1),
+            const Divider(
+              height: 23,
+              thickness: 1,
+              indent: 20,
+              endIndent: 20,
+              color: ColorManager.divider,
+            ),
             if (_areAllFieldsValid()) _buildNextButton(isSmallScreen),
             SizedBox(height: isSmallScreen ? 15 : 20),
           ],
@@ -146,7 +195,7 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
-          child: Column(
+          child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
@@ -154,18 +203,16 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
                 style: TextStyle(
                   fontSize: titleFontSize,
                   fontWeight: FontWeight.bold,
-                  color: Colors.black87,
+                  color: ColorManager.blue,
                 ),
               ),
               SizedBox(width: isSmallScreen ? 4 : 5),
               Text(
                 'Subscription',
-                style: TextStyle(fontSize: subtitleFontSize, color: Colors.black),
-              ),
-              SizedBox(height: isSmallScreen ? 2 : 3),
-              Text(
-                'package price',
-                style: TextStyle(fontSize: subtitleFontSize, color: Colors.black),
+                style: TextStyle(
+                  fontSize: subtitleFontSize,
+                  color: ColorManager.blue,
+                ),
               ),
             ],
           ),
@@ -192,8 +239,8 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
         Text(
           'Destination',
           style: TextStyle(
-            fontSize: titleFontSize,
-            fontWeight: FontWeight.bold,
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
             color: Colors.black87,
           ),
         ),
@@ -207,7 +254,7 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
             final String? selectedAddress = await Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (context) => const MapSscreen(),
+                builder: (context) => const SearchLocationScreen(),
               ),
             );
             if (selectedAddress != null) {
@@ -225,7 +272,7 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
             final String? selectedAddress = await Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (context) => const MapSscreen(),
+                builder: (context) => const SearchLocationScreen(),
               ),
             );
             if (selectedAddress != null) {
@@ -251,7 +298,6 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
     }
 
     final double horizontalPadding = isSmallScreen ? 12 : 15;
-    final double borderRadius = isSmallScreen ? 12 : 15;
     final double fontSize = isSmallScreen ? 13 : 14;
     final double iconSize = isSmallScreen ? 20 : 24;
     final double contentVerticalPadding = isSmallScreen ? 10 : 12;
@@ -260,16 +306,16 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
       padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(borderRadius),
-        border: Border.all(color: Colors.grey.shade300),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withOpacity(isSmallScreen ? 0.03 : 0.05),
-            spreadRadius: 1,
-            blurRadius: isSmallScreen ? 2 : 3,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: ColorManager.blue),
+        // boxShadow: [
+        //   BoxShadow(
+        //     color: Colors.grey.withOpacity(isSmallScreen ? 0.03 : 0.05),
+        //     spreadRadius: 1,
+        //     blurRadius: isSmallScreen ? 2 : 3,
+        //     offset: const Offset(0, 2),
+        //   ),
+        // ],
       ),
       child: TextField(
         controller: controller,
@@ -278,10 +324,12 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
           hintText: hintText,
           border: InputBorder.none,
           suffixIcon: IconButton(
-            icon: Icon(Icons.location_on_outlined, color: Colors.grey, size: iconSize),
+            icon: Icon(Icons.location_on_outlined,
+                color: Colors.black, size: iconSize),
             onPressed: onLocationIconTap,
           ),
-          contentPadding: EdgeInsets.symmetric(vertical: contentVerticalPadding),
+          contentPadding:
+          EdgeInsets.symmetric(vertical: contentVerticalPadding),
         ),
         style: TextStyle(fontSize: fontSize),
         cursorColor: Colors.blue,
@@ -299,12 +347,12 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.circle, size: bulletSize, color: Colors.grey),
+          Icon(Icons.circle, size: bulletSize, color: ColorManager.darkGray),
           SizedBox(width: spacing),
           Expanded(
             child: Text(
               text,
-              style: TextStyle(fontSize: fontSize, color: Colors.grey),
+              style: TextStyle(fontSize: fontSize, color: ColorManager.darkGray),
               softWrap: true,
             ),
           ),
@@ -319,7 +367,6 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
     final double dayButtonFontSize = isSmallScreen ? 12 : 14;
     final double dayButtonHorizontalPadding = isSmallScreen ? 18 : 22;
     final double dayButtonVerticalPadding = isSmallScreen ? 8 : 10;
-    final double borderRadius = isSmallScreen ? 20 : 24;
 
     final List<String> days = [
       'SUN',
@@ -342,63 +389,67 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
             color: Colors.black87,
           ),
         ),
-        SizedBox(height: isSmallScreen ? 8 : 10),
-        Container(
-          padding: EdgeInsets.symmetric(horizontal: containerPadding, vertical: containerPadding / 2),
-          decoration: BoxDecoration(
-            color: Colors.blue.shade50,
-            borderRadius: BorderRadius.circular(borderRadius),
-            border: Border.all(color: Colors.blue.shade100),
-          ),
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: days.map((day) {
-                final bool isSelected = _selectedDaysOfWeek.contains(day);
-                return Padding(
-                  padding: EdgeInsets.symmetric(horizontal: isSmallScreen ? 3 : 4),
-                  child: GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        if (isSelected) {
-                          _selectedDaysOfWeek.remove(day);
-                        } else {
-                          _selectedDaysOfWeek.add(day);
-                        }
-                        _validateInputs();
-                      });
-                    },
-                    child: Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: dayButtonHorizontalPadding,
-                        vertical: dayButtonVerticalPadding,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isSelected ? Colors.blue : Colors.white,
-                        borderRadius: BorderRadius.circular(borderRadius),
-                        boxShadow: isSelected
-                            ? [
-                          BoxShadow(
-                            color: Colors.blue.shade200.withOpacity(0.5),
-                            blurRadius: 4,
-                            offset: Offset(0, 2),
-                          ),
-                        ]
-                            : null,
-                      ),
-                      child: Text(
-                        day,
-                        style: TextStyle(
-                          fontSize: dayButtonFontSize,
-                          fontWeight: FontWeight.bold,
-                          color: isSelected ? Colors.white : Colors.black87,
+        SizedBox(height: 13),
+        SizedBox(
+          height: 66,
+          child: Container(
+            padding: EdgeInsets.symmetric(
+                horizontal: 0, vertical: containerPadding / 2),
+            decoration: BoxDecoration(
+                color: ColorManager.BlueNotification,
+                borderRadius: BorderRadius.circular(40),
+                border: Border.all(color: const Color(0xFFBBDEFB))),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: days.map((day) {
+                  final bool isSelected = _selectedDaysOfWeek.contains(day);
+                  return Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 0),
+                    child: GestureDetector(
+                      onTap: () {
+                        setState(() {
+                          if (isSelected) {
+                            _selectedDaysOfWeek.remove(day);
+                          } else {
+                            _selectedDaysOfWeek.add(day);
+                          }
+                          _validateInputs();
+                        });
+                      },
+                      child: Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: dayButtonHorizontalPadding,
+                          vertical: dayButtonVerticalPadding,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? Colors.white.withOpacity(0.8)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(70),
+                          boxShadow: isSelected
+                              ? [
+                            BoxShadow(
+                              color: Colors.blue.shade200.withOpacity(0.5),
+                              blurRadius: 4,
+                              offset: Offset(0, 2),
+                            ),
+                          ]
+                              : null,
+                        ),
+                        child: Text(
+                          day,
+                          style: TextStyle(
+                              fontSize: dayButtonFontSize,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.black),
                         ),
                       ),
                     ),
-                  ),
-                );
-              }).toList(),
+                  );
+                }).toList(),
+              ),
             ),
           ),
         ),
@@ -407,7 +458,6 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
   }
 
   Widget _buildSetYourFixedTime(bool isSmallScreen) {
-    final double titleFontSize = isSmallScreen ? 15 : 18;
     final double cardSpacing = isSmallScreen ? 8 : 10;
 
     return Column(
@@ -416,22 +466,25 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
         Text(
           'Set Your Fixed Time',
           style: TextStyle(
-            fontSize: titleFontSize,
-            fontWeight: FontWeight.bold,
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
             color: Colors.black87,
           ),
         ),
-        SizedBox(height: isSmallScreen ? 8 : 10),
+        SizedBox(height: 10),
         Row(
           children: [
             Expanded(
               child: _buildTimePickerCardSelection(
                 title: 'Pick-Up Time',
                 time: _pickUpTime,
-                onTimeChanged: (newTime) {
-                  setState(() => _pickUpTime = newTime);
-                  _validateInputs();
+                onTap: () {
+                  setState(() {
+                    _showPickUpTimePicker = true;
+                    _showDropOffTimePicker = false; // Hide other picker
+                  });
                 },
+                isSelected: _showPickUpTimePicker, // Pass selection status
                 isSmallScreen: isSmallScreen,
               ),
             ),
@@ -440,17 +493,40 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
               child: _buildTimePickerCardSelection(
                 title: 'Drop-Off Time',
                 time: _dropOffTime,
-                onTimeChanged: (newTime) {
-                  setState(() => _dropOffTime = newTime);
-                  _validateInputs();
+                onTap: () {
+                  setState(() {
+                    _showDropOffTimePicker = true;
+                    _showPickUpTimePicker = false; // Hide other picker
+                  });
                 },
+                isSelected: _showDropOffTimePicker, // Pass selection status
                 isSmallScreen: isSmallScreen,
               ),
             ),
           ],
         ),
         SizedBox(height: isSmallScreen ? 8 : 10),
-        _buildBulletText('Picked Pick-Up Time: ${_pickUpTime.format(context)}', isSmallScreen),
+        // Conditionally render the time picker
+        if (_showPickUpTimePicker)
+          _buildInlineTimePicker(
+            initialTime: _pickUpTime,
+            onTimeChanged: (newTime) {
+              setState(() => _pickUpTime = newTime);
+              _validateInputs();
+            },
+            isSmallScreen: isSmallScreen,
+          ),
+        if (_showDropOffTimePicker)
+          _buildInlineTimePicker(
+            initialTime: _dropOffTime,
+            onTimeChanged: (newTime) {
+              setState(() => _dropOffTime = newTime);
+              _validateInputs();
+            },
+            isSmallScreen: isSmallScreen,
+          ),
+        _buildBulletText('Picked Pick-Up Time: ${_pickUpTime.format(context)}',
+            isSmallScreen),
         _buildBulletText(
           'Picked Drop-Off Time: ${_dropOffTime.format(context)}',
           isSmallScreen,
@@ -462,79 +538,149 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
   Widget _buildTimePickerCardSelection({
     required String title,
     required TimeOfDay time,
-    required Function(TimeOfDay) onTimeChanged,
+    required VoidCallback onTap, // Changed from onTimeChanged
+    required bool isSelected, // New parameter
     required bool isSmallScreen,
   }) {
     final double verticalPadding = isSmallScreen ? 10 : 12;
     final double horizontalPadding = isSmallScreen ? 10 : 12;
     final double borderRadius = isSmallScreen ? 15 : 18;
-    final double titleFontSize = isSmallScreen ? 14 : 16;
-    final double timeComponentFontSize = isSmallScreen ? 20 : 24;
-
 
     return GestureDetector(
-      onTap: () async {
-        TimeOfDay? pickedTime = await showDialog<TimeOfDay>(
-          context: context,
-          builder: (BuildContext context) {
-            return Dialog(
-              backgroundColor: Colors.transparent,
-              child: _buildTimePickerDialog(time, onTimeChanged, isSmallScreen),
-            );
-          },
-        );
-        if (pickedTime != null && pickedTime != time) {
-          onTimeChanged(pickedTime);
-        }
-      },
-      child: Container(
-        padding: EdgeInsets.symmetric(
-            vertical: verticalPadding, horizontal: horizontalPadding),
-        decoration: BoxDecoration(
-          color: Colors.blue.shade50,
-          borderRadius: BorderRadius.circular(borderRadius),
-          border: Border.all(color: Colors.blue.shade100),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.blue.shade100.withOpacity(isSmallScreen ? 0.4 : 0.5),
-              offset: Offset(isSmallScreen ? 3 : 4, isSmallScreen ? 3 : 4),
-              blurRadius: isSmallScreen ? 8 : 10,
-              spreadRadius: isSmallScreen ? 0.5 : 1,
-            ),
-            BoxShadow(
-              color: Colors.white.withOpacity(isSmallScreen ? 0.4 : 0.5),
-              offset: Offset(isSmallScreen ? -3 : -4, isSmallScreen ? -3 : -4),
-              blurRadius: isSmallScreen ? 8 : 10,
-              spreadRadius: isSmallScreen ? 0.5 : 1,
-            ),
-          ],
-        ),
-        child: Column(
-          children: [
-            Text(
-              title,
-              style: TextStyle(
-                fontSize: titleFontSize,
-                fontWeight: FontWeight.w600,
-                color: Colors.blue.shade800,
+      onTap: onTap,
+      child: SizedBox(
+        height: 55,
+        child: Container(
+          padding: EdgeInsets.symmetric(
+            vertical: verticalPadding,
+            horizontal: horizontalPadding,
+          ),
+          decoration: BoxDecoration(
+            // Apply gradient if selected, otherwise use solid color
+            gradient: isSelected
+                ? LinearGradient(
+              begin: Alignment.bottomCenter,
+              end: Alignment.topCenter,
+              colors: [
+                Color(0xFF4285F4),
+                Color(0xFFEEF6FF),
+              ],
+              stops: const [0.0, 0.9], // Fixed: Changed from 10 to 1.0
+            )
+                : null,
+            // No gradient if not selected
+            color: isSelected ? null : Colors.blue.shade50,
+            // Solid color if not selected
+            borderRadius: BorderRadius.circular(borderRadius),
+            border: Border.all(color: Colors.grey),
+          ),
+          child: Column(
+            children: [
+              SizedBox(height: 5),
+              Text(
+                title,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: ColorManager.black,
+                ),
               ),
-            ),
-            SizedBox(height: isSmallScreen ? 8 : 10),
-            Text(
-              time.format(context),
-              style: TextStyle(
-                fontSize: timeComponentFontSize,
-                fontWeight: FontWeight.bold,
-                color: Colors.blue.shade900,
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildTimePickerDialog(TimeOfDay initialTime, Function(TimeOfDay) onTimeChanged, bool isSmallScreen) {
+  Widget _buildInlineTimePicker(
+      {required TimeOfDay initialTime,
+        required Function(TimeOfDay) onTimeChanged,
+        required bool isSmallScreen}) {
+    TimeOfDay tempTime = initialTime; // Manage internal state for the picker
+
+    final double itemExtent = isSmallScreen ? 40 : 50;
+    final double fontSize = 20;
+    final double ampmFontSize = 20;
+
+    return Container(
+      padding: EdgeInsets.symmetric(vertical: 20),
+      child: Column(
+        children: [
+          StatefulBuilder(
+            builder: (context, setInternalState) {
+              return Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  _buildTimeWheel(
+                    values: List.generate(
+                        12, (index) => (index + 1).toString().padLeft(2, '0')),
+                    initialValue: tempTime.hourOfPeriod - 1,
+                    onSelected: (index) {
+                      int selectedHour = index + 1;
+                      setInternalState(() {
+                        // Use setInternalState for this builder
+                        tempTime = TimeOfDay(
+                          hour: tempTime.period == DayPeriod.am
+                              ? (selectedHour == 12 ? 0 : selectedHour)
+                              : (selectedHour == 12 ? 12 : selectedHour + 12),
+                          minute: tempTime.minute,
+                        );
+                        onTimeChanged(tempTime); // Update parent state immediately
+                      });
+                    },
+                    itemExtent: itemExtent,
+                    fontSize: fontSize,
+                    isSmallScreen: isSmallScreen,
+                  ),
+                  Text(':',
+                      style:
+                      TextStyle(fontSize: fontSize, fontWeight: FontWeight.bold)),
+                  _buildTimeWheel(
+                    values: List.generate(
+                        60, (index) => index.toString().padLeft(2, '0')),
+                    initialValue: tempTime.minute,
+                    onSelected: (index) {
+                      setInternalState(() {
+                        tempTime =
+                            TimeOfDay(hour: tempTime.hour, minute: index);
+                        onTimeChanged(tempTime); // Update parent state immediately
+                      });
+                    },
+                    itemExtent: itemExtent,
+                    fontSize: fontSize,
+                    isSmallScreen: isSmallScreen,
+                  ),
+                  SizedBox(width: isSmallScreen ? 8 : 10),
+                  _buildTimeWheel(
+                    values: ['AM', 'PM'],
+                    initialValue: tempTime.period == DayPeriod.am ? 0 : 1,
+                    onSelected: (index) {
+                      setInternalState(() {
+                        tempTime = TimeOfDay(
+                          hour: tempTime.hour +
+                              (index == 0 && tempTime.hour >= 12
+                                  ? -12
+                                  : (index == 1 && tempTime.hour < 12 ? 12 : 0)),
+                          minute: tempTime.minute,
+                        );
+                        onTimeChanged(tempTime); // Update parent state immediately
+                      });
+                    },
+                    itemExtent: itemExtent,
+                    fontSize: ampmFontSize,
+                    isSmallScreen: isSmallScreen,
+                  ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTimePickerDialog(
+      TimeOfDay initialTime, Function(TimeOfDay) onTimeChanged, bool isSmallScreen) {
     TimeOfDay tempTime = initialTime;
 
     final double dialogWidth = isSmallScreen ? MediaQuery.of(context).size.width * 0.8 : 400;
@@ -547,7 +693,8 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
     final double buttonFontSize = isSmallScreen ? 14 : 16;
 
     return Center(
-      child: StatefulBuilder( // Use StatefulBuilder to manage dialog's internal state
+      child: StatefulBuilder(
+        // Use StatefulBuilder to manage dialog's internal state
         builder: (context, setDialogState) {
           return Material(
             color: Colors.white,
@@ -573,15 +720,18 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         _buildTimeWheel(
-                          values: List.generate(12, (index) => (index + 1).toString().padLeft(2, '0')),
-                          initialValue: tempTime.hourOfPeriod -1,
+                          values: List.generate(
+                              12, (index) => (index + 1).toString().padLeft(2, '0')),
+                          initialValue: tempTime.hourOfPeriod - 1,
                           onSelected: (index) {
                             int selectedHour = index + 1;
                             setDialogState(() {
                               tempTime = TimeOfDay(
                                 hour: tempTime.period == DayPeriod.am
                                     ? (selectedHour == 12 ? 0 : selectedHour)
-                                    : (selectedHour == 12 ? 12 : selectedHour + 12),
+                                    : (selectedHour == 12
+                                    ? 12
+                                    : selectedHour + 12),
                                 minute: tempTime.minute,
                               );
                             });
@@ -590,13 +740,17 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
                           fontSize: fontSize,
                           isSmallScreen: isSmallScreen,
                         ),
-                        Text(':', style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.bold)),
+                        Text(':',
+                            style: TextStyle(
+                                fontSize: fontSize, fontWeight: FontWeight.bold)),
                         _buildTimeWheel(
-                          values: List.generate(60, (index) => index.toString().padLeft(2, '0')),
+                          values: List.generate(
+                              60, (index) => index.toString().padLeft(2, '0')),
                           initialValue: tempTime.minute,
                           onSelected: (index) {
                             setDialogState(() {
-                              tempTime = TimeOfDay(hour: tempTime.hour, minute: index);
+                              tempTime =
+                                  TimeOfDay(hour: tempTime.hour, minute: index);
                             });
                           },
                           itemExtent: itemExtent,
@@ -610,7 +764,12 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
                           onSelected: (index) {
                             setDialogState(() {
                               tempTime = TimeOfDay(
-                                hour: tempTime.hour + (index == 0 && tempTime.hour >= 12 ? -12 : (index == 1 && tempTime.hour < 12 ? 12 : 0)),
+                                hour: tempTime.hour +
+                                    (index == 0 && tempTime.hour >= 12
+                                        ? -12
+                                        : (index == 1 && tempTime.hour < 12
+                                        ? 12
+                                        : 0)),
                                 minute: tempTime.minute,
                               );
                             });
@@ -631,9 +790,11 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
                           Navigator.pop(context);
                         },
                         style: TextButton.styleFrom(
-                          padding: EdgeInsets.symmetric(horizontal: buttonPadding),
+                          padding:
+                          EdgeInsets.symmetric(horizontal: buttonPadding),
                         ),
-                        child: Text('Cancel', style: TextStyle(fontSize: buttonFontSize, color: Colors.grey)),
+                        child: Text('Cancel',
+                            style: TextStyle(fontSize: buttonFontSize, color: Colors.grey)),
                       ),
                       ElevatedButton(
                         onPressed: () {
@@ -643,11 +804,14 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.blue,
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(isSmallScreen ? 8 : 10),
+                            borderRadius:
+                            BorderRadius.circular(isSmallScreen ? 8 : 10),
                           ),
-                          padding: EdgeInsets.symmetric(horizontal: buttonPadding),
+                          padding:
+                          EdgeInsets.symmetric(horizontal: buttonPadding),
                         ),
-                        child: Text('Select', style: TextStyle(fontSize: buttonFontSize, color: Colors.white)),
+                        child: Text('Select',
+                            style: TextStyle(fontSize: buttonFontSize, color: Colors.white)),
                       ),
                     ],
                   ),
@@ -699,7 +863,6 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
       ),
     );
   }
-
 
   Widget _buildNoteSection(bool isSmallScreen) {
     final double containerPadding = isSmallScreen ? 12 : 15;
@@ -780,7 +943,8 @@ class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(borderRadius),
           ),
-          padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: verticalPadding),
+          padding: EdgeInsets.symmetric(
+              horizontal: horizontalPadding, vertical: verticalPadding),
         ),
         child: Text(
           'Next',

@@ -1,44 +1,42 @@
 import 'package:flutter/material.dart';
 
 import '../resources/color_manager.dart';
-
 class TCustomIndicatorPainter extends CustomPainter {
   TCustomIndicatorPainter();
 
   @override
-  void paint(Canvas canvas, Size size) {
-    var pathPaint = Paint()..color = Colors.white;
-    double dx(double percentage) => size.width * percentage;
-    double dy(double percentage) => size.height * percentage;
+  void paint(Canvas canvas, Size drawingArea) {
+    var indicatorPaint = Paint()..color = Colors.white;
+    double calculateDx(double percentage) => drawingArea.width * percentage;
+    double calculateDy(double percentage) => drawingArea.height * percentage;
 
-    var path =
+    var indicatorPath =
     Path()
-      ..moveTo(dx(0), dy(1))
-      ..lineTo(dx(1), dy(1))
+      ..moveTo(calculateDx(0), calculateDy(1))
+      ..lineTo(calculateDx(1), calculateDy(1))
       ..arcToPoint(
-        Offset(dx(0.875), dy(0.5)),
-        radius: Radius.circular(30.0),
+        Offset(calculateDx(0.9), calculateDy(0.5)),
+        radius: Radius.circular(35.0),
         clockwise: true,
       )
       ..arcToPoint(
-        Offset(dx(0.75), dy(0)),
-        radius: Radius.circular(30.0),
+        Offset(calculateDx(0.8), calculateDy(0)),
+        radius: Radius.circular(35.0),
         clockwise: false,
       )
-      ..lineTo(dx(0.25), dy(0))
+      ..lineTo(calculateDx(0.2), calculateDy(0))
       ..arcToPoint(
-        Offset(dx(0.125), dy(0.5)),
-        radius: Radius.circular(30.0),
+        Offset(calculateDx(0.1), calculateDy(0.5)),
+        radius: Radius.circular(35.0),
         clockwise: false,
       )
       ..arcToPoint(
-        Offset(dx(0), dy(1)),
-        radius: Radius.circular(30.0),
+        Offset(calculateDx(0), calculateDy(1)),
+        radius: Radius.circular(35.0),
         clockwise: true,
       );
 
-
-    canvas.drawPath(path, pathPaint);
+    canvas.drawPath(indicatorPath, indicatorPaint);
   }
 
   @override
@@ -46,40 +44,40 @@ class TCustomIndicatorPainter extends CustomPainter {
 }
 
 class TSelectedCategoryPainter extends CustomPainter {
-  final bool isSelected;
+  final bool isCategorySelected;
 
-  TSelectedCategoryPainter({this.isSelected = false});
+  TSelectedCategoryPainter({this.isCategorySelected = false});
 
   @override
-  void paint(Canvas canvas, Size size) {
-    var pathPaint = Paint()..color = ColorManager.transparent;
+  void paint(Canvas canvas, Size drawingArea) {
+    var shapePaint = Paint()..color = Colors.transparent; // Assuming ColorManager.transparent is equivalent to Colors.transparent
 
-    double dx(double percentage) => size.width * percentage;
-    double dy(double percentage) => size.height * percentage;
+    double calculateDx(double percentage) => drawingArea.width * percentage;
+    double calculateDy(double percentage) => drawingArea.height * percentage;
 
-    var path =
+    var categoryShapePath =
     Path()
-      ..moveTo(dx(0), dy(1))
-      ..lineTo(dx(1), dy(1))
+      ..moveTo(calculateDx(0), calculateDy(1))
+      ..lineTo(calculateDx(1), calculateDy(1))
       ..arcToPoint(
-        Offset(dx(0.75), dy(0.75)),
+        Offset(calculateDx(0.75), calculateDy(0.75)),
         radius: Radius.circular(30.0),
         clockwise: true,
       )
-      ..lineTo(dx(0.75), dy(0.35))
+      ..lineTo(calculateDx(0.75), calculateDy(0.35))
       ..arcToPoint(
-        Offset(dx(0.25), dy(0.35)),
+        Offset(calculateDx(0.25), calculateDy(0.35)),
         radius: Radius.circular(10.0),
         clockwise: false,
       )
-      ..lineTo(dx(0.25), dy(0.75))
+      ..lineTo(calculateDx(0.25), calculateDy(0.75))
       ..arcToPoint(
-        Offset(dx(0), dy(1)),
+        Offset(calculateDx(0), calculateDy(1)),
         radius: Radius.circular(30.0),
         clockwise: true,
       );
 
-    canvas.drawPath(path, pathPaint);
+    canvas.drawPath(categoryShapePath, shapePaint);
   }
 
   @override
@@ -131,19 +129,12 @@ class TopCurvedEdgesClipper extends CustomClipper<Path> {
   Path getClip(Size size) {
     Path path = Path();
 
-    // Start from bottom-left
     path.moveTo(0, size.height);
-    // Line to top-left curve start
     path.lineTo(0, radius);
-    // Top-left curve
     path.quadraticBezierTo(0, 0, radius, 0);
-    // Line across top
     path.lineTo(size.width - radius, 0);
-    // Top-right curve
     path.quadraticBezierTo(size.width, 0, size.width, radius);
-    // Line to bottom-right
     path.lineTo(size.width, size.height);
-    // Close the path back to bottom-left
     path.close();
 
     return path;

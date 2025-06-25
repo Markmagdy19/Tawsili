@@ -102,10 +102,13 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                         ),
                       ),
                     ),
-                    Text(
-                      'finishing_profile'.tr(),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 0.0),
+                      child: Text(
+                        'finishing_profile'.tr(),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 14, color: ColorManager.darkGray),
+                      ),
                     ),
                     SizedBox(height: 30),
                     Stack(
@@ -143,20 +146,21 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                     SizedBox(height: 20),
                     Text(
                       user.first_name ?? 'no_name_provided'.tr(), // Use .tr() for default text
-                      style: const TextStyle(
-                        fontSize: 16,
+                      style:  TextStyle(
+                        fontSize: 17,
                         fontWeight: FontWeight.bold,
+                        color: ColorManager.black,
                       ),
                     ),
                     SizedBox(height: 4),
                     Text(
                       user.email ?? 'no_email_provided'.tr(), // Use .tr() for default text
-                      style: TextStyle(fontSize: 14, color: Colors.grey),
+                      style: TextStyle(fontSize: 14, color: ColorManager.darkGray),
                     ),
                     SizedBox(height: 4),
                     Text(
                       user.phoneNumber ?? 'no_phone_number_provided'.tr(), // Use .tr() for default text
-                      style: TextStyle(fontSize: 14, color: Colors.grey),
+                      style: TextStyle(fontSize: 14, color: ColorManager.darkGray),
                     ),
                   ],
                 ),
@@ -175,8 +179,11 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                   'assets/images/png/edit-01.png',
                   width: 22,
                   height: 22,
+                  color: ColorManager.black,
                 ),
-                title: Text('edit_personal_info'.tr()),
+                title: Text('edit_personal_info'.tr(),
+                ),
+
                 onTap: () {
                   Navigator.pushReplacementNamed(context, Routes.ProfileSetup);
                 },
@@ -231,8 +238,9 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
               child: ListTile(
                 leading: Image.asset(
                   'assets/images/png/language.png',
-                  width: 20,
-                  height: 20,
+                  width: 24,
+                  height: 24,
+                  color: ColorManager.black,
                 ),
                 title: Text('language'.tr()),
               ),
@@ -271,11 +279,13 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                   ),
                   RadioListTile<String>(
                     title: Text(
-                      'arabic'.tr(),
+                      'العربية'.tr(),
                       style: TextStyle(
                         color: _selectedLanguage == 'العربية'
                             ? ColorManager.blue
                             : Colors.black,
+                        fontFamily: 'Poppins',
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
                     value: 'العربية',
@@ -297,8 +307,12 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
               ),
             ),
 
-            const SizedBox(height: 40),
-
+            const Divider(
+              height: 30,
+              thickness: 1,
+              indent: 20,
+              endIndent: 20,
+            ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20.0),
               child: Column(
@@ -338,7 +352,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                         child: Text(
                           'skip_this_step'.tr(),
                           style: const TextStyle(
-                            color: Colors.grey,
+                            color: ColorManager.darkGray,
                             fontSize: 16,
                             decoration: TextDecoration.underline,
                           ),

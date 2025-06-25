@@ -3,9 +3,16 @@ import 'package:flutter/material.dart';
 class ColorManager {
   // Primary Colors
   static Color primary = const Color(0xFFE1B46E);
+  static Color buttonDark = const Color(0xFF2C2C2C);
   static Color darkPrimary = const Color(0xFFD17D11);
   static Color lightPrimary = const Color(0xCCD17D11); // 80% opacity
   static Color profile = const Color(0xFFDDE4EF);
+  static Color lightBlue1 = const Color(0xFFECF2FC);
+
+
+
+
+
   // Accent Colors
   static Color secondary = const Color(0xFF3B4B59);
   static Color accent = const Color(0xFF4CAF50);
@@ -32,6 +39,7 @@ class ColorManager {
 
   // Feedback Colors
   static Color error = const Color(0xFFE61F34);
+
   static Color success = const Color(0xFF388E3C);
   static Color warning = const Color(0xFFF57C00);
   static Color info = const Color(0xFF1976D2);
@@ -87,6 +95,24 @@ class ColorManager {
   static const Color redNotification = Color(0x1A2C2C2C);
   static const Color gradientStart = Color(0xFFEEF6FF); // Light blue-white
   static const Color gradientEnd = Color(0xFF1877F2);   // Facebook blue
+  static const Color semiTransparentWhite = Color(0x8AFFFFFF);
+
+
+ static Color transparentBlue = const Color(0x4285F433);
+
+
+  final BoxDecoration reusableGradientDecoration = BoxDecoration(
+    gradient: LinearGradient(
+      begin: Alignment.bottomCenter,
+      end: Alignment.topCenter,
+      colors: const [
+        Color(0xffD1E4FC),
+        Color(0xFFEEF6FF),
+      ],
+      stops: const [0.0, 1],
+    ),
+  );
+
 
 
   static LinearGradient getBackgroundGradient({double angle = 180.0}) {

@@ -25,17 +25,16 @@ class ApiService {
     }
   }
 
-/// Optional: Submit complaint using POST method with Dio
-/*
+
   Future<ComplaintDetails> submitComplaint(Map<String, dynamic> complaintData) async {
     try {
       final response = await _dio.post(
-        _baseUrl,
-        data: jsonEncode(complaintData),
+          '${Constants.baseUrl}/v1/complaint',
         options: Options(headers: {
           'Content-Type': 'application/json',
         }),
       );
+
 
       if (response.statusCode == 201) {
         return ComplaintDetails.fromJson(response.data);
@@ -49,5 +48,4 @@ class ApiService {
       throw Exception('Unexpected error during submission: $e');
     }
   }
-  */
 }

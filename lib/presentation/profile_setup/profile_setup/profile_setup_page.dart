@@ -72,12 +72,15 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
             Navigator.pushNamed(context, Routes.WelcomeRoute);
           },
         ),
-        title: const Text(
-          'Edit Profile',
-          style: TextStyle(
-            fontSize: 25,
-            fontWeight: FontWeightManager.semiBold,
-            fontFamily: 'Poppins',
+        title: Padding(
+          padding: const EdgeInsets.only(top: 8.0),
+          child: const Text(
+            'Edit Profile',
+            style: TextStyle(
+              fontSize: 25,
+              fontWeight: FontWeightManager.semiBold,
+              fontFamily: 'Poppins',
+            ),
           ),
         ),
         centerTitle: false,

@@ -61,15 +61,13 @@ class RideDetailsScreen extends StatelessWidget {
         final file = File(path);
         await file.writeAsBytes(await pdfDoc.save());
 
+        // Open the PDF automatically after saving
+        await OpenFilex.open(file.path);
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('PDF saved to ${file.path}'),
-            action: SnackBarAction(
-              label: 'Open',
-              onPressed: () async {
-                await OpenFilex.open(file.path);
-              },
-            ),
+            // Removed the "Open" action as it's now opened automatically
           ),
         );
       } else {

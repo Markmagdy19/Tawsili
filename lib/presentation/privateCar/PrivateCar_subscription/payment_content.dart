@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../resources/color_manager.dart';
+
 class PaymentContent extends StatefulWidget {
   final VoidCallback onPayNow;
 
@@ -10,7 +12,6 @@ class PaymentContent extends StatefulWidget {
 }
 
 class _PaymentContentState extends State<PaymentContent> {
-  // Assuming these are for a radio button group
   bool _isOnlinePaymentSelected = true; // Default to Online Payment
 
   @override
@@ -18,18 +19,26 @@ class _PaymentContentState extends State<PaymentContent> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildPaymentMethodSelector(),
-        const SizedBox(height: 15),
-        // Conditionally display the relevant payment form
-        if (_isOnlinePaymentSelected)
-          _buildOnlinePaymentForm()
-        else
-          _buildWireTransferForm(), // New Wire Transfer form
-        const SizedBox(height: 20),
-        _buildVoucherSection(),
-        const SizedBox(height: 20),
-        _buildPaymentSummary(),
+        Text(
+          'All transactions are secure and encrypted.',
+          style: TextStyle(color: ColorManager.darkGray, fontSize: 12),
+        ),
         const SizedBox(height: 30),
+        _buildVoucherSection(),
+        Divider(
+          height: 40,
+          thickness: 1,
+          color: ColorManager.blue,
+        ),
+        _buildPaymentSummary(),
+        Divider(
+          height: 40,
+          thickness: 1,
+          color: ColorManager.blue,
+        ),
+        const SizedBox(height: 30),
+        _buildPaymentMethodSelector(), // This will now handle the display of forms
+        const SizedBox(height: 40),
         _buildPayNowButton(),
       ],
     );
@@ -48,50 +57,61 @@ class _PaymentContentState extends State<PaymentContent> {
           ),
         ),
         const SizedBox(height: 10),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Column(
           children: [
-            Text(
-              'Online Payment',
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: _isOnlinePaymentSelected ? Colors.blue : Colors.black87,
-              ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Online Payment',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: _isOnlinePaymentSelected ? Colors.blue : Colors.black87,
+                  ),
+                ),
+                Radio<bool>(
+                  value: true,
+                  groupValue: _isOnlinePaymentSelected,
+                  onChanged: (bool? value) {
+                    setState(() {
+                      _isOnlinePaymentSelected = value!;
+                    });
+                  },
+                  activeColor: Colors.blue,
+                ),
+              ],
             ),
-            Radio<bool>(
-              value: true,
-              groupValue: _isOnlinePaymentSelected,
-              onChanged: (bool? value) {
-                setState(() {
-                  _isOnlinePaymentSelected = value!;
-                });
-              },
-              activeColor: Colors.blue,
-            ),
+            if (_isOnlinePaymentSelected) _buildOnlinePaymentForm(), // Display if selected
           ],
         ),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        const SizedBox(height: 15), // Add some space between the two payment methods
+        Column(
           children: [
-            Text(
-              'Wire Transfer',
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: !_isOnlinePaymentSelected ? Colors.blue : Colors.black87,
-              ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Wire Transfer',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: !_isOnlinePaymentSelected ? Colors.blue : Colors.black87,
+                  ),
+                ),
+                Radio<bool>(
+                  value: false,
+                  groupValue: _isOnlinePaymentSelected,
+                  onChanged: (bool? value) {
+                    setState(() {
+                      _isOnlinePaymentSelected = value!;
+                    });
+                  },
+                  activeColor: Colors.blue,
+                ),
+              ],
             ),
-            Radio<bool>(
-              value: false,
-              groupValue: _isOnlinePaymentSelected,
-              onChanged: (bool? value) {
-                setState(() {
-                  _isOnlinePaymentSelected = value!;
-                });
-              },
-              activeColor: Colors.blue,
-            ),
+            if (!_isOnlinePaymentSelected) _buildWireTransferForm(), // Display if selected
           ],
         ),
       ],
@@ -100,19 +120,45 @@ class _PaymentContentState extends State<PaymentContent> {
 
   Widget _buildOnlinePaymentForm() {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start, // Align titles to the start
       children: [
         Row(
           children: [
             Expanded(
-              child: _buildInputField(hintText: 'Name on card'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'First name',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Colors.black87),
+                  ),
+                  const SizedBox(height: 5),
+                  _buildInputField(hintText: 'Name on card'),
+                ],
+              ),
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: _buildInputField(hintText: 'Surname on card'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Surname',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Colors.black87),
+                  ),
+                  const SizedBox(height: 5),
+                  _buildInputField(hintText: 'Surname on card'),
+                ],
+              ),
             ),
           ],
         ),
         const SizedBox(height: 15),
+        const Text(
+          'Card Number',
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Colors.black87),
+        ),
+        const SizedBox(height: 5),
         _buildInputField(
           hintText: '1789 9365 0012 8964',
           suffixIcon: Icons.credit_card,
@@ -121,15 +167,45 @@ class _PaymentContentState extends State<PaymentContent> {
         Row(
           children: [
             Expanded(
-              child: _buildInputField(hintText: 'MM'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'MM',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Colors.black87),
+                  ),
+                  const SizedBox(height: 5),
+                  _buildInputField(hintText: 'MM'),
+                ],
+              ),
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: _buildInputField(hintText: 'YY'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'YY',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Colors.black87),
+                  ),
+                  const SizedBox(height: 5),
+                  _buildInputField(hintText: 'YY'),
+                ],
+              ),
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: _buildInputField(hintText: 'CVV'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'CVV',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Colors.black87),
+                  ),
+                  const SizedBox(height: 5),
+                  _buildInputField(hintText: 'CVV'),
+                ],
+              ),
             ),
           ],
         ),
@@ -141,24 +217,99 @@ class _PaymentContentState extends State<PaymentContent> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildInputField(
-          hintText: 'Select Bank Name',
-          suffixIcon: Icons.keyboard_arrow_down, // Dropdown arrow
-        ),
+        // Bank Name
+          _buildInfoRow('Bank Name', 'Bank QNB'),
         const SizedBox(height: 15),
-        _buildInputField(
-          hintText: 'Account Number',
-          suffixIcon: Icons.copy, // Copy icon
-        ),
+        // Account No.
+        _buildInfoRow('Account No.', '0123456789012345'),
         const SizedBox(height: 15),
-        _buildInputField(
-          hintText: 'IBAN Number',
-          suffixIcon: Icons.copy, // Copy icon
-        ),
+        // IBAN No.
+        _buildInfoRow('IBAN No.', '0123456789012345'),
         const SizedBox(height: 15),
-        _buildInputField(
-          hintText: 'Swift Code',
-          suffixIcon: Icons.copy, // Copy icon
+        // Swift Code
+        _buildInfoRow('Swift Code', '0123456789012345'),
+        const SizedBox(height: 20), // Space before upload
+        // Upload Section
+        const Text(
+          'Upload',
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Colors.black87),
+        ),
+        const SizedBox(height: 5),
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: Colors.grey.shade300),
+          ),
+          child: TextField(
+            decoration: InputDecoration(
+              hintText: '--',
+              contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+              border: InputBorder.none,
+              suffixIcon: IconButton(
+                icon: Icon(Icons.cloud_upload_outlined, color: Colors.grey),
+                onPressed: () {
+                  // Handle upload action
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Upload button pressed!')),
+                  );
+                },
+              ),
+            ),
+            readOnly: true, // Make it read-only as it's for file selection
+            style: const TextStyle(fontSize: 14),
+          ),
+        ),
+        const SizedBox(height: 20), // Space before Leave Comment
+        // Leave Comment Section
+        const Text(
+          'Leave Comment',
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Colors.black87),
+        ),
+        const SizedBox(height: 5),
+        Container(
+          height: 100, // Adjust height as needed for a multi-line input
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: Colors.grey.shade300),
+          ),
+          child: const TextField(
+            maxLines: null, // Allows multiple lines
+            expands: true, // Allows the TextField to expand vertically
+            textAlignVertical: TextAlignVertical.top, // Align hint text to top
+            decoration: InputDecoration(
+              hintText: '--',
+              contentPadding: EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+              border: InputBorder.none,
+            ),
+            keyboardType: TextInputType.multiline,
+            style: TextStyle(fontSize: 14),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // New helper widget for displaying info rows without copy icon
+  Widget _buildInfoRow(String label, String value) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+            color: Colors.black87,
+          ),
+        ),
+        Text(
+          value,
+          style: const TextStyle(
+            fontSize: 15,
+            color: Colors.black87,
+          ),
         ),
       ],
     );
@@ -180,7 +331,6 @@ class _PaymentContentState extends State<PaymentContent> {
               ? IconButton(
             icon: Icon(suffixIcon, color: Colors.grey),
             onPressed: () {
-              // Implement copy to clipboard or dropdown logic here
               if (suffixIcon == Icons.copy) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(content: Text('$hintText copied to clipboard!')),
@@ -206,12 +356,12 @@ class _PaymentContentState extends State<PaymentContent> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
+            Text(
               'Voucher Code',
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
-                color: Colors.black87,
+                color: ColorManager.blue,
               ),
             ),
             GestureDetector(
@@ -263,9 +413,9 @@ class _PaymentContentState extends State<PaymentContent> {
       children: [
         _buildSummaryRow('Monthly Subscription Fees', '500 SR', Colors.black87),
         const SizedBox(height: 10),
-        _buildSummaryRow('Voucher Discount', '-0 SR', Colors.black),
-        const Divider(height: 30, thickness: 1, color: Colors.black),
-        _buildSummaryRow('Total Subscription Fees', '500 SR', Colors.black, isBold: true),
+        _buildSummaryRow('Voucher Discount', '-100 SR', Colors.black),
+        Divider(height: 30, thickness: 0.7, color: ColorManager.darkGray),
+        _buildSummaryRow('Total Subscription Fees', '400 SR', Colors.black, isBold: true),
       ],
     );
   }

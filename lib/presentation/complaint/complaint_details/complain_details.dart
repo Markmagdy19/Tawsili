@@ -1,79 +1,123 @@
 import 'package:flutter/material.dart';
-import 'package:file_picker/file_picker.dart'; // Ensure this is imported for PlatformFile
+import 'package:file_picker/file_picker.dart';
+import '../../resources/color_manager.dart';
+import 'package:google_fonts/google_fonts.dart'; // Import for GoogleFonts
+
+import '../test.dart';
 
 class ComplaintConfirmationScreen extends StatelessWidget {
   final Map<String, dynamic> complaintDetails;
 
-  ComplaintConfirmationScreen({required this.complaintDetails});
+  const ComplaintConfirmationScreen({super.key, required this.complaintDetails});
 
   @override
   Widget build(BuildContext context) {
-    // Extract details for display
     final String serviceType = complaintDetails['serviceType'];
     final String subscriptionId = complaintDetails['subscriptionId'];
     final String subject = complaintDetails['subject'];
     final String complainAbout = complaintDetails['complainAbout'];
     final String description = complaintDetails['description'];
-    final List<PlatformFile> attachments = complaintDetails['attachments'] ?? [];
+    final List<PlatformFile> attachments =
+        complaintDetails['attachments'] ?? [];
 
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
         child: Column(
           children: [
-            // Confirmation Header (simplified version of ComplaintSupportHeader)
             _buildConfirmationHeader(context),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16.0),
+                padding: const EdgeInsets.only(top:16.0,left: 25),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Success Message
                     Align(
-                      alignment: Alignment.center,
+                      alignment: Alignment.topLeft,
                       child: Container(
-                        padding: EdgeInsets.symmetric(vertical: 12, horizontal: 20),
-                        decoration: BoxDecoration(
-                          color: Colors.blue.shade50, // Very light blue
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: Colors.blue.shade200, width: 1.5),
-                        ),
-                        child: Text(
-                          'Your Complaint Was Submitted successfully!',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Colors.blue.shade800,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                          ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.center, // Adjust as needed for horizontal alignment
+                                  children: [
+                                    Icon(
+                                      Icons.check,
+                                      color: ColorManager.blue,
+                                      size: 30,
+                                    ),
+                                    const SizedBox(width: 8), // Add some spacing between the icon and text
+                                    Text(
+                                      'Your Complaint Was Submitted',
+                                      style: GoogleFonts.poppins(
+                                        color: ColorManager.blue,
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 18,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                // The SizedBox for vertical spacing is now inside this Column (between the two text lines)
+                                const SizedBox(height: 5),
+                                Text(
+                                  '         Successfully!', // This text is now under the first line
+                                  style: GoogleFonts.poppins(
+                                    color: ColorManager.blue,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 18,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
                       ),
                     ),
                     SizedBox(height: 20),
-                    // Support Team Response Info
+
                     Text(
                       'You\'ll be notified. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempore.',
-                      style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                      style: GoogleFonts.poppins(
+                        color: ColorManager.darkGray,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w300,
+                      ),
                     ),
                     SizedBox(height: 15),
                     Text(
                       'Our Support team will respond to your complaint\nwithin the next _',
-                      style: TextStyle(
+                      style: GoogleFonts.poppins(
                         color: Colors.black,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w600,
                         fontSize: 14,
                       ),
                     ),
                     SizedBox(height: 8),
                     Text(
                       '00 Hrs : 00 Mins', // Placeholder for timer
-                      style: TextStyle(
-                        color: Colors.blue.shade700,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
+                      style: GoogleFonts.poppins(
+                        color:ColorManager.darkGray,
+                        fontWeight: FontWeight.w300,
+                        fontSize: 18,
                       ),
                     ),
+
+
+                    SizedBox(height: 17),
+
+                    const Divider(
+                      height: 23,
+                      thickness: 1,
+                      indent: 20,
+                      endIndent: 20,
+                      color: ColorManager.divider,
+                    ),
+
+
                     SizedBox(height: 25),
                     // Complaint Details Section
                     _buildComplaintDetailsExpansionTile(
@@ -82,9 +126,10 @@ class ComplaintConfirmationScreen extends StatelessWidget {
                       subject: subject,
                       complainAbout: complainAbout,
                       description: description,
-                      attachments: attachments, context: context,
+                      attachments: attachments,
+                      context: context,
                     ),
-                    SizedBox(height: 20), // Space at the bottom
+                    SizedBox(height: 15), // Space at the bottom
                   ],
                 ),
               ),
@@ -96,75 +141,217 @@ class ComplaintConfirmationScreen extends StatelessWidget {
   }
 
   Widget _buildConfirmationHeader(BuildContext context) {
+    final double screenWidth = MediaQuery.of(context).size.width;
+    const double headerHeight = 200.0;
+    const double tabBarHeight = 63.0;
+    const double outerBorderRadius = 70.5;
+    const double selectedTabWidth = 311.0;
+
     return SizedBox(
-      height: MediaQuery.of(context).size.height * 0.25, // Slightly shorter header for confirmation
+      height: headerHeight,
       child: Stack(
         children: [
-          Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Color(0xFFE0F7FA), Color(0xFFBBDEFB)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-            ),
+          CustomPaint(
+            size: Size(screenWidth, headerHeight),
+            painter: HeaderCurvePainter(),
           ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: Container(
-              height: 40,
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.only(
-                  topLeft: Radius.circular(30),
-                  topRight: Radius.circular(30),
-                ),
-              ),
-            ),
-          ),
+
           Padding(
-            padding: const EdgeInsets.fromLTRB(16.0, 40.0, 16.0, 10.0),
+            padding: const EdgeInsets.fromLTRB(15.0, 30.0, 42.0, 16.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
                     IconButton(
-                      icon: Icon(Icons.arrow_back_ios, color: Colors.black),
-                      onPressed: () => Navigator.pop(context), // Back to previous screen
+                      icon: const Icon(Icons.arrow_back, color: Colors.black),
+                      onPressed: () => Navigator.pop(context),
                     ),
-                    SizedBox(width: 8),
+                    const SizedBox(width: 8),
+
                     Text(
                       'Complaint & Support',
-                      style: TextStyle(
-                        color: Colors.black,
-                        fontSize: 20,
+                      style: GoogleFonts.poppins(
+                        color: ColorManager.darkGray,
+                        fontSize: 25,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                   ],
                 ),
-                SizedBox(height: 8),
+                const SizedBox(height: 16),
+                // Screen subtitle
                 Padding(
-                  padding: const EdgeInsets.only(left: 16.0),
+                  padding: const EdgeInsets.only(left: 20.0),
                   child: Text(
                     'Help & Support.',
-                    style: TextStyle(
-                      color: Colors.black54,
-                      fontSize: 12,
-                    ),
+                    style: GoogleFonts.poppins(color: Colors.black54, fontSize: 13),
                   ),
                 ),
-                Spacer(), // Push content up
               ],
+            ),
+          ),
+
+          Positioned(
+            left: -25,
+            right: 0,
+            bottom: -13,
+            child: Container(
+              height: tabBarHeight,
+              width: screenWidth,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.vertical(
+                  top: Radius.circular(outerBorderRadius),
+                ),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.start,
+
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+
+                  SizedBox(
+                    width: selectedTabWidth,
+                    child: _buildTab(
+                      isSelected: true,
+                      onTap: () {
+                      },
+                      iconPath: 'assets/images/png/file-dislike.png',
+                      label: 'Submit a ',
+                      boldLabel: 'Complaint',
+                    ),
+                  ),
+
+                  Expanded(
+                    child: _buildTab(
+                      isSelected: false,
+                      onTap: () {
+// Navigator.push(context, MaterialPageRoute(builder: (context) => ComplainChatScreen()));
+}
+
+
+                      ,
+                      iconPath: 'assets/images/png/headset.png',
+                      label: '',
+                      boldLabel: 'Chat',
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
       ),
     );
   }
+
+  Widget _buildTab({
+    required bool isSelected,
+    required VoidCallback onTap,
+    required String iconPath,
+    required String label,
+    required String boldLabel,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: CustomPaint(
+        painter:
+        isSelected
+            ? TCustomIndicatorPainter()
+            : TSelectedCategoryPainter(isCategorySelected: isSelected),
+        child: Container(
+          height: 63,
+          child:
+          isSelected
+              ? Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Image.asset(
+                iconPath,
+                color: isSelected ? ColorManager.blue : Colors.black,
+                width: 40,
+                height: 40,
+              ),
+              const SizedBox(width: 4),
+              Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: label,
+                      style: GoogleFonts.poppins(
+                        fontSize: 16,
+                        color:
+                        isSelected
+                            ? ColorManager.blue
+                            : Colors.black,
+                      ),
+                    ),
+                    TextSpan(
+                      text: boldLabel,
+                      style: GoogleFonts.poppins(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color:
+                        isSelected
+                            ? ColorManager.blue
+                            : Colors.black,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          )
+              : Padding(
+
+            padding: const EdgeInsets.only(right: 30.0),
+
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Image.asset(
+                  iconPath,
+                  color: isSelected ? ColorManager.blue : Colors.black,
+                  width: 40,
+                  height: 40,
+                ),
+                const SizedBox(width: 4),
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: label,
+                        style: GoogleFonts.poppins(
+                          fontSize: 16,
+                          color:
+                          isSelected
+                              ? ColorManager.blue
+                              : Colors.black,
+                        ),
+                      ),
+                      TextSpan(
+                        text: boldLabel,
+                        style: GoogleFonts.poppins(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color:
+                          isSelected
+                              ? ColorManager.blue
+                              : Colors.black,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+
 
   Widget _buildComplaintDetailsExpansionTile({
     required String serviceType,
@@ -189,18 +376,20 @@ class ComplaintConfirmationScreen extends StatelessWidget {
         ],
       ),
       child: Theme(
-        // Remove default expansion tile divider
+
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(
-          initiallyExpanded: true, // Make it expanded by default as in the image
-          tilePadding: EdgeInsets.symmetric(horizontal: 16, vertical: 0), // Adjust padding
+          initiallyExpanded: true,
+
+          tilePadding: EdgeInsets.symmetric(horizontal: 16, vertical: 0),
+
           title: Row(
             children: [
-              Icon(Icons.description, color: Colors.blue.shade700), // Icon for complaint details
+              Image.asset('assets/images/png/Path.png', color: Colors.black87,width: 24,height: 31),
               SizedBox(width: 10),
               Text(
                 'Complaint Details',
-                style: TextStyle(
+                style: GoogleFonts.poppins(
                   fontWeight: FontWeight.bold,
                   color: Colors.black87,
                 ),
@@ -209,16 +398,58 @@ class ComplaintConfirmationScreen extends StatelessWidget {
           ),
           children: <Widget>[
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16.0,
+                vertical: 8.0,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildDetailRow('Date Of Complaint', '12th June 2025'),
-                  _buildDetailRow('Service Type', serviceType),
-                  _buildDetailRow('Subscription ID No.', subscriptionId),
+                  _buildDetailRow('Date Of Complaint', '12th June 2025', hideLabel: true),
+                  const Divider(
+                    height: 23,
+                    thickness: 1,
+                    indent: 20,
+                    endIndent: 20,
+                    color: ColorManager.divider,
+                  ),
+                  _buildDetailRow('Service Type', serviceType, hideLabel: true),
+                  const Divider(
+                    height: 23,
+                    thickness: 1,
+                    indent: 20,
+                    endIndent: 20,
+                    color: ColorManager.divider,
+                  ),
+                  _buildDetailRow('Subscription ID No.', subscriptionId, isAligned: true),
+                  const Divider(
+                    height: 23,
+                    thickness: 1,
+                    indent: 20,
+                    endIndent: 20,
+                    color: ColorManager.divider,
+                  ),
                   _buildDetailRow('Subject', subject),
+                  const Divider(
+                    height: 23,
+                    thickness: 1,
+                    indent: 20,
+                    endIndent: 20,
+                    color: ColorManager.divider,
+                  ),
                   _buildDetailRow('Complain About', complainAbout),
-                  _buildDetailRow('Description', description, isDescription: true),
+                  const Divider(
+                    height: 23,
+                    thickness: 1,
+                    indent: 20,
+                    endIndent: 20,
+                    color: ColorManager.divider,
+                  ),
+                  _buildDetailRow(
+                    'Description',
+                    description,
+                    isDescription: true,
+                  ),
                   _buildAttachmentsList(attachments),
                 ],
               ),
@@ -229,44 +460,91 @@ class ComplaintConfirmationScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildDetailRow(String label, String value, {bool isDescription = false}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              color: Colors.black,
-              fontSize: 13,
-            ),
-          ),
-          SizedBox(height: 4),
-          if (isDescription)
+  Widget _buildDetailRow(
+      String label,
+      String value, {
+        bool isDescription = false,
+        bool hideLabel = false,
+        bool isAligned = false, // New parameter for alignment
+      }) {
+    if (isAligned && !hideLabel && !isDescription) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8.0),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
             Text(
-              value,
-              style: TextStyle(color: Colors.black87, fontSize: 13),
-            )
-          else
-            Row(
-              children: [
-                Icon(Icons.circle, size: 5, color: Colors.grey),
-                SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    value,
-                    style: TextStyle(color: Colors.black87, fontSize: 13),
-                    overflow: TextOverflow.ellipsis,
-                    maxLines: 2,
-                  ),
-                ),
-              ],
+              label,
+              style: GoogleFonts.poppins(
+                fontWeight: FontWeight.w700,
+                color: Colors.black,
+                fontSize: 15,
+              ),
             ),
-        ],
-      ),
-    );
+            SizedBox(width: 90), // Add some space between title and value
+            Expanded(
+              child: Text(
+                value,
+                style: GoogleFonts.poppins(
+                  color: Colors.black,
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold, // Make it bold
+                ),
+                overflow: TextOverflow.ellipsis,
+                maxLines: 2,
+              ),
+            ),
+          ],
+        ),
+      );
+    } else {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (!hideLabel) // Conditionally display the label
+              Text(
+                label,
+                style: GoogleFonts.poppins(
+                  fontWeight: FontWeight.w700,
+                  color: Colors.black,
+                  fontSize: 15,
+                ),
+              ),
+            if (!hideLabel)
+              SizedBox(height: 4),
+            if (isDescription)
+              Text(
+                value,
+                style: GoogleFonts.poppins(color: Colors.black87, fontSize: 13),
+              )
+            else
+              Row(
+                children: [
+
+                  Expanded(
+                    child: Text(
+                      value,
+                      style: hideLabel
+                          ? GoogleFonts.poppins( // Different style for hidden labels' values
+                        color: ColorManager.black, // Example: different color
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      )
+                          : GoogleFonts.poppins(
+                        color: ColorManager.darkGray,
+                        fontSize: 13,
+                      ),
+                      maxLines: 6,
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      );
+    }
   }
 
   Widget _buildAttachmentsList(List<PlatformFile> attachments) {
@@ -277,7 +555,7 @@ class ComplaintConfirmationScreen extends StatelessWidget {
         children: [
           Text(
             'Attachments',
-            style: TextStyle(
+            style: GoogleFonts.poppins(
               fontWeight: FontWeight.bold,
               color: Colors.black,
               fontSize: 13,
@@ -289,7 +567,7 @@ class ComplaintConfirmationScreen extends StatelessWidget {
               padding: const EdgeInsets.only(left: 13.0),
               child: Text(
                 'No attachments uploaded.',
-                style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+                style: GoogleFonts.poppins(color: Colors.grey.shade600, fontSize: 13),
               ),
             ),
           ...attachments.asMap().entries.map((entry) {
@@ -299,13 +577,12 @@ class ComplaintConfirmationScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 4.0),
               child: Row(
                 children: [
-                  Icon(Icons.insert_drive_file, size: 16, color: Colors.grey.shade700),
+                 Image.asset('assets/images/png/file-upload.png', color: Colors.black87,width: 24,height: 31),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Uploaded Document #${index + 1} (${file.name})', // Show original file name too
-                      style: TextStyle(color: Colors.black87, fontSize: 13),
-                      overflow: TextOverflow.ellipsis,
+                      'Uploaded Document #${index + 1} (${file.name})',
+                      style: GoogleFonts.poppins(color: Colors.black87, fontSize: 13),
                     ),
                   ),
                 ],
@@ -318,3 +595,21 @@ class ComplaintConfirmationScreen extends StatelessWidget {
   }
 }
 
+class HeaderCurvePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint =
+    Paint()
+      ..shader = const LinearGradient(
+        colors: [Color(0xFFE0F7FA), Color(0xFFBBDEFB)],
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        stops: [0.1, 0.7],
+      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height))
+      ..style = PaintingStyle.fill;
+    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), paint);
+  }
+
+  @override
+  bool shouldRepaint(CustomPainter oldDelegate) => false;
+}

@@ -6,9 +6,9 @@ import '../School_bus/subscription_code_entry.dart';
 import '../complaint/complaint.dart';
 import '../live_tracking/map.dart';
 import '../map/map_page.dart';
-import '../map/map_screen.dart';
 import '../map/search_location_screen.dart';
 import '../../app/utils.dart';
+
 
 
 class SettingsScreen extends ConsumerWidget {

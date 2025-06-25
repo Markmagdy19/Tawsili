@@ -117,7 +117,7 @@ class FinalConfirmationContent extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           _buildSubscriptionPaidAmountSection(
-            '${subscription.total.toStringAsFixed(2)} SR',
+            '${subscription.total.toStringAsFixed(2)} SAR',
             'By Card', // Payment method is static as per your previous code
           ),
           const SizedBox(height: 40),

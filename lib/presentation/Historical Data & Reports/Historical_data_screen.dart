@@ -1,6 +1,7 @@
 import "package:flutter/material.dart";
 
 import "../resources/color_manager.dart";
+import "../resources/routes_manager.dart";
 import "Ride_logs_history_screen.dart";
 
 
@@ -15,8 +16,7 @@ class HistoricalDataScreen extends StatelessWidget {
     leading: IconButton(
     icon: const Icon(Icons.arrow_back),
     onPressed: () {
-    // Handle back button press
-    Navigator.pop(context);
+   Navigator.pushNamed(context, Routes.HomeRoute);
     },
     ),
     title: Text(

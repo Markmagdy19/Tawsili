@@ -158,13 +158,7 @@ Image.asset('assets/images/png/Shape.png',width:25.6 ,height: 33,)    ,         
                     ),
                     const SizedBox(height: 10),
 
-                    const Divider(
-                      height: 23,
-                      thickness: 1,
-                      indent: 20,
-                      endIndent: 20,
-                      color: ColorManager.divider,
-                    ),
+
 
                     const SizedBox(height: 10),
 

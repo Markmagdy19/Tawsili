@@ -3,9 +3,8 @@ import 'package:tawsilii/presentation/complaint/test.dart';
 
 import '../privateCar/Subscription_private_car_package/cancelled_subscription/cancelled_subscription_details.dart';
 import '../resources/color_manager.dart';
-import '../settings/chat_history_screen.dart';
-
-
+import 'complaint_details/complain_details.dart';
+// Remove the import for chat_history_screen.dart as its content will be merged
 
 class ComplaintFormSupportScreenHistory extends StatefulWidget {
   const ComplaintFormSupportScreenHistory({super.key});
@@ -15,7 +14,20 @@ class ComplaintFormSupportScreenHistory extends StatefulWidget {
 }
 
 class _ComplaintFormSupportScreenHistoryState extends State<ComplaintFormSupportScreenHistory> {
-  int _selectedIndex = 1; // Default to 'Cancelled' tab as in scrn.png
+  int _selectedIndex = 0; // Default to 'Complaint Forms' tab
+  late PageController _pageController;
+
+  @override
+  void initState() {
+    super.initState();
+    _pageController = PageController(initialPage: _selectedIndex);
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
 
   void _onTabTapped(int index) {
     if (_selectedIndex == index) {
@@ -25,25 +37,23 @@ class _ComplaintFormSupportScreenHistoryState extends State<ComplaintFormSupport
     setState(() {
       _selectedIndex = index;
     });
-
-    if (index == 1) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const ChatHistoryScreen()),
-      );
-    }
-    // No explicit navigation needed for index 1 (Cancelled) as we are already on this screen
+    _pageController.animateToPage(
+      index,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.ease,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFE6F0FF),
+      backgroundColor:ColorManager.BlueNotification,
+
       body: Column(
         children: [
           HeaderSection(
             selectedIndex: _selectedIndex,
-            onTabTapped: _onTabTapped, // Use the new _onTabTapped method
+            onTabTapped: _onTabTapped,
           ),
           Expanded(
             child: Container(
@@ -52,40 +62,50 @@ class _ComplaintFormSupportScreenHistoryState extends State<ComplaintFormSupport
                 borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
               ),
               padding: const EdgeInsets.all(20),
-              // Wrap the Column with SingleChildScrollView to make it scrollable
-              child: SingleChildScrollView( // <--- Added SingleChildScrollView here
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 30),
-
-                    // Render tiles based on selected tab
-                    if (_selectedIndex == 0) ...[
-
-                      SubscriptionTile(
-                        title: "Private Car Plan # 1",
-                        id: "12KH769U",
-                        isCancelled: false,
-                      ),
-                      SubscriptionTile(
-                        title: "Private Car Plan # 2",
-                        id: "04BK0768U",
-                        isCancelled: false,
-                      ),
-                    ] else ...[
-                      // Cancelled Subscriptions
-                      // Using a List.generate to avoid repetition and make it easier to add/remove
-                      // If you have a dynamic list from an API, you'd map that list to SubscriptionTile widgets.
-                      ...List.generate(7, (index) =>
-                          SubscriptionTile(
-                            title: "Private Car Plan # ${index + 1}",
-                            id: "04BK0768U",
-                            isCancelled: true,
-                          )
-                      ),
-                    ],
-                  ],
-                ),
+              child: PageView(
+                controller: _pageController,
+                onPageChanged: (index) {
+                  setState(() {
+                    _selectedIndex = index;
+                  });
+                },
+                children: [
+                  // Page for Complaint Forms
+                  SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 30),
+                        SubscriptionTile(
+                          title: "Private Car Plan # 1",
+                          id: "12KH769U",
+                          isCancelled: false,
+                        ),
+                        SubscriptionTile(
+                          title: "Private Car Plan # 2",
+                          id: "04BK0768U",
+                          isCancelled: false,
+                        ),
+                      ],
+                    ),
+                  ),
+                  // Page for Chat History
+                  SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 30),
+                        ...List.generate(7, (index) =>
+                            SubscriptionTile(
+                              title: "Private Car Plan # ${index + 1}",
+                              id: "04BK0768U",
+                              isCancelled: true,
+                            )
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -107,78 +127,74 @@ class HeaderSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final double screenWidth = MediaQuery.of(context).size.width;
-    const double headerHeight = 190.0;
-    const double tabBarHeight = 63.0;
-    const double outerBorderRadius = 70.5;
-    const double selectedTabWidth = 270.0;
-
+    const double headerHeight = 200.0;
     return SizedBox(
       height: headerHeight,
       child: Stack(
         children: [
-          // Background gradient
-          Container(
-            padding: const EdgeInsets.fromLTRB(16, 50, 16, 20),
-            width: double.infinity,
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Color(0xFFEEF6FF), Color(0xFF1877F2)],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-              ),
-            ),
+          CustomPaint(
+            size: Size(MediaQuery.of(context).size.width, headerHeight),
+            painter: HeaderCurvePainter(),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(15.0, 30.0, 42.0, 16.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
                     IconButton(
-                      icon: const Icon(Icons.arrow_back, color: Colors.black),
-                      onPressed: () {
-                        Navigator.pop(context);
-                      },
+                      icon: const Icon(
+                        Icons.arrow_back,
+                        color: Colors.black,
+                      ),
+                      onPressed: () => Navigator.pop(context),
                     ),
-                    const SizedBox(width: 10),
-                    Text(
+                    const SizedBox(width: 8),
+                    const Text(
                       'Support History',
                       style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 25,
                         color: ColorManager.darkGray,
+                        fontSize: 25,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
                   ],
                 ),
+                const SizedBox(height: 16),
+                // Add the "Help & Support." text if desired, based on the complaint.dart structure
+                // const Padding(
+                //   padding: EdgeInsets.only(left: 20.0),
+                //   child: Text(
+                //     'Help & Support.',
+                //     style: TextStyle(color: Colors.black, fontSize: 13),
+                //   ),
+                // ),
               ],
             ),
           ),
-          Positioned(left: -3, // Adjusted to align correctly with the design (from complaint.dart)
-          right: 0,
-          bottom: -13,
-
-
-
+          Positioned(
+            left:20,
+            right: 17,
+            bottom: 0,
             child: Container(
-              height: tabBarHeight,
-              width: screenWidth,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.vertical(top: Radius.circular(outerBorderRadius)),
-              ),
+              height: 50, // Adjusted height to match complaint.dart
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.center,
+                mainAxisAlignment: selectedIndex == 1
+                    ? MainAxisAlignment.end
+                    : MainAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Active Subscriptions Tab
                   if (selectedIndex == 0)
                     SizedBox(
-                      width: selectedTabWidth,
+                      width: MediaQuery.of(context).size.width * 0.5,
                       child: _buildTab(
                         isSelected: true,
                         onTap: () => onTabTapped(0),
                         iconPath: 'assets/images/png/file-dislike.png',
-                        label: 'Complaint ',
-                        boldLabel: 'Forms',
+                        // label: 'Complaint ',
+                        boldLabel: 'Complaint',
+                        selectedColor: ColorManager.blue,
                       ),
                     )
                   else
@@ -187,21 +203,22 @@ class HeaderSection extends StatelessWidget {
                         isSelected: false,
                         onTap: () => onTabTapped(0),
                         iconPath: 'assets/images/png/file-dislike.png',
-                        label: 'Complaint ',
-                        boldLabel: 'Forms',
+                        // label: 'Complaint ',
+                        boldLabel: 'Complaint',
+                        selectedColor: ColorManager.blue,
                       ),
                     ),
                   const SizedBox(width: 0),
-                  // Cancelled Tab
                   if (selectedIndex == 1)
                     SizedBox(
-                      width: selectedTabWidth,
+                      width: MediaQuery.of(context).size.width * 0.5,
                       child: _buildTab(
                         isSelected: true,
                         onTap: () => onTabTapped(1),
                         iconPath: 'assets/images/png/brand-hipchat.png',
                         label: ' ',
                         boldLabel: 'Chat',
+                        selectedColor: ColorManager.blue,
                       ),
                     )
                   else
@@ -212,6 +229,7 @@ class HeaderSection extends StatelessWidget {
                         iconPath: 'assets/images/png/brand-hipchat.png',
                         label: ' ',
                         boldLabel: 'Chat',
+                        selectedColor: ColorManager.blue,
                       ),
                     ),
                 ],
@@ -223,35 +241,46 @@ class HeaderSection extends StatelessWidget {
     );
   }
 
-  Widget _buildTab({
-    required bool isSelected,
-    required VoidCallback onTap,
-    required String iconPath,
-    required String label,
-    required String boldLabel,
-  }) {
+  Widget _buildTab(
+      {required bool isSelected,
+        required VoidCallback onTap,
+        required String iconPath,
+        String label = '', // Added default empty string to match complaint.dart
+        required String boldLabel,
+        required Color selectedColor, // Added selectedColor parameter
+      }) {
     return GestureDetector(
       onTap: onTap,
       child: CustomPaint(
-        painter: isSelected ? TCustomIndicatorPainter() : TSelectedCategoryPainter(isSelected: isSelected),
+        painter: isSelected
+            ? TCustomIndicatorPainter()
+            : TSelectedCategoryPainter(isCategorySelected: isSelected),
         child: Container(
-          height: 63,
-          child: isSelected // Apply padding differently based on selection
+          height: 70, // Adjusted height to match complaint.dart
+          child: isSelected
               ? Padding(
-            padding: const EdgeInsets.only(left: 41.0),
+            padding: const EdgeInsets.only(left: 40.0,top: 8,right: 10.0), // Adjusted padding to match complaint.dart
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center, // Changed to center
               children: [
                 Padding(
-                  padding: const EdgeInsets.only(right: 2.0),
-                  child: Image.asset(iconPath, color: isSelected ? ColorManager.blue : Colors.black, width: 40, height: 40),
+                  padding: const EdgeInsets.only(right: 0.0),
+                  child: Image.asset(iconPath,
+                      color: isSelected ? selectedColor : Colors.black,
+                      width: 40,
+                      height: 40),
                 ),
                 Expanded(
                   child: Text.rich(
                     TextSpan(
                       children: [
-                        TextSpan(text: label, style: TextStyle(fontSize: 16, color: isSelected ? ColorManager.blue: Colors.black)),
-                        TextSpan(text: boldLabel, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: isSelected ? ColorManager.blue : Colors.black)),
+                        TextSpan(text: label, style: TextStyle(fontSize: 16, // Font size 16 for selected
+                            color: isSelected ? selectedColor : Colors
+                                .black)),
+                        TextSpan(text: boldLabel, style: TextStyle(fontSize: 16, // Font size 16 for selected
+                            fontWeight: FontWeight.bold,
+                            color: isSelected ? selectedColor : Colors
+                                .black)),
                       ],
                     ),
                     overflow: TextOverflow.ellipsis,
@@ -260,23 +289,33 @@ class HeaderSection extends StatelessWidget {
               ],
             ),
           )
-              : Row(
-            mainAxisAlignment: MainAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(left: 0.0),
-                child: Image.asset(iconPath, color: isSelected ? ColorManager.blue : Colors.black, width: 40, height: 40),
-              ),
-              const SizedBox(width: 4),
-              Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(text: label, style: TextStyle(fontSize: 14, color: isSelected ? ColorManager.blue : Colors.black)),
-                    TextSpan(text: boldLabel, style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: isSelected ? ColorManager.blue : Colors.black)),
-                  ],
+              : Padding(
+            padding: const EdgeInsets.only(right: 30.0,left:15 ), // Adjusted padding to match complaint.dart
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center, // Changed to center
+              children: [
+                Image.asset(iconPath,
+                    color: isSelected ? selectedColor : Colors.black,
+                    width: 40,
+                    height: 40),
+                const SizedBox(width: 4),
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(text: label,
+                          style: TextStyle(fontSize: 14, // Font size 14 for unselected
+                              color: isSelected ? selectedColor : Colors
+                                  .black)),
+                      TextSpan(text: boldLabel,
+                          style: TextStyle(fontSize: 14, // Font size 14 for unselected
+                              fontWeight: FontWeight.bold,
+                              color: isSelected ? selectedColor : Colors
+                                  .black)),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -287,7 +326,7 @@ class HeaderSection extends StatelessWidget {
 class SubscriptionTile extends StatefulWidget {
   final String title;
   final String id;
-  final bool isCancelled; // This still dictates the initial appearance for cancelled items
+  final bool isCancelled;
 
   const SubscriptionTile({
     super.key,
@@ -301,7 +340,7 @@ class SubscriptionTile extends StatefulWidget {
 }
 
 class _SubscriptionTileState extends State<SubscriptionTile> {
-  bool _isTapped = false; // Internal state to track if this tile is currently being tapped
+  bool _isTapped = false;
 
   @override
   Widget build(BuildContext context) {
@@ -310,11 +349,11 @@ class _SubscriptionTileState extends State<SubscriptionTile> {
     Color iconColor;
 
     if (_isTapped) {
-      backgroundColor = ColorManager.lightBlueBackground; // Light red for tapped
+      backgroundColor = ColorManager.lightBlueBackground;
       textColor = Colors.black;
       iconColor = Colors.white;
     } else if (widget.isCancelled) {
-      backgroundColor =ColorManager.lightBlueBackground; // Original light red for cancelled
+      backgroundColor =ColorManager.lightBlueBackground;
       textColor = Colors.black;
       iconColor = Colors.white;
     } else {
@@ -323,19 +362,16 @@ class _SubscriptionTileState extends State<SubscriptionTile> {
       iconColor = Colors.white;
     }
 
-
-
     return GestureDetector(
-      onTapDown: (_) { // When the user taps down, set _isTapped to true
+      onTapDown: (_) {
         setState(() {
           _isTapped = true;
         });
       },
-      onTapUp: (_) { // When the user lifts their finger, set _isTapped to false
+      onTapUp: (_) {
         setState(() {
           _isTapped = false;
         });
-        // Now navigate after the visual feedback
         Navigator.push(
           context,
           MaterialPageRoute(
@@ -343,7 +379,7 @@ class _SubscriptionTileState extends State<SubscriptionTile> {
           ),
         );
       },
-      onTapCancel: () { // If the tap is cancelled (e.g., user drags finger away)
+      onTapCancel: () {
         setState(() {
           _isTapped = false;
         });
@@ -372,7 +408,6 @@ class _SubscriptionTileState extends State<SubscriptionTile> {
           trailing: Icon(Icons.chevron_right, color: ColorManager.darkGray),
           isThreeLine: true,
           contentPadding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
-          // onTap is now handled by GestureDetector's onTapUp
         ),
       ),
     );

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../resources/color_manager.dart';
 import '../../resources/routes_manager.dart';
 import 'api-service-time.dart';
+import 'package:intl/intl.dart'; // Import for date formatting
 
 class ActivePrivateCarSubscription extends StatefulWidget {
   final String subscriptionTitle;
@@ -44,15 +45,14 @@ class _ActivePrivateCarSubscriptionState
       setState(() {
         _upcomingRideTime = 'Error: Failed to load time.';
       });
-      print('--- API Fetch Error Details ---');
-      print('Exception type: ${e.runtimeType}');
-      print('Error message: $e');
-      print('-------------------------------');
+      debugPrint('Error fetching time: $e');
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final DateTime adjustedDisplayDate = _rescheduleDate.add(const Duration(hours: 24));
+
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: PreferredSize(
@@ -81,7 +81,7 @@ class _ActivePrivateCarSubscriptionState
                           style: TextStyle(
                             fontSize: 25,
                             fontWeight: FontWeight.w600,
-                            fontFamily: 'poppins',
+                            fontFamily: 'Poppins',
                             color: ColorManager.darkGray,
                           ),
                         ),
@@ -102,7 +102,7 @@ class _ActivePrivateCarSubscriptionState
         ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.only(left: 16.0,top: 45,right: 20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -111,65 +111,79 @@ class _ActivePrivateCarSubscriptionState
               iconColor: ColorManager.black,
               darkGrayText: 'Subscription',
               blackText: 'Details & Receipt',
-              onTap: () {
-                Navigator.pushNamed(context, Routes.detailsRoute);
-
-              },
+              onTap: () => Navigator.pushNamed(context, Routes.detailsRoute),
             ),
             Divider(
-              height: 23,
+              height: 30,
               thickness: 1,
               indent: 20,
               endIndent: 20,
               color: ColorManager.divider,
             ),
-            const SizedBox(height: 16),
             _buildInfoRow(
-              iconPath: 'assets/images/png/Shape.png',
+              iconPath: 'assets/images/png/file-dislike.png',
               iconColor: ColorManager.black,
               darkGrayText: 'Submit',
               blackText: 'a Complaint',
-              onTap: () {
-                Navigator.pushNamed(context, Routes.complaintRoute);
+              onTap: () => Navigator.pushNamed(context, Routes.complaintRoute),
 
-                },
+
             ),
             Divider(
-              height: 23,
+              height: 30,
               thickness: 1,
               indent: 20,
               endIndent: 20,
               color: ColorManager.divider,
             ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Image.asset(
-                  'assets/images/png/car1.png',
-                  color: ColorManager.blue,
-                  height: 32,
-                  width: 25,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Your Upcoming Ride',
+            const SizedBox(height: 20),
+            Padding(
+              padding: const EdgeInsets.only(left: 15.0),
+              child: Row(
+                children: [
+                  Image.asset(
+                    'assets/images/png/car1.png',
+                    color: ColorManager.blue,
+                    height: 37,
+                    width: 28,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: RichText(
+                      text: TextSpan(
+                        children: [
+                          TextSpan(
+                            text: 'Your Upcoming ',
+                            style: TextStyle(
+                              fontFamily: 'Poppins',
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: ColorManager.blue,
+                            ),
+                          ),
+                          TextSpan(
+                            text: 'Ride',
+                            style: TextStyle(
+                              fontFamily: 'Poppins',
+                              fontSize: 18,
+                              fontWeight: FontWeight.w600,
+                              color: ColorManager.blue,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Text(
+                    _upcomingRideTime,
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
                       color: ColorManager.blue,
                     ),
                   ),
-                ),
-                Text(
-                  _upcomingRideTime,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: ColorManager.blue,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
             const SizedBox(height: 16),
             ExpansionTile(
@@ -185,21 +199,49 @@ class _ActivePrivateCarSubscriptionState
                   },
                 ),
                 const SizedBox(height: 20),
-Text("Adjusted Ride Time Request",style: TextStyle(fontSize: 14,fontWeight: FontWeight.w700,color: ColorManager.blue,),)    ,            const SizedBox(height: 30),
                 Padding(
-                  padding:
-                  const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                  child: Row(
+                    children: [
+                      Icon(Icons.circle_outlined, size: 10, color: ColorManager.blue),
+                      const SizedBox(width: 8),
+                      Text(
+                        "Adjusted Ride Time Request",
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: ColorManager.blue,
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(left:50.0),
+                        child: Text(
+                          DateFormat('h:mm a').format(adjustedDisplayDate),
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: ColorManager.blue,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
                   child: Center(
                     child: ElevatedButton(
                       onPressed: () {
-                        print('Requesting time change to: $_rescheduleDate');
+                        debugPrint('Requesting time change to: $_rescheduleDate (original selection), Displaying: ${DateFormat('h:mm a').format(adjustedDisplayDate)}');
+
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: ColorManager.darkGray,
+                        backgroundColor: ColorManager.buttonDark,
                         foregroundColor: Colors.white,
-                        minimumSize: const Size(283, 60),
+                        minimumSize: const Size(344, 60),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(15),
                         ),
                       ),
                       child: const Text(
@@ -213,16 +255,83 @@ Text("Adjusted Ride Time Request",style: TextStyle(fontSize: 14,fontWeight: Font
             ),
             const SizedBox(height: 16),
             ExpansionTile(
-              leading: const Icon(Icons.remove_circle_outline),
+              leading: const Icon(Icons.remove_circle_outline,color: Colors.black),
               title: const Text('Cancel Your Upcoming Ride'),
-              children: const [
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-                  child: Text('Options to cancel will appear here.'),
+              children: [
+                Column(
+                  children: [
+                  Image.asset('assets/images/png/cancel.png',width: 35,height: 24),
+                    const SizedBox(height: 10),
+                    Text(
+                      'Are you sure you wish to cancel your',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.red,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    Text(
+                      'Upcoming Ride?',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.red,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 30),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        ElevatedButton(
+                          onPressed: () {
+                            // Handle 'Yes' action for cancellation
+                            debugPrint('User confirmed cancellation.');
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.black87,
+                            foregroundColor: Colors.white,
+                            minimumSize: const Size(60, 50),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          child: const Text('Yes', style: TextStyle(fontSize: 16)),
+                        ),
+                        const SizedBox(width: 20),
+                        OutlinedButton(
+                          onPressed: () {
+                            // Handle 'No' action for cancellation
+                            debugPrint('User cancelled cancellation.');
+                          },
+                          style: OutlinedButton.styleFrom(
+                            side: const BorderSide(color: Colors.black),
+                            foregroundColor: Colors.black,
+                            minimumSize: const Size(60, 50),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          child: const Text('No', style: TextStyle(fontSize: 16)),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+
+            Divider(
+              height: 35,
+              thickness: 1,
+              indent: 20,
+              endIndent: 20,
+              color: ColorManager.divider,
+            ),
+
+
+            const SizedBox(height: 150),
             Padding(
               padding: const EdgeInsets.all(16.0),
               child: Center(
@@ -235,7 +344,7 @@ Text("Adjusted Ride Time Request",style: TextStyle(fontSize: 14,fontWeight: Font
                     foregroundColor: Colors.white,
                     minimumSize: const Size(283, 60),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(15),
                     ),
                   ),
                   child: const Text(
@@ -262,35 +371,38 @@ Text("Adjusted Ride Time Request",style: TextStyle(fontSize: 14,fontWeight: Font
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8.0),
-        child: Row(
-          children: [
-            Image.asset(
-              iconPath,
-              width: 25.6,
-              height: 33,
-              color: iconColor,
-            ),
-            const SizedBox(width: 8),
-            Text(
-              darkGrayText,
-              style: TextStyle(
-                color: ColorManager.black,
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
+        child: Padding(
+          padding: const EdgeInsets.only(left: 15.0),
+          child: Row(
+            children: [
+              Image.asset(
+                iconPath,
+                width: 40.0,
+                height: 40,
+                color: iconColor,
               ),
-            ),
-            const SizedBox(width: 5),
-            Text(
-              blackText,
-              style: TextStyle(
-                color: ColorManager.black,
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
+              const SizedBox(width: 8),
+              Text(
+                darkGrayText,
+                style: TextStyle(
+                  color: ColorManager.black,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-            ),
-            const Spacer(),
-            const Icon(Icons.arrow_forward_ios, size: 16.0, color: Colors.black),
-          ],
+              const SizedBox(width: 5),
+              Text(
+                blackText,
+                style: TextStyle(
+                  color: ColorManager.black,
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const Spacer(),
+              const Icon(Icons.arrow_forward_ios, size: 16.0, color: Colors.black),
+            ],
+          ),
         ),
       ),
     );
@@ -312,19 +424,17 @@ Text("Adjusted Ride Time Request",style: TextStyle(fontSize: 14,fontWeight: Font
           child: Stack(
             children: [
               CupertinoDatePicker(
-                mode: CupertinoDatePickerMode.date,
+                mode: CupertinoDatePickerMode.time,
                 onDateTimeChanged: onDateChanged,
                 initialDateTime: scheduledDate,
-                minimumDate: DateTime(2000),
-                maximumDate: DateTime(2101),
-                backgroundColor: ColorManager.white,
+                backgroundColor: ColorManager.BlueNotification,
               ),
               IgnorePointer(
                 child: Center(
                   child: Container(
                     height: 40,
                     decoration: BoxDecoration(
-                      color: ColorManager.transparent,
+                      color: ColorManager.semiTransparentWhite,
                       borderRadius: BorderRadius.circular(4),
                     ),
                   ),

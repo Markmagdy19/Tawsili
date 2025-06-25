@@ -4,7 +4,8 @@ import 'package:cloud_firestore/cloud_firestore.dart'; // Import Firestore
 import 'package:firebase_core/firebase_core.dart'; // Import Firebase Core for initialization
 import 'dart:async';
 
-import '../resources/color_manager.dart'; // Import for StreamSubscription
+import '../resources/color_manager.dart';
+import '../resources/routes_manager.dart'; // Import for StreamSubscription
 
 enum NotificationType {
   subscribed,
@@ -289,9 +290,15 @@ class _NotificationScreenState extends State<NotificationScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () {
+            Navigator.pushNamed(context, Routes.HomeRoute);
+          },
+        ),
         title: const Text(
           "Notifications",
-          style: TextStyle(fontWeight: FontWeight.bold),
+          style: TextStyle(fontWeight: FontWeight.w600,fontFamily: 'Poppins',fontSize: 25),
         ),
         centerTitle: false,
       ),

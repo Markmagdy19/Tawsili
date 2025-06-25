@@ -1,10 +1,8 @@
-import 'package:google_maps_flutter/google_maps_flutter.dart';
-
-
 import 'dart:async';
 import 'package:fbroadcast/fbroadcast.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:tawsilii/presentation/live_tracking/service_call.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../chat/chat_driver/chat_driver_screen.dart';
@@ -24,7 +22,8 @@ class _MapSscreenState extends State<MapSscreen> {
   final Completer<GoogleMapController> _controller =
   Completer<GoogleMapController>();
 
-  static final CameraPosition _kGooglePlex = CameraPosition(
+  // Make _kGooglePlex non-static so it can be reassigned
+  CameraPosition _kGooglePlex = CameraPosition(
     target: LatLng(37.42796133580664, -122.085749655962),
     zoom: 14.4746,
   );
@@ -40,10 +39,21 @@ class _MapSscreenState extends State<MapSscreen> {
     super.initState();
 
     getIcon();
+
+    // Get the current position from LocationManager and set initial camera position
     currentPosition = LatLng(
       LocationManager.shared.currentPos?.latitude ?? 0.0,
       LocationManager.shared.currentPos?.longitude ?? 0.0,
     );
+
+    // Update _kGooglePlex with the actual current position if available
+    if (LocationManager.shared.currentPos != null) {
+      _kGooglePlex = CameraPosition(
+        target: LatLng(LocationManager.shared.currentPos!.latitude, LocationManager.shared.currentPos!.longitude),
+        zoom: 14.4746,
+      );
+    }
+
 
     // Listen to all cars locations from Firebase (for other cars)
     _allCarsLocationSubscription = FirebaseManager.shared
@@ -65,6 +75,10 @@ class _MapSscreenState extends State<MapSscreen> {
     FBroadcast.instance().register("update_location", (newLocation, callback) {
       if (newLocation is Position) {
         currentPosition = LatLng(newLocation.latitude, newLocation.longitude);
+        // Animate camera to current user's car location only if it's the tracked car
+        if (ServiceCall.userUUID != null) { // Assuming current user's car is identified by ServiceCall.userUUID
+          _animateCameraToCar(currentPosition);
+        }
       }
     });
 
@@ -114,9 +128,14 @@ class _MapSscreenState extends State<MapSscreen> {
           GoogleMap(
             mapType: MapType.normal,
             initialCameraPosition: _kGooglePlex,
-            onMapCreated: (GoogleMapController controller) {
+            onMapCreated: (GoogleMapController controller) async {
               _controller.complete(controller);
               updateUserPresenceOnMapLoad(); // Call this when map is created
+
+              // Animate to current user's location on map load
+              if (LocationManager.shared.currentPos != null) {
+                _animateCameraToCar(LatLng(LocationManager.shared.currentPos!.latitude, LocationManager.shared.currentPos!.longitude));
+              }
             },
             markers: usersCarArr.values.toSet(),
           ),
@@ -175,10 +194,10 @@ class _MapSscreenState extends State<MapSscreen> {
                 // Combined Ride Information and Driver Details Card
                 Padding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 16.0,
                     vertical: 8.0,
                   ),
                   child: Container(
+                    width: double.infinity,
                     padding: const EdgeInsets.all(20.0),
                     decoration: BoxDecoration(
                       color: Colors.white,
@@ -202,12 +221,25 @@ class _MapSscreenState extends State<MapSscreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text(
-                              'Your Ride will arrive in',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.black87,
+                            Text.rich(
+                              TextSpan(
+                                text: 'Your Ride ',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  color: ColorManager.blue,
+                                  fontWeight: FontWeight.w300,
+
+                                ),
+                                children: <TextSpan>[
+                                  TextSpan(
+                                    text: 'will arrive in', // This part remains bold
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w700,
+                                      color: ColorManager.blue,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                             Text(
@@ -220,8 +252,13 @@ class _MapSscreenState extends State<MapSscreen> {
                             ),
                           ],
                         ),
-                        const Divider(height: 30, thickness: 1),
-                        const Text(
+                        const Divider(
+                          height: 23,
+                          thickness: 1,
+                          indent: 10,
+                          endIndent: 20,
+                          color: ColorManager.divider,
+                        ),                        const Text(
                           'Destination',
                           style: TextStyle(
                             fontSize: 16,
@@ -235,21 +272,22 @@ class _MapSscreenState extends State<MapSscreen> {
                           children: [
                             Column(
                               children: [
+                                SizedBox(height: 5,),
                                 Icon(
-                                  Icons.location_on,
-                                  color: Theme.of(context).primaryColor,
-                                  size: 20,
+                                  Icons.circle_outlined,
+                                  color: ColorManager.blue,
+                                  size: 10,
                                 ),
                                 SizedBox(
-                                  height: 30, // Height for the dashed line
+                                  height: 40, // Height for the dashed line
                                   child: CustomPaint(
                                     painter: DashedLinePainter(),
                                   ),
                                 ),
-                                const Icon(
-                                  Icons.location_pin,
-                                  color: Colors.red,
-                                  size: 20,
+                                Icon(
+                                  Icons.circle,
+                                  color: ColorManager.blue,
+                                  size: 10,
                                 ),
                               ],
                             ),
@@ -259,76 +297,74 @@ class _MapSscreenState extends State<MapSscreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'Pick-Up Point',
+                                    'Pick-Up Location',
                                     style: TextStyle(
-                                      fontSize: 16,
+                                      fontSize: 13,
                                       fontWeight: FontWeight.bold,
-                                      color: Theme.of(context).primaryColor,
+                                      color:ColorManager.black,
                                     ),
                                   ),
-                                  Text(
-                                    'pick up point address',
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      color: Colors.grey[600],
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
+
                                   const SizedBox(height: 25),
-                                  const Text(
-                                    'Drop-Off',
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.black87,
-                                    ),
-                                  ),
                                   Text(
-                                    'Drop-Off address point',
+                                    'Drop_off Location',
                                     style: TextStyle(
-                                      fontSize: 14,
-                                      color: Colors.grey[600],
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.bold,
+                                      color:ColorManager.black,
                                     ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
                                   ),
+
+
+
+
                                 ],
                               ),
                             ),
                           ],
                         ),
 
-                        // Divider between Ride Info and Driver Details
-                        const Divider(height: 30, thickness: 1),
-
-                        // Driver Details Section
+                        const Divider(
+                          height: 23,
+                          thickness: 1,
+                          indent: 10,
+                          endIndent: 20,
+                          color: ColorManager.divider,
+                        ),
                         Row(
                           children: [
-                            const CircleAvatar(
-                              radius: 30,
-                              backgroundImage: AssetImage(
-                                'assets/images/png/driver_avatar.png',
-                              ), // Replace with your driver's avatar image
+                            Container(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: ColorManager.blue, // Blue border color
+                                  width: 3.0, // Border thickness
+                                ),
+                              ),
+                              child: const CircleAvatar(
+                                radius: 30,
+                                backgroundImage: AssetImage(
+                                  'assets/images/png/driver_avatar.png',
+                                ), // Replace with your driver's avatar image
+                              ),
                             ),
                             const SizedBox(width: 15),
-                            const Expanded(
+                            Expanded(
                               child: Text(
                                 'Mohamed Rezk',
                                 style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.black87,
+                                  fontFamily: 'Poppins',
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: ColorManager.black,
                                 ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
                             Row(
                               children: [
                                 Container(
                                   decoration: BoxDecoration(
-                                    color: Colors.grey[200],
+                                    color: Colors.white,
                                     shape: BoxShape.circle,
                                   ),
                                   child: IconButton(
@@ -352,7 +388,7 @@ class _MapSscreenState extends State<MapSscreen> {
                                 const SizedBox(width: 10),
                                 Container(
                                   decoration: BoxDecoration(
-                                    color: ColorManager.grey,
+                                    color: ColorManager.white,
                                     shape: BoxShape.circle,
                                   ),
                                   child: IconButton(
@@ -384,7 +420,7 @@ class _MapSscreenState extends State<MapSscreen> {
                             ),
                           ],
                         ),
-                        const Divider(height: 30, thickness: 1),
+                        const SizedBox(height: 25),
                         Row(
                           children: [
                             Image.asset(
@@ -396,24 +432,23 @@ class _MapSscreenState extends State<MapSscreen> {
                             const SizedBox(width: 10),
                             Expanded(
                               child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                                crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
                                   Text(
-                                    '2847', // Car plate number
+                                    'ق ب ع  2847', // Car plate number
                                     style: TextStyle(
                                       fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.black87,
+                                      fontWeight: FontWeight.w700,
+                                      color: ColorManager.black,
                                     ),
                                     textDirection: TextDirection.rtl,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
                                   ),
                                   Text(
                                     'Silver BYD SUV', // Car make and model
                                     style: TextStyle(
-                                      fontSize: 14,
-                                      color: Colors.grey[600],
+                                      fontSize: 13,
+                                      color: ColorManager.darkGray,
+                                      fontWeight: FontWeight.w300,
                                     ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -427,7 +462,6 @@ class _MapSscreenState extends State<MapSscreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 20),
               ],
             ),
           ),
@@ -474,7 +508,7 @@ class DashedLinePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     double dashWidth = 5, dashSpace = 3, startY = 0;
     final paint = Paint()
-      ..color = Colors.grey
+      ..color = Colors.black
       ..strokeWidth = 1.5;
     while (startY < size.height) {
       canvas.drawLine(Offset(0, startY), Offset(0, startY + dashWidth), paint);

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import '../../complaint/test.dart';
+import '../../complaint/test.dart'; // Assuming this is needed for ActivePrivateCarSubscription
 import '../../resources/color_manager.dart';
-import 'active_subscriptions.dart';
-import 'cancelled_subscription/cancelled_subscription.dart';
-
+import '../PrivateCar_subscription/private_car.dart';
+import 'active_subscriptions.dart'; // Assuming this is needed for ActivePrivateCarSubscription
+import 'cancelled_subscription/cancelled_subscription_details.dart';
 
 
 class SubscriptionScreen extends StatefulWidget {
@@ -16,72 +16,169 @@ class SubscriptionScreen extends StatefulWidget {
 class _SubscriptionScreenState extends State<SubscriptionScreen> {
   bool _showSubscriptionBanner = true;
   int selectedIndex = 0;
-  int currentIndex = 0;
+  PageController _pageController = PageController(); // Add PageController
+
+  @override
+  void initState() {
+    super.initState();
+    _pageController = PageController(initialPage: selectedIndex);
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
 
   void onItemTapped(int index) {
     if (selectedIndex == index) return;
     setState(() {
       selectedIndex = index; // Update the selected tab index
     });
-
-    if (index == 0) {
-      // No navigation needed if staying on the same screen (Active Subscriptions)
-    } else if (index == 1) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => CancelledSubscriptionScreen()),
-      );
-    }
+    _pageController.animateToPage(
+      index,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.ease,
+    );
   }
 
-  @override
+
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFE6F0FF),
-      body: Column(
-        children: [
-          HeaderSection(
-            showSubscriptionBanner: _showSubscriptionBanner,
-            onCloseBanner: () {
-              setState(() {
-                _showSubscriptionBanner = false; // Hide the banner when close is tapped
-              });
-            },
-            selectedIndex: selectedIndex, // Pass selected index to HeaderSection
-            onTabTapped: (index) {
-              // Call onItemTapped here to handle navigation and state update
-              onItemTapped(index);
-            },
-          ),
-          Expanded(
-            child: Container(
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
-              ),
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: 20), // Add spacing for the tabs from the curved edge
-                  const Text(
-                    "Here you can view\nYour subscription details & Manage your Rides.",
-                    style: TextStyle(fontWeight: FontWeight.w500),
-                  ),
-                  const SizedBox(height: 20),
-                  SubscriptionTile(
-                    title: "Private Car Plan # 1",
-                    id: "12KH769U",
-                  ),
-                  SubscriptionTile(
-                    title: "Private Car Plan # 2",
-                    id: "04BK0768U",
-                  ),
-                ],
+    final List<Color> gradientColors = selectedIndex == 1
+        ? [const Color(0xFFFEEF6FF), const Color(0xFF2C2C2C)] // Colors for Cancelled tab
+        : [const Color(0xFFEEF6FF), const Color(0xFF1877F2)]; // Original colors for Active tab
+
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: gradientColors, // Use the dynamic gradientColors
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          stops: const [0.1, 0.7],
+        ),
+      ),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: Column(
+          children: [
+            HeaderSection(
+              showSubscriptionBanner: _showSubscriptionBanner,
+              onCloseBanner: () {
+                setState(() {
+                  _showSubscriptionBanner =
+                  false; // Hide the banner when close is tapped
+                });
+              },
+              selectedIndex: selectedIndex,
+              onTabTapped: (index) {
+                onItemTapped(index);
+              },
+            ),
+            Expanded(
+              child: PageView.builder( // Use PageView.builder
+                controller: _pageController,
+                onPageChanged: (index) {
+                  setState(() {
+                    selectedIndex = index;
+                  });
+                },
+                itemCount: 2, // Two pages: Active and Cancelled
+                itemBuilder: (context, index) {
+                  return Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: index == 1 // Apply borderRadius based on page index
+                          ? const BorderRadius.only(topLeft: Radius.circular(30.0))
+                          : const BorderRadius.only(topRight: Radius.circular(30.0)),
+                    ),
+                    padding: const EdgeInsets.all(20),
+                    child: SingleChildScrollView( // Make content scrollable
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const SizedBox(height: 20),
+                          Row(
+                            children: [
+
+                              const SizedBox(width: 8),
+                              Text(
+                                index == 0
+                                    ? "Here you can view\nYour subscription details & Manage your Rides."
+                                    : "Here you can view\nYour canceled subscriptions details.",
+                                style: const TextStyle(fontWeight: FontWeight.w500),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 20),
+
+                          if (index == 0) ...[ // Active Subscriptions content
+                            GestureDetector(
+                              onTap: () async {
+                                await Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => PrivateCarServiceScreen(),
+                                  ),
+                                );
+                              },
+                              child: Row(
+                                children: [
+                                  Image.asset('assets/images/png/Group.png', width: 25.6, height: 33),
+                                  const SizedBox(width: 8),
+                                  Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Add another',
+                                        style: TextStyle(
+                                          color: ColorManager.black,
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 3),
+                                      Text(
+                                        'plan subscription',
+                                        style: TextStyle(
+                                          color: ColorManager.black,
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.normal,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+                            SubscriptionTile(
+                              title: "Private Car Plan # 1",
+                              id: "12KH769U",
+                              isCancelled: false, // Ensure this is false for active
+                            ),
+                            SubscriptionTile(
+                              title: "Private Car Plan # 2",
+                              id: "04BK0768U",
+                              isCancelled: false, // Ensure this is false for active
+                            ),
+                          ] else ...[ // Cancelled Subscriptions content
+                            ...List.generate(7, (i) =>
+                                SubscriptionTile(
+                                  title: "Private Car Plan # ${i + 1}",
+                                  id: "04BK0768U",
+                                  isCancelled: true, // Ensure this is true for cancelled
+                                )
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  );
+                },
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -90,8 +187,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
 class HeaderSection extends StatelessWidget {
   final bool showSubscriptionBanner;
   final VoidCallback onCloseBanner;
-  final int selectedIndex; // Added for tab selection
-  final ValueChanged<int> onTabTapped; // Callback for tab tap
+  final int selectedIndex;
+  final ValueChanged<int> onTabTapped;
 
   const HeaderSection({
     super.key,
@@ -103,155 +200,146 @@ class HeaderSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final double screenWidth = MediaQuery.of(context).size.width;
-    const double headerHeight = 300.0; // Adjusted height to accommodate tabs and banner
-    const double tabBarHeight = 63.0;
-    const double outerBorderRadius = 70.5;
-    const double selectedTabWidth = 311.0; // From complaint_chat_screen.dart
-
+    final double headerHeight = selectedIndex == 1 ? 250.0 : 350.0;
     return SizedBox(
       height: headerHeight,
-      child: Stack(
+      child: Column(
         children: [
-          // Background gradient
-          Container(
-            padding: const EdgeInsets.fromLTRB(16, 50, 16, 20),
-            width: double.infinity,
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Color(0xFFEEF6FF), Color(0xFF1877F2)],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.arrow_back, color: Colors.black),
-                      onPressed: () {
-                        Navigator.pop(context);
-                      },
-                    ),
-                    const SizedBox(width: 10),
-                    Text(
-                      'Private Car Service',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 25,
-                        color: ColorManager.darkGray,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                if (showSubscriptionBanner)
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: ColorManager.lightBlueBackground,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(Icons.check, color: ColorManager.blue, size: 24),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                "You're currently subscribed to 2 monthly Plans.",
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  color: ColorManager.blue,
-                                  fontSize: 18,
-                                ),
-                              ),
-                              SizedBox(height: 4),
-                              Text(
-                                "You'll be notified on the upcoming renewal date for each subscription.",
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: ColorManager.darkGray,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        GestureDetector(
-                          onTap: onCloseBanner,
-                          child: const Icon(Icons.close, color: Colors.black54, size: 20),
-                        ),
-                      ],
-                    ),
-                  ),
-                const SizedBox(height: 20),
-              ],
-            ),
-          ),
-          Positioned(
-            left: -20,
-            right: 20,
-            bottom: -13, // Adjusted to align correctly with the design
+          Expanded(
             child: Container(
-              height: tabBarHeight,
-              width: screenWidth,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.vertical(top: Radius.circular(outerBorderRadius)),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.start,
+              padding: const EdgeInsets.fromLTRB(16, 50, 16, 20),
+              width: double.infinity,
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (selectedIndex == 0)
-                    SizedBox(
-                      width: selectedTabWidth,
-                      child: _buildTab(
-                        isSelected: true,
-                        onTap: () => onTabTapped(0),
-                        iconPath: 'assets/images/png/recycle.png', // Placeholder, use your asset
-                        label: 'Active ',
-                        boldLabel: 'Subscriptions',
+                  Row(
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.arrow_back, color: Colors.black),
+                        onPressed: () {
+                          Navigator.pop(context);
+                        },
                       ),
-                    )
-                  else
-                    Expanded(
-                      child: _buildTab(
-                        isSelected: false,
-                        onTap: () => onTabTapped(0),
-                        iconPath: 'assets/images/png/recycle.png', // Placeholder, use your asset
-                        label: 'Active ',
-                        boldLabel: 'Subscriptions',
+                      const SizedBox(width: 10),
+                      Text(
+                        'Private Car Service',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 25,
+                          color: ColorManager.darkGray,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 15),
+                  if (showSubscriptionBanner && selectedIndex == 0)
+                    SizedBox(
+                      width: double.infinity,
+                      height: 145,
+                      child: Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: ColorManager.lightBlueBackground,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(Icons.check, color: ColorManager.blue, size: 24),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    "You're currently subscribed to 2 monthly Plans.",
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                      color: ColorManager.blue,
+                                      fontSize: 18,
+                                    ),
+                                  ),
+                                  SizedBox(height: 4),
+                                  Text(
+                                    "You'll be notified on the upcoming renewal date for each subscription.",
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: ColorManager.darkGray,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            GestureDetector(
+                              onTap: onCloseBanner,
+                              child: const Icon(
+                                  Icons.close, color: Colors.black54, size: 20),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  const SizedBox(width: 0),
-                  if (selectedIndex == 1)
-                    SizedBox(
-                      width: selectedTabWidth,
-                      child: _buildTab(
-                        isSelected: true,
-                        onTap: () => onTabTapped(1),
-                        iconPath: 'assets/images/png/cancelled.png', // Placeholder, use your asset
-                        label: '',
-                        boldLabel: 'Cancelled',
-                      ),
-                    )
-                  else
-                    Expanded(
-                      child: _buildTab(
-                        isSelected: false,
-                        onTap: () => onTabTapped(1),
-                        iconPath: 'assets/images/png/cancelled.png', // Placeholder, use your asset
-                        label: '',
-                        boldLabel: 'Cancelled',
-                      ),
-                    ),
+                  const SizedBox(height: 20),
                 ],
               ),
+            ),
+          ),
+          Container(
+            height: 50,
+            child: Row(
+              mainAxisAlignment: selectedIndex == 1
+                  ? MainAxisAlignment.end // Align to end if 'Cancelled' is selected
+                  : MainAxisAlignment.start, // Align to start otherwise
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (selectedIndex == 0)
+                  SizedBox(
+                    width: MediaQuery.of(context).size.width * 0.5,
+                    child: _buildTab(
+                      isSelected: true,
+                      onTap: () => onTabTapped(0),
+                      iconPath: 'assets/images/png/recycle.png',
+                      boldLabel: 'Active',
+                      label: ' ',
+                      selectedColor: ColorManager.blue,
+                    ),
+                  )
+                else
+                  Expanded(
+                    child: _buildTab(
+                      isSelected: false,
+                      onTap: () => onTabTapped(0),
+                      iconPath: 'assets/images/png/recycle.png',
+                      boldLabel: 'Active',
+                      selectedColor: ColorManager.blue,
+                    ),
+                  ),
+                const SizedBox(width: 0),
+                if (selectedIndex == 1)
+                // When "Cancelled" is selected, control its width more precisely
+                  SizedBox(
+                    width: MediaQuery.of(context).size.width * 0.5, // You can adjust this factor
+                    child: _buildTab(
+                      isSelected: true,
+                      onTap: () => onTabTapped(1),
+                      iconPath: 'assets/images/png/cancelled.png',
+                      label: ' ',
+                      boldLabel: 'Cancelled',
+                      selectedColor: ColorManager.red,
+                    ),
+                  )
+                else
+                  Expanded(
+                    child: _buildTab(
+                      isSelected: false,
+                      onTap: () => onTabTapped(1),
+                      iconPath: 'assets/images/png/cancelled.png',
+                      label: ' ',
+                      boldLabel: 'Cancelled',
+                      selectedColor: ColorManager.red,
+                    ),
+                  ),
+              ],
             ),
           ),
         ],
@@ -259,29 +347,46 @@ class HeaderSection extends StatelessWidget {
     );
   }
 
-  Widget _buildTab({required bool isSelected, required VoidCallback onTap, required String iconPath, required String label, required String boldLabel}) {
+  Widget _buildTab(
+      {required bool isSelected,
+        required VoidCallback onTap,
+        required String iconPath,
+        String label = '',
+        required String boldLabel,
+        required Color selectedColor,
+      }) {
     return GestureDetector(
       onTap: onTap,
       child: CustomPaint(
-        painter: isSelected ? TCustomIndicatorPainter() : TSelectedCategoryPainter(isSelected: isSelected),
+        painter: isSelected
+            ? TCustomIndicatorPainter()
+            : TSelectedCategoryPainter(isCategorySelected: isSelected),
         child: Container(
-          height: 63,
+          height: 70,
           child: isSelected
               ? Padding(
-            padding: const EdgeInsets.only(left: 44.0),
+            padding: const EdgeInsets.only(left: 50.0,top: 8,right: 10.0),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Padding(
                   padding: const EdgeInsets.only(right: 0.0),
-                  child: Image.asset(iconPath, color: isSelected ? ColorManager.blue : Colors.black, width: 40, height: 40),
+                  child: Image.asset(iconPath,
+                      color: isSelected ? selectedColor : Colors.black,
+                      width: 40,
+                      height: 40),
                 ),
                 Expanded(
                   child: Text.rich(
                     TextSpan(
                       children: [
-                        TextSpan(text: label, style: TextStyle(fontSize: 16, color: isSelected ? ColorManager.blue : Colors.black)),
-                        TextSpan(text: boldLabel, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: isSelected ? ColorManager.blue : Colors.black)),
+                        TextSpan(text: label, style: TextStyle(fontSize: 16,
+                            color: isSelected ? selectedColor : Colors
+                                .black)),
+                        TextSpan(text: boldLabel, style: TextStyle(fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: isSelected ? selectedColor : Colors
+                                .black)),
                       ],
                     ),
                     overflow: TextOverflow.ellipsis,
@@ -290,23 +395,33 @@ class HeaderSection extends StatelessWidget {
               ],
             ),
           )
-              : Padding( // Added Padding only for unselected tabs
-            padding: const EdgeInsets.only(right: 70.0),
+              : Padding(
+            padding: const EdgeInsets.only(right: 30.0,left:15 ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Image.asset(iconPath, color: isSelected ? ColorManager.blue : Colors.black, width: 40, height: 40),
+                Image.asset(iconPath,
+                    color: isSelected ? selectedColor : Colors.black,
+                    width: 40,
+                    height: 40),
                 const SizedBox(width: 4),
                 Text.rich(
                   TextSpan(
                     children: [
-                      TextSpan(text: label, style: TextStyle(fontSize: 14, color: isSelected ? ColorManager.blue : Colors.black)),
-                      TextSpan(text: boldLabel, style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: isSelected ? ColorManager.blue : Colors.black)),
+                      TextSpan(text: label,
+                          style: TextStyle(fontSize: 14,
+                              color: isSelected ? selectedColor : Colors
+                                  .black)),
+                      TextSpan(text: boldLabel,
+                          style: TextStyle(fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color: isSelected ? selectedColor : Colors
+                                  .black)),
                     ],
                   ),
                 ),
-              ],),
-
+              ],
+            ),
           ),
         ),
       ),
@@ -314,31 +429,104 @@ class HeaderSection extends StatelessWidget {
   }
 }
 
-class SubscriptionTile extends StatelessWidget {
+
+
+
+class SubscriptionTile extends StatefulWidget {
   final String title;
   final String id;
+  final bool isCancelled; // This still dictates the initial appearance for cancelled items
 
-  const SubscriptionTile({super.key, required this.title, required this.id});
+  const SubscriptionTile({
+    super.key,
+    required this.title,
+    required this.id,
+    this.isCancelled = false,
+  });
+
+  @override
+  State<SubscriptionTile> createState() => _SubscriptionTileState();
+}
+
+class _SubscriptionTileState extends State<SubscriptionTile> {
+  bool _isTapped = false; // Internal state to track if this tile is currently being tapped
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-      subtitle: Text("Subscription ID Number\n$id"),
-      trailing: const Icon(Icons.chevron_right),
-      isThreeLine: true,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => ActivePrivateCarSubscription(
-              subscriptionTitle: title,
-              subscriptionId: id,
-            ),
-          ),
-        );
+    Color backgroundColor;
+    Color textColor;
+
+    if (_isTapped) {
+      backgroundColor = ColorManager.redNotification; // Light red for tapped
+      textColor = Colors.red;
+    } else if (widget.isCancelled) {
+      backgroundColor = ColorManager.white; // Original light red for cancelled
+      textColor = Colors.red;
+    } else {
+      backgroundColor = Colors.white; // Default white for non-cancelled, non-tapped
+      textColor = Colors.black;
+    }
+
+    return GestureDetector(
+      onTapDown: (_) {
+        setState(() {
+          _isTapped = true;
+        });
       },
+      onTapUp: (_) {
+        setState(() {
+          _isTapped = false;
+        });
+        if (widget.isCancelled) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const CancelledSubscriptionDetailsScreen(),
+            ),
+          );
+        } else {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => ActivePrivateCarSubscription(
+                subscriptionTitle: widget.title,
+                subscriptionId: widget.id,
+              ),
+            ),
+          );
+        }
+      },
+      onTapCancel: () {
+        setState(() {
+          _isTapped = false;
+        });
+      },
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        decoration: BoxDecoration(
+          color: backgroundColor,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: ListTile(
+          title: Text(
+            widget.title,
+            style: TextStyle(fontWeight: FontWeight.bold, color: textColor),
+          ),
+          subtitle: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text("Subscription ID Number"),
+              Text(
+                widget.id,
+                style: TextStyle(color: ColorManager.darkGray, fontWeight: FontWeight.bold),
+              ),
+            ],
+          ),
+          trailing: Icon(Icons.chevron_right, color: ColorManager.darkGray),
+          isThreeLine: true,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+        ),
+      ),
     );
   }
 }

@@ -3,6 +3,7 @@ import "package:flutter/material.dart";
 
 import "../complaint/complaint_forms_support_history.dart";
 import "../resources/color_manager.dart";
+import "../resources/routes_manager.dart";
 
 
 class SupportPage extends StatelessWidget {
@@ -16,8 +17,7 @@ class SupportPage extends StatelessWidget {
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () {
-            // Handle back button press
-            Navigator.pop(context);
+            Navigator.pushNamed(context, Routes.HomeRoute);
           },
         ),
         title: Text(

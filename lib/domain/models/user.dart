@@ -6,7 +6,9 @@ part 'user.g.dart';
 @JsonSerializable()
 class User {
   final String? id;
-  final String? first_name; // This property name is correct
+  final String? first_name;
+  final String? last_name;
+
   final String? email;
   final String? phoneNumber; // This property name is correct
   final String? profilePictureUrl;
@@ -16,6 +18,7 @@ class User {
   User({
     this.id,
     this.first_name,
+    this.last_name,
     this.email,
     this.phoneNumber,
     this.profilePictureUrl,

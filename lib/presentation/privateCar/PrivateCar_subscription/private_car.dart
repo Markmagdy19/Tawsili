@@ -12,13 +12,12 @@ import 'success_screen.dart';
 
 class PrivateCarServiceScreen extends StatefulWidget {
   const PrivateCarServiceScreen({super.key});
-
   @override
   _PrivateCarServiceScreenState createState() => _PrivateCarServiceScreenState();
 }
 
 class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
-  bool _isSubscriptionPlanExpanded = true;
+  bool _isSubscriptionPlanExpanded = false;
   bool _isLocationConfirmationExpanded = false;
   bool _isPaymentExpanded = false;
   bool _isFinalConfirmationExpanded = false;
@@ -149,7 +148,7 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
       ),
       body: SingleChildScrollView(
         controller: _scrollController,
-        padding: const EdgeInsets.all(20.0),
+        padding: const EdgeInsets.only(top: 20.0,bottom: 20,),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -161,15 +160,23 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
               isCompleted: _isSubscriptionPlanCompleted,
               onTap: () {
                 setState(() {
+                  // Only expand, don't collapse if not arrow.
+                  if (!_isSubscriptionPlanExpanded) {
+                    _isSubscriptionPlanExpanded = true;
+                    _isLocationConfirmationExpanded = false;
+                    _isPaymentExpanded = false;
+                    _isFinalConfirmationExpanded = false;
+                  }
+                });
+              },
+              onArrowTap: () {
+                setState(() {
                   _isSubscriptionPlanExpanded = !_isSubscriptionPlanExpanded;
-                  _isLocationConfirmationExpanded = false;
-                  _isPaymentExpanded = false;
-                  _isFinalConfirmationExpanded = false;
                 });
               },
               content: SubscriptionPlanContent(onNext: _goToLocationConfirmation),
             ),
-            const SizedBox(height: 15.0),
+            const SizedBox(height: 7.0),
             _buildServiceStep(
               title: 'Location & schedule Confirmation',
               isExpanded: _isLocationConfirmationExpanded,
@@ -177,10 +184,12 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
               onTap: _isSubscriptionPlanCompleted
                   ? () {
                 setState(() {
-                  _isLocationConfirmationExpanded = !_isLocationConfirmationExpanded;
-                  _isSubscriptionPlanExpanded = false;
-                  _isPaymentExpanded = false;
-                  _isFinalConfirmationExpanded = false;
+                  if (!_isLocationConfirmationExpanded) {
+                    _isLocationConfirmationExpanded = true;
+                    _isSubscriptionPlanExpanded = false;
+                    _isPaymentExpanded = false;
+                    _isFinalConfirmationExpanded = false;
+                  }
                 });
               }
                   : () {
@@ -193,6 +202,11 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
 
                 );
               },
+              onArrowTap: () {
+                setState(() {
+                  _isLocationConfirmationExpanded = !_isLocationConfirmationExpanded;
+                });
+              },
               content: LocationConfirmationContent(
                 pickUpAddress: _pickUpAddress,
                 dropOffAddress: _dropOffAddress,
@@ -202,7 +216,7 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
                 onConfirm: _goToPayment,
               ),
             ),
-            const SizedBox(height: 15.0),
+            const SizedBox(height: 7.0),
             _buildServiceStep(
               title: 'Payment',
               isExpanded: _isPaymentExpanded,
@@ -210,10 +224,12 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
               onTap: _isLocationConfirmationCompleted
                   ? () {
                 setState(() {
-                  _isPaymentExpanded = !_isPaymentExpanded;
-                  _isSubscriptionPlanExpanded = false;
-                  _isLocationConfirmationExpanded = false;
-                  _isFinalConfirmationExpanded = false;
+                  if (!_isPaymentExpanded) {
+                    _isPaymentExpanded = true;
+                    _isSubscriptionPlanExpanded = false;
+                    _isLocationConfirmationExpanded = false;
+                    _isFinalConfirmationExpanded = false;
+                  }
                 });
               }
                   : () {
@@ -224,9 +240,14 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
                   ),
                 );
               },
+              onArrowTap: () {
+                setState(() {
+                  _isPaymentExpanded = !_isPaymentExpanded;
+                });
+              },
               content: PaymentContent(onPayNow: _goToFinalConfirmation),
             ),
-            const SizedBox(height: 15.0),
+            const SizedBox(height: 7.0),
             _buildServiceStep(
               title: 'Final Confirmation',
               isExpanded: _isFinalConfirmationExpanded,
@@ -234,10 +255,12 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
               onTap: _isPaymentCompleted
                   ? () {
                 setState(() {
-                  _isFinalConfirmationExpanded = !_isFinalConfirmationExpanded;
-                  _isSubscriptionPlanExpanded = false;
-                  _isLocationConfirmationExpanded = false;
-                  _isPaymentExpanded = false;
+                  if (!_isFinalConfirmationExpanded) {
+                    _isFinalConfirmationExpanded = true;
+                    _isSubscriptionPlanExpanded = false;
+                    _isLocationConfirmationExpanded = false;
+                    _isPaymentExpanded = false;
+                  }
                 });
               }
                   : () {
@@ -247,6 +270,11 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
                     duration: Duration(seconds: 2),
                   ),
                 );
+              },
+              onArrowTap: () {
+                setState(() {
+                  _isFinalConfirmationExpanded = !_isFinalConfirmationExpanded;
+                });
               },
 
               content: _isFinalConfirmationExpanded && _subscriptionFuture != null
@@ -259,7 +287,7 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
                     return Center(child: Text('Error loading subscription: ${snapshot.error}'));
                   } else if (snapshot.hasData) {
                     return FinalConfirmationContent(
-                      subscription: snapshot.data!, // Pass the fetched Subscription object
+                      subscription: snapshot.data!,// Pass the fetched Subscription object
                       onDone: _onFinalConfirmationDone,
                     );
                   } else {
@@ -269,10 +297,15 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
               )
                   : const SizedBox.shrink(),
             ),
+            const SizedBox(height: 100.0),
 
           ],
+
         ),
       ),
+
+
+
       bottomNavigationBar: NavigationBottom(
         selectedIndex: _selectedIndex,
         onItemTapped: _onItemTapped,
@@ -287,14 +320,7 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(15.0),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withOpacity(0.1),
-            spreadRadius: 2,
-            blurRadius: 5,
-            offset: const Offset(0, 3),
-          ),
-        ],
+
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -338,36 +364,31 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
     required String title,
     required bool isExpanded,
     required bool isCompleted,
-    required VoidCallback onTap,
+    required VoidCallback onTap, // This will be for the general tap to expand
+    required VoidCallback onArrowTap, // This will be specifically for the arrow icon
     required Widget content,
   }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 15.0),
-        decoration: BoxDecoration(
-          color: Colors.blue.shade50,
-          borderRadius: BorderRadius.circular(15.0),
-        ),
-        child: Column(
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
+    return Container( // Changed from GestureDetector to Container
+      padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 15.0),
+      decoration: BoxDecoration(
+        color: isExpanded ? Colors.blue.shade50 :ColorManager.BlueNotification,
+        borderRadius: BorderRadius.circular(15.0),
+      ),
+      child: isExpanded
+          ? Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: GestureDetector( // Wrap the text and icon part in a GestureDetector
+                  onTap: onTap, // This will be the general tap handler
                   child: Row(
                     children: [
                       Container(
                         width: 24,
                         height: 24,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: isCompleted ? Colors.blue : (isExpanded ? Colors.blue : Colors.grey.shade400),
-                            width: 2,
-                          ),
-                          color: isCompleted ? Colors.blue : Colors.transparent,
-                        ),
                         child: isCompleted
                             ? const Center(
                           child: Icon(
@@ -376,15 +397,13 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
                             color: Colors.white,
                           ),
                         )
-                            : (isExpanded
-                            ? const Center(
+                            : Center(
                           child: Icon(
-                            Icons.check,
-                            size: 16,
-                            color: Colors.blue,
+                            Icons.circle,
+                            size: 30,
+                            color: Colors.white,
                           ),
-                        )
-                            : null),
+                        ),
                       ),
                       const SizedBox(width: 15.0),
                       Expanded(
@@ -392,7 +411,7 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
                           title,
                           style: const TextStyle(
                             fontSize: 16,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w700,
                           ),
                           softWrap: true,
                         ),
@@ -400,22 +419,80 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
                     ],
                   ),
                 ),
-                Icon(
+              ),
+              GestureDetector( // Wrap the arrow icon in its own GestureDetector
+                onTap: onArrowTap, // This will handle closing the expanded widget
+                child: Icon(
                   isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
-                  color: Colors.grey[600],
+                  color: ColorManager.black,
                   size: 24,
                 ),
-              ],
-            ),
-            if (isExpanded) ...[
-              const SizedBox(height: 10.0),
-              Container(
-                alignment: Alignment.topLeft,
-                padding: const EdgeInsets.only(left: 40.0),
-                child: content,
               ),
             ],
-          ],
+          ),
+          const SizedBox(height: 10.0),
+          Container(
+            alignment: Alignment.topLeft,
+            padding: const EdgeInsets.only(left: 40.0),
+            child: content,
+          ),
+        ],
+      ) : SizedBox(
+        height: 45,
+        child: GestureDetector( // Wrap the entire non-expanded row in a GestureDetector
+          onTap: onTap, // This will handle expanding the widget
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Row(
+                  children: [
+                    Container(
+                      width: 24,
+                      height: 24,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: isCompleted ? Colors.blue : Colors.white,
+                      ),
+                      child: isCompleted
+                          ? const Center(
+                        child: Icon(
+                          Icons.check,
+                          size: 16,
+                          color: Colors.white,
+                        ),
+                      )
+                          : (isExpanded
+                          ? null
+                          : const Center(
+                        child: Icon(
+                          Icons.circle,
+                          size: 30,
+                          color: Colors.white,
+                        ),
+                      )),
+                    ),
+                    const SizedBox(width: 15.0),
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        softWrap: true,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+                color: Colors.grey[600],
+                size: 24,
+              ),
+            ],
+          ),
         ),
       ),
     );

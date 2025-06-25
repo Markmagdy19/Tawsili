@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
+import '../resources/color_manager.dart';
 import '../resources/routes_manager.dart';
 
 class CancellationScreen extends StatelessWidget {
   const CancellationScreen({super.key});
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFEE6E7),
+      backgroundColor: Colors.red[100],
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -26,15 +26,15 @@ class CancellationScreen extends StatelessWidget {
               // Red 'X' image
               Container(
                 padding: const EdgeInsets.all(20.0),
-                decoration: const BoxDecoration(
-                  color: Color(0xFFE44A4A),
+                decoration:  BoxDecoration(
+                  color: ColorManager.transparent,
                   shape: BoxShape.circle,
                 ),
                 child: Image.asset(
                   'assets/images/png/cancel1.png', // Replace with your image path
                   width: 60,
                   height: 60,
-                  color: Colors.white,
+                  // color: Colors.red,
                 ),
               ),
               const SizedBox(height: 32.0),
@@ -48,14 +48,21 @@ class CancellationScreen extends StatelessWidget {
                     fontWeight: FontWeight.bold,
                     color: Colors.grey[800],
                   ),
-                  children: const [
+                  children:  [
                     TextSpan(
-                        text: 'Are you sure you wish to cancel your monthly subscription plan,\n'
+                      text: 'Are you sure you wish to cancel your monthly subscription plan,\n',
+                      style: TextStyle(
+                          color: ColorManager.black,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 18
+                      ),
                     ),
                     TextSpan(
                       text: 'Package#1- ID 12NJ01SR ?',
                       style: TextStyle(
-                        color: Color(0xFFE44A4A), // Make package ID stand out
+                          color: ColorManager.darkGray,
+                          fontWeight: FontWeight.w400,
+                          fontSize: 18
                       ),
                     ),
                   ],
@@ -64,18 +71,16 @@ class CancellationScreen extends StatelessWidget {
               const SizedBox(height: 40.0),
 
               // Buttons
-              Column(
+              Row(
                 children: [
-                  // No, Go Back Button
-                  SizedBox(
-                    width: double.infinity,
+                  Expanded( // Use Expanded to make the button take available space
                     child: OutlinedButton(
                       onPressed: () => Navigator.pop(context),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 16.0),
-                        side: const BorderSide(color: Colors.grey),
+                        side: const BorderSide(color:ColorManager.darkGray,),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(30.0),
+                          borderRadius: BorderRadius.circular(20.0),
                         ),
                       ),
                       child: const Text(
@@ -83,22 +88,22 @@ class CancellationScreen extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 18.0,
                           fontWeight: FontWeight.w600,
+                          color: ColorManager.darkGray,
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 16.0),
+                  const SizedBox(width: 16.0), // Use width for horizontal spacing
 
                   // Yes, Cancel Button
-                  SizedBox(
-                    width: double.infinity,
+                  Expanded( // Use Expanded to make the button take available space
                     child: ElevatedButton(
                       onPressed: () => Navigator.pushNamed(context, Routes.CancelRoute2),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFE44A4A),
+                        backgroundColor: ColorManager.red,
                         padding: const EdgeInsets.symmetric(vertical: 16.0),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(30.0),
+                          borderRadius: BorderRadius.circular(20.0),
                         ),
                       ),
                       child: const Text(

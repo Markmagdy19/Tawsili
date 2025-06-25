@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../resources/color_manager.dart';
+import '../resources/routes_manager.dart';
 
 class CancellationSuccessScreen extends StatelessWidget {
   const CancellationSuccessScreen({super.key});
@@ -6,7 +8,7 @@ class CancellationSuccessScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFEE6E7), // Light pink background
+      backgroundColor: Colors.red[100],
       appBar: AppBar(
         backgroundColor: Colors.transparent, // Make app bar transparent
         elevation: 0, // Remove shadow
@@ -28,15 +30,14 @@ class CancellationSuccessScreen extends StatelessWidget {
               // Red checkmark icon
               Container(
                 padding: const EdgeInsets.all(20.0),
-                decoration: const BoxDecoration(
-                  color: Color(0xFFE44A4A),
+                decoration: BoxDecoration(
+                  color: ColorManager.transparent,
                   shape: BoxShape.circle,
                 ),
                 child: Image.asset(
                   'assets/images/png/cancel2.png',
                   width: 60,
                   height: 60,
-                  color: Colors.white,
                 ),
               ),
               const SizedBox(height: 32.0),
@@ -45,44 +46,41 @@ class CancellationSuccessScreen extends StatelessWidget {
                 'Package# 1- ID 12NJ01SR',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 20.0,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.grey[800],
+                    color: ColorManager.darkGray,
+                    fontWeight: FontWeight.w400,
+                    fontSize: 18
                 ),
               ),
-              const SizedBox(height: 8.0),
+              const SizedBox(height: 4.0),
               Text(
                 'Monthly Subscription',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 20.0,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.grey[800],
+                    color: ColorManager.darkGray,
+                    fontWeight: FontWeight.w400,
+                    fontSize: 18
                 ),
               ),
-              const SizedBox(height: 8.0),
+              const SizedBox(height: 4.0),
               Text(
                 'Cancelled Successfully!',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 20.0,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.grey[800],
+                    color: ColorManager.black,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 18
                 ),
               ),
-              const SizedBox(height: 40.0),
+              const SizedBox(height: 80.0),
               // Back to Home Button
               SizedBox(
-                width: double.infinity, // Make button full width
+                width: 225, // Make button full width
                 child: ElevatedButton.icon(
                   onPressed: () {
-                    // Handle "Back to Home"
-                    // Typically, you'd navigate back to the home screen
-                    // For example: Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (context) => HomeScreen()), (route) => false);
-                    Navigator.pop(context); // Goes back to the previous screen for simplicity
+                    Navigator.pushNamed(context, Routes.HomeRoute);
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF333333), // Dark grey button
+                    backgroundColor:ColorManager.darkGray, // Dark grey button
                     padding: const EdgeInsets.symmetric(vertical: 16.0),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(30.0), // Rounded corners

@@ -3,94 +3,83 @@ import 'package:file_picker/file_picker.dart';
 
 import '../../app/constants.dart';
 
-const String _baseUrl = '${Constants.baseUrl}/v1/complaint'; // Example: '[https://api.yourdomain.com](https://api.yourdomain.com)'
+const String _baseUrl = '${Constants.baseUrl}/v1/complaint';
 
-/// A service class to handle all API interactions using the Dio package.
-/// This class encapsulates API calls, making them reusable and testable.
 class ApiServicee {
-  late Dio _dio; // Dio instance for making HTTP requests
+  late Dio _dio;
 
-  // Constructor for ApiService.
-  // It initializes Dio with a base URL and can include interceptors for logging, etc.
-  ApiService() {
+  // Corrected constructor name to match the class name
+  ApiServicee() {
     _dio = Dio(
       BaseOptions(
-        baseUrl: _baseUrl, // Set the base URL for all requests made with this Dio instance.
-        connectTimeout: const Duration(seconds: 10), // Connection timeout duration.
-        receiveTimeout: const Duration(seconds: 10), // Receive timeout duration.
+        baseUrl: _baseUrl,
+        connectTimeout: const Duration(seconds: 10),
+        receiveTimeout: const Duration(seconds: 10),
         headers: {
-          'Content-Type': 'application/json', // Default content type for requests.
-          'Accept': 'application/json', // Expected response content type.
-          // You might add an Authorization header here if your API requires a token:
-          // 'Authorization': 'Bearer YOUR_AUTH_TOKEN',
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
         },
       ),
     );
 
-    // Optional: Add interceptors for logging requests and responses, or handling errors.
     _dio.interceptors.add(
       LogInterceptor(
-        requestBody: true, // Log request payload.
-        responseBody: true, // Log response payload.
-        requestHeader: true, // Log request headers.
-        responseHeader: false, // Don't log response headers.
-        error: true, // Log errors.
+        requestBody: true,
+        responseBody: true,
+        requestHeader: true,
+        responseHeader: false,
+        error: true,
       ),
     );
   }
 
-  /// Sends a complaint to the API.
-  ///
-  /// [complaintData]: A map containing the complaint details (e.g., serviceType, subject).
-  /// [attachments]: A list of PlatformFile objects to be uploaded as attachments.
-  ///
-  /// Returns a [Response] object from Dio, which contains the API's response.
-  /// Throws a [DioException] if the API call fails.
   Future<Response> submitComplaint({
     required Map<String, dynamic> complaintData,
     List<PlatformFile>? attachments,
   }) async {
     try {
-      // Create a FormData object to handle both text fields and files.
-      // FormData is necessary when uploading files in multipart/form-data format.
       FormData formData = FormData.fromMap(complaintData);
 
-      // If there are attachments, add them to the FormData.
       if (attachments != null && attachments.isNotEmpty) {
         for (var file in attachments) {
-          // Add each file as a MultipartFile.
-          // 'attachments[]' is a common field name for multiple file uploads.
-          // Adjust 'attachments[]' to whatever your backend API expects for file uploads.
-          formData.files.add(
-            MapEntry(
-              'attachments[]', // The field name for the file in your API.
-              // Create a MultipartFile from the file's path and filename.
-              // Make sure the file path is valid and accessible.
-              await MultipartFile.fromFile(
-                file.path!, // Path to the file.
-                filename: file.name, // Original name of the file.
+          if (file.path != null) {
+            formData.files.add(
+              MapEntry(
+                'attachments[]',
+                await MultipartFile.fromFile(
+                  file.path!,
+                  filename: file.name,
+                ),
               ),
-            ),
-          );
+            );
+          } else if (file.bytes != null) {
+            formData.files.add(
+              MapEntry(
+                'attachments[]',
+                MultipartFile.fromBytes(
+                  file.bytes!,
+                  filename: file.name,
+                ),
+              ),
+            );
+          } else {
+            print('Warning: File ${file.name} has no path or bytes, skipping attachment.');
+          }
         }
       }
 
-      // Make a POST request to the '/complaints' endpoint with the FormData.
-      // Adjust the endpoint '/complaints' to your actual API endpoint for submitting complaints.
       final response = await _dio.post(
-        '/complaints', // Your API endpoint for submitting complaints.
-        data: formData, // The data to be sent, including text fields and files.
+        _baseUrl,
+        data: formData,
       );
 
-      return response; // Return the response from the API.
+      return response;
     } on DioException catch (e) {
-      // Catch Dio-specific errors (e.g., network issues, HTTP errors).
       print('Error submitting complaint: ${e.response?.statusCode} - ${e.message}');
-      rethrow; // Rethrow the error to be handled by the caller.
+      rethrow;
     } catch (e) {
-      // Catch any other unexpected errors.
       print('An unexpected error occurred: $e');
-      rethrow; // Rethrow the error.
+      rethrow;
     }
   }
 }

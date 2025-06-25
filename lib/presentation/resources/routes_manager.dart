@@ -8,6 +8,7 @@ import '../Home/Home_screen.dart';
 import '../Notifications/Notification_screen.dart';
 import '../School_bus/subscription_code_entry.dart';
 import '../cancel-subscription/cancel subscription_screen.dart';
+import '../cancel-subscription/cancel_confirmation_screen.dart';
 import '../complaint/complaint.dart';
 import '../onBoarding/onBoarding_view.dart';
 import '../privateCar/Subscription_private_car_package/subscription_details.dart';
@@ -81,6 +82,21 @@ class RouteGenerator {
       case Routes.complaintRoute:
         return MaterialPageRoute(builder: (_) => ComplaintSupportScreen());
     ///////////////////////////////////////////////CancellationScreen///////////
+
+
+
+
+
+      case Routes.CancelRoute2:
+        return MaterialPageRoute(builder: (_) => CancellationSuccessScreen());
+    ///////////////////////////////////////////////CancellationScreen///////////
+
+
+
+
+
+
+
 
 
 

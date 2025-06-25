@@ -1,24 +1,25 @@
 import 'package:flutter/material.dart';
 
+import '../../live_tracking/map.dart'; // Assuming DashedLinePainter is here
+import '../../resources/color_manager.dart'; // Assuming ColorManager is here
+
 class LocationConfirmationContent extends StatelessWidget {
   final String pickUpAddress;
   final String dropOffAddress;
   final String pickUpTime;
   final String dropOffTime;
-  // MODIFIED: The structure of selectedDaysPerWeek now expects a list of maps,
-  // where each map contains a 'day' key, not 'week' and 'days'.
   final List<Map<String, String>> selectedDaysPerWeek;
   final VoidCallback? onConfirm;
 
   const LocationConfirmationContent({
-    Key? key,
+    super.key,
     required this.pickUpAddress,
     required this.dropOffAddress,
     required this.pickUpTime,
     required this.dropOffTime,
     required this.selectedDaysPerWeek,
     this.onConfirm,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -26,15 +27,18 @@ class LocationConfirmationContent extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildSectionTitle('Destination'),
-        _buildBulletText('Pick-Up: $pickUpAddress'),
-        _buildBulletText('Drop-Off: $dropOffAddress'),
-        const SizedBox(height: 20),
-        _buildSectionTitle('Selected Days per Week'),
-        // MODIFIED: Iterate over selectedDaysPerWeek to display individual days.
-        // It now expects maps like {'day': 'MON'}.
+        _buildPickUpDropOffAddresses(),
+        Divider(
+          height: 23,
+          thickness: 1,
+          indent: 20,
+          endIndent: 20,
+          color: ColorManager.BlueNotification,
+        ),
+
+        _buildSectionTitle('Selected Days'),
         if (selectedDaysPerWeek.isNotEmpty)
           ...selectedDaysPerWeek.map((data) {
-            // Ensure 'day' key exists and is not null before accessing
             final String? day = data['day'];
             if (day != null) {
               return _buildSelectedDayText(day);
@@ -42,29 +46,52 @@ class LocationConfirmationContent extends StatelessWidget {
             return const SizedBox.shrink(); // Return an empty widget if 'day' is null
           }).toList()
         else
-          _buildBulletText('No days selected.'), // Handle case with no days selected
+          _buildBulletText('No days selected.'), // Using a more appropriate bullet for this
         const SizedBox(height: 20),
+
         _buildSectionTitle('Scheduled Ride'),
-        _buildBulletText('Pick-Up Time: $pickUpTime'),
-        _buildBulletText('Drop-Off Time: $dropOffTime'),
-        const SizedBox(height: 10),
-        const Text(
-          'Note:',
+        _buildInfoText('Pick-Up Time: $pickUpTime'), // Using a new generic info text widget
+        _buildInfoText('Drop-Off Time: $dropOffTime', icon: Icons.circle,), // Using a new generic info text widget
+        Divider( // Consider if this divider is still needed after the combined address widget
+          height: 23,
+          thickness: 1,
+          indent: 20,
+          endIndent: 20,
+          color: ColorManager.BlueNotification,
+        ),        const Text(
+          'Note!',
           style: TextStyle(
             fontSize: 14,
-            fontWeight: FontWeight.bold,
-            color: Colors.black87,
+            color: ColorManager.darkGray,
           ),
         ),
         const SizedBox(height: 5),
         Text(
           'The driver will arrive after 15 mins',
-          style: TextStyle(
-            fontSize: 13,
-            color: Colors.grey[600],
-          ),
+          style: TextStyle(fontSize: 13,   color: ColorManager.darkGray,),
         ),
-        const SizedBox(height: 30),
+
+        Divider( // Consider if this divider is still needed after the combined address widget
+          height: 40,
+          thickness: 1,
+          indent: 20,
+          endIndent: 20,
+          color: ColorManager.BlueNotification,
+        ),
+
+        _buildSummaryRow('Total Subscription Fees', '400 SAR', Colors.black, isBold: true),
+
+        Divider( // Consider if this divider is still needed after the combined address widget
+          height: 40,
+          thickness: 1,
+          indent: 20,
+          endIndent: 20,
+          color: ColorManager.BlueNotification,
+        ),
+
+
+
+        const SizedBox(height: 80),
         _buildConfirmButton(context),
       ],
     );
@@ -84,18 +111,105 @@ class LocationConfirmationContent extends StatelessWidget {
     );
   }
 
+  Widget _buildPickUpDropOffAddresses() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4.0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Column(
+            children: [
+              const SizedBox(height: 5),
+              Icon(Icons.circle_outlined, color: ColorManager.black, size: 10),
+              SizedBox(
+                height: 50, // Adjust height as needed
+                child: CustomPaint(painter: DashedLinePainter()),
+              ),
+              Icon(Icons.circle, color: ColorManager.black, size: 10),
+            ],
+          ),
+          const SizedBox(width: 15),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Pick-Up Section
+                Text(
+                  'Pick-Up:',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    color: ColorManager.black,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  pickUpAddress,
+                  style: TextStyle(fontSize: 13, color: ColorManager.black),
+                ),
+                const SizedBox(height: 16), // Spacing between pick-up and drop-off
+
+                // Drop-Off Section
+                Text(
+                  'Drop-off:',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    color: ColorManager.black,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  dropOffAddress,
+                  style: TextStyle(fontSize: 13, color: ColorManager.black),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInfoText(String text, {IconData icon = Icons.circle_outlined}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10.0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            icon,
+            size: 10,
+            color: Colors.black,
+          ),
+          const SizedBox(width: 8), // Space between icon and text
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(
+                fontSize: 14,
+                color: Colors.black,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildBulletText(String text) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4.0),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.circle, size: 8, color: Colors.blue),
+          const Icon(Icons.circle, color: Colors.black, size: 8), // Simple bullet
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(fontSize: 14, color: Colors.blue),
+              style: TextStyle(fontSize: 13, color: Colors.grey[600]),
             ),
           ),
         ],
@@ -103,85 +217,94 @@ class LocationConfirmationContent extends StatelessWidget {
     );
   }
 
-  // NEW: Helper method to display a single selected day.
   Widget _buildSelectedDayText(String day) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4.0),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.check_circle, size: 16, color: Colors.green), // Changed icon for clarity
+          const Icon(Icons.check, size: 16, color: Colors.blue),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               day,
-              style: const TextStyle(fontSize: 14, color: Colors.black87, fontWeight: FontWeight.bold),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // Removed the old _buildWeekDaysSummary as it's no longer compatible with the new data structure.
-  /*
-  Widget _buildWeekDaysSummary(String week, String days) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Icon(Icons.circle, size: 8, color: Colors.grey),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  week,
-                  style: const TextStyle(fontSize: 14, color: Colors.grey),
-                ),
+              style: const TextStyle(
+                fontSize: 14,
+                color: Colors.black87,
+                fontWeight: FontWeight.bold,
               ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.only(left: 16.0),
-            child: Text(
-              days,
-              style: const TextStyle(fontSize: 14, color: Colors.blue, fontWeight: FontWeight.bold),
             ),
           ),
         ],
       ),
     );
   }
-  */
 
   Widget _buildConfirmButton(BuildContext context) {
     return Center(
-      child: ElevatedButton(
-        onPressed: () {
-          print('Confirm button tapped in LocationConfirmation!');
-          if (onConfirm != null) {
-            onConfirm!();
-          }
-        },
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.blue,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15.0),
+      child: SizedBox(
+        height: 60,
+        width: 168,
+        child: ElevatedButton(
+          onPressed: () {
+            print('Confirm button tapped in LocationConfirmation!');
+            if (onConfirm != null) {
+              onConfirm!();
+            }
+          },
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.blue,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(15.0),
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 50, vertical: 15),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 50, vertical: 15),
-        ),
-        child: const Text(
-          'Confirm',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
+          child: const Text(
+            'Confirm',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+              color: Colors.white,
+            ),
           ),
         ),
       ),
     );
   }
+
+
+
+
+
+  Widget _buildSummaryRow(String label, String value, Color valueColor, {bool isBold = false}) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 15,
+            color: Colors.black87,
+            fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
+          ),
+        ),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 15,
+            color: valueColor,
+            fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
+          ),
+        ),
+      ],
+    );
+  }
+
+
+
+
+
+
+
+
 }
