@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:tawsilii/presentation/privateCar/PrivateCar_subscription/subscribe_plan.dart';
+import 'package:tawsilii/presentation/privateCar/PrivateCar_subscription/subscribe_plan_Private_car.dart';
+import '../../Home/Home_screen.dart';
 import '../../base/Navigation_Bottom/navigation_bottom.dart';
 import '../../resources/color_manager.dart';
 import '../Subscription_private_car_package/API_service.dart';
@@ -112,7 +113,7 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
       // Navigate to SuccessScreen after animation completes
       Navigator.push(
         context,
-        MaterialPageRoute(builder: (context) => const SuccessScreen()),
+        MaterialPageRoute(builder: (context) => const HomeScreen()),
       );
     });
   }
@@ -141,7 +142,7 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
           style: TextStyle(
             color: Colors.black,
             fontWeight: FontWeight.bold,
-            fontSize: 20,
+            fontSize: 25,
           ),
         ),
         centerTitle: false,
@@ -174,7 +175,7 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
                   _isSubscriptionPlanExpanded = !_isSubscriptionPlanExpanded;
                 });
               },
-              content: SubscriptionPlanContent(onNext: _goToLocationConfirmation),
+              content: SubscriptionPlanPrivateCarContent(onNext: _goToLocationConfirmation),
             ),
             const SizedBox(height: 7.0),
             _buildServiceStep(
@@ -371,8 +372,16 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
     return Container( // Changed from GestureDetector to Container
       padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 15.0),
       decoration: BoxDecoration(
-        color: isExpanded ? Colors.blue.shade50 :ColorManager.BlueNotification,
-        borderRadius: BorderRadius.circular(15.0),
+        gradient: isExpanded
+            ? const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          stops: [0.0, 0.5],
+          colors: [Colors.white, Color(0xFFD1E4FC)],
+        )
+            : null,
+        color: isExpanded ? null : ColorManager.BlueNotification,
+        borderRadius: BorderRadius.circular(25.0),
       ),
       child: isExpanded
           ? Column(
@@ -386,7 +395,7 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
                   onTap: onTap, // This will be the general tap handler
                   child: Row(
                     children: [
-                      Container(
+                      SizedBox(
                         width: 24,
                         height: 24,
                         child: isCompleted

@@ -44,18 +44,29 @@ class _OnBoardingViewState extends ConsumerState<OnBoardingView> {
           SystemNavigator.pop();
         }
       },
-      child: Scaffold(
-        resizeToAvoidBottomInset: false,
-        backgroundColor: ColorManager.white,
-        appBar: _buildAppBar(context, localeNotifier),
-        body: SafeArea(
-          child: Column(
-            children: [
-              const SizedBox(height: AppSize.s20),
-              Expanded(
-                child: _buildBody(state),
-              ),
-            ],
+      child: Container( // Apply gradient to the whole screen
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            stops: [0.0, 1],
+            colors: [Colors.white, Color(0xFFD1E4FC)],
+          ),
+          borderRadius: BorderRadius.circular(25.0),
+        ),
+        child: Scaffold(
+          resizeToAvoidBottomInset: false,
+          backgroundColor: Colors.transparent, // Make Scaffold background transparent to show the Container's gradient
+          appBar: _buildAppBar(context, localeNotifier),
+          body: SafeArea(
+            child: Column(
+              children: [
+                const SizedBox(height: AppSize.s20),
+                Expanded(
+                  child: _buildBody(state),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -63,40 +74,41 @@ class _OnBoardingViewState extends ConsumerState<OnBoardingView> {
   }
 
   PreferredSizeWidget _buildAppBar(BuildContext context, LocaleNotifier localeNotifier) {
-    return AppBar(
-      automaticallyImplyLeading: false,
-      backgroundColor: ColorManager.white,
-      elevation: AppSize.s0,
-      systemOverlayStyle: SystemUiOverlayStyle(
-        statusBarColor: ColorManager.white,
-        statusBarBrightness: Brightness.dark,
-      ),
-      title: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            "Tawsili",
-            style: Theme.of(context).textTheme.displayLarge?.copyWith(
-              color: ColorManager.blue,
-              fontWeight: FontWeight.bold,
-              fontSize: AppSize.s28,
+    return PreferredSize(
+      preferredSize: const Size.fromHeight(AppSize.s100), // Adjust height as needed
+      child: AppBar(
+        automaticallyImplyLeading: false,
+        backgroundColor: Colors.transparent, // AppBar should be transparent to let the background gradient show
+        elevation: AppSize.s0,
+        systemOverlayStyle: SystemUiOverlayStyle(
+          statusBarColor: ColorManager.transparent,
+          statusBarBrightness: Brightness.dark,
+        ),
+        title: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(left: 8.0),
+              child: Image.asset('assets/images/png/Logo.png'),
             ),
-          ),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _buildLanguageDropdown(context, localeNotifier),
-              const SizedBox(width: AppSize.s12),
-              _buildSkipButton(context),
-            ],
-          ),
-        ],
+            Column( // Use a Column to stack the dropdown and skip button
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _buildLanguageDropdown(context, localeNotifier),
+                _buildSkipButton(context),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildLanguageDropdown(BuildContext context, LocaleNotifier localeNotifier) {
+    SizedBox(height: 40);
+
     return DropdownButton<String>(
+
       value: context.locale.languageCode.toUpperCase(),
       icon: Icon(Icons.keyboard_arrow_down, color: ColorManager.black),
       underline: const SizedBox(),
@@ -135,8 +147,8 @@ class _OnBoardingViewState extends ConsumerState<OnBoardingView> {
       child: Text(
         AppStrings.skip.tr(),
         style: Theme.of(context).textTheme.titleSmall?.copyWith(
-          color: ColorManager.blue,
-          fontWeight: FontWeight.bold,
+          color: ColorManager.darkGray,
+          fontWeight: FontWeight.w500,
         ),
       ),
     );
@@ -152,11 +164,11 @@ class _OnBoardingViewState extends ConsumerState<OnBoardingView> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(state.error ?? 'Error loading onboarding data'),
+            // Text(state.error ?? AppStrings.errorLoadingOnboardingData.tr()),
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: () => ref.refresh(onBoardingViewModelProvider),
-              child: const Text('Retry'),
+              child: Text(AppStrings.retry.tr()),
             ),
           ],
         ),
@@ -171,7 +183,10 @@ class _OnBoardingViewState extends ConsumerState<OnBoardingView> {
 
     return Column(
       children: [
+        SizedBox(height: 5,),
+
         Expanded(
+
           child: PageView.builder(
             controller: _pageController,
             itemCount: state.numOfSlides,
@@ -211,7 +226,7 @@ class _BottomNavigation extends ConsumerWidget {
     final bool isLastSlide = sliderViewObject.currentIndex == (sliderViewObject.numOfSlides ?? 0) - 1;
 
     return Container(
-      color: ColorManager.white,
+      color: ColorManager.transparent,
       padding: const EdgeInsets.symmetric(
         vertical: AppPadding.p16,
         horizontal: AppPadding.p24,
@@ -244,7 +259,7 @@ class _BottomNavigation extends ConsumerWidget {
                         decoration: BoxDecoration(
                           color: isActive
                               ? ColorManager.blue
-                              : ColorManager.lightBlue.withOpacity(0.5),
+                              : ColorManager.blue,
                           borderRadius: BorderRadius.circular(isActive ? 6 : 12),
                         ),
                       );
@@ -285,15 +300,16 @@ class _BottomNavigation extends ConsumerWidget {
       child: Container(
         padding: const EdgeInsets.all(AppPadding.p10),
         decoration: BoxDecoration(
-          color: ColorManager.blue.withOpacity(0.1),
+          color: ColorManager.blue,
           shape: BoxShape.circle,
           border: Border.all(color: ColorManager.blue),
         ),
-        child: SvgPicture.asset(
+        child: Image.asset(
           icon,
           width: AppSize.s20,
           height: AppSize.s20,
-          colorFilter: ColorFilter.mode(ColorManager.blue, BlendMode.srcIn),
+          color: ColorManager.white,
+          // colorFilter: ColorFilter.mode(ColorManager.white, BlendMode.srcIn),
         ),
       ),
     );
@@ -315,12 +331,12 @@ class _BottomNavigation extends ConsumerWidget {
           borderRadius: BorderRadius.circular(AppSize.s14),
         ),
         child: Text(
-          AppStrings.finish,
+          AppStrings.finish.tr(),
           style: Theme.of(context).textTheme.labelLarge?.copyWith(
             color: ColorManager.white,
             fontWeight: FontWeight.bold,
           ),
-        ).tr(),
+        ),
       ),
     );
   }
@@ -333,14 +349,16 @@ class OnBoardingPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final double appBarHeight = AppBar().preferredSize.height;
+
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: AppPadding.p16),
       child: ConstrainedBox(
         constraints: BoxConstraints(
           minHeight: MediaQuery.of(context).size.height -
-              Scaffold.of(context).appBarMaxHeight! -
+              appBarHeight -
               MediaQuery.of(context).padding.top -
-              100,
+              100, // Adjusted appBarMaxHeight
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,

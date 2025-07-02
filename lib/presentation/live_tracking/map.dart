@@ -189,9 +189,7 @@ class _MapSscreenState extends State<MapSscreen> {
                   ),
                 ),
                 const Spacer(),
-                // Pushes the next elements to the bottom
 
-                // Combined Ride Information and Driver Details Card
                 Padding(
                   padding: const EdgeInsets.symmetric(
                     vertical: 8.0,
@@ -279,7 +277,7 @@ class _MapSscreenState extends State<MapSscreen> {
                                   size: 10,
                                 ),
                                 SizedBox(
-                                  height: 40, // Height for the dashed line
+                                  height: 40,
                                   child: CustomPaint(
                                     painter: DashedLinePainter(),
                                   ),

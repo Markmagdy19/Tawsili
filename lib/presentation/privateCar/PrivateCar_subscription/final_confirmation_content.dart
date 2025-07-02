@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../live_tracking/map.dart';
+import '../../resources/color_manager.dart';
 import '../Subscription_private_car_package/models.dart';
 
 class FinalConfirmationContent extends StatelessWidget {
@@ -81,34 +83,44 @@ class FinalConfirmationContent extends StatelessWidget {
         ? _formatTime(subscription.time[1].time)
         : 'N/A';
 
-    // For 'selectedDaysPerWeek', we need to transform the 'weekdays' list
-    List<Map<String, String>> formattedDays = [
-      {'week': 'Every Week', 'days': subscription.weekdays.map((day) =>
-      day.substring(0, 1).toUpperCase() + day.substring(1)).join(', ')},
-    ];
+    // Modify this to directly pass the list of weekdays for the new layout
+    List<String> formattedDays = subscription.weekdays.map((day) =>
+    day.substring(0, 1).toUpperCase() + day.substring(1)).toList();
 
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.blue.shade50,
+        color: Colors.transparent,
         borderRadius: BorderRadius.circular(15.0),
       ),
-      padding: const EdgeInsets.all(20.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildSuccessMessage(),
-          const SizedBox(height: 20),
+          const Divider(
+            height: 35,
+            thickness: 1,
+            indent: 20,
+            endIndent: 20,
+            color: ColorManager.divider,
+          ),
           _buildSubscriptionDetailsSection(
             subscription.code,
             _formatDate(subscription.subscriptionDate),
             _formatDate(subscription.subscriptionRenewalDate),
           ),
-          const SizedBox(height: 20),
+
+          const Divider(
+            height: 35,
+            thickness: 1,
+            indent: 20,
+            endIndent: 20,
+            color: ColorManager.divider,
+          ),
           _buildSubscriptionPlanDetailsSection(
             pickUpAddress,
             dropOffAddress,
-            formattedDays,
+            formattedDays, // Pass the list of formatted days
           ),
           const SizedBox(height: 20),
           _buildScheduledRideSection(
@@ -118,7 +130,7 @@ class FinalConfirmationContent extends StatelessWidget {
           const SizedBox(height: 20),
           _buildSubscriptionPaidAmountSection(
             '${subscription.total.toStringAsFixed(2)} SAR',
-            'By Card', // Payment method is static as per your previous code
+            'By Card',
           ),
           const SizedBox(height: 40),
           _buildDoneButton(),
@@ -128,79 +140,103 @@ class FinalConfirmationContent extends StatelessWidget {
   }
 
   Widget _buildSuccessMessage() {
-    return Container(
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: Colors.blue.shade100,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.check_circle_outline, color: Colors.blue.shade800, size: 24),
-          const SizedBox(width: 10),
-          Expanded(
-            child: RichText(
-              text: TextSpan(
-                style: TextStyle(
-                  fontSize: 15,
-                  color: Colors.blue.shade800,
-                  height: 1.4,
-                ),
-                children: [
-                  TextSpan(
-                    text: 'Your Payment is successful & your Private Car Monthly Subscription ',
-                    style: TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  TextSpan(
-                    text: 'is now confirmed!',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                ],
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+
+
+        Expanded(
+          child: RichText(
+            text: TextSpan(
+              style: TextStyle(
+                fontSize: 15,
+                color: Colors.blue.shade800,
+                height: 1.4,
               ),
+              children: [
+                TextSpan(
+                  text: 'Your Payment for Private Car Monthly Subscription is now still Pending.',
+                  style: TextStyle(fontWeight: FontWeight.w700,fontSize: 16,color: ColorManager.blue,fontFamily: 'Poppins'),
+                ),
+
+              ],
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
-
   Widget _buildSubscriptionDetailsSection(String subscriptionId, String subscriptionDate, String renewalDate) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(Icons.receipt_long, color: Colors.black54, size: 20),
+            SizedBox(height: 20),
+            Image.asset(
+              'assets/images/png/Shape.png',
+              width: 25.6,
+              height: 33,
+              color: ColorManager.black,
+            ),
             const SizedBox(width: 8),
-            Text(
-              'Your Subscription',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: Colors.grey.shade700,
-              ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Your Subscription',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                    color: ColorManager.black,
+                  ),
+                ),
+                Text( // Moved this text inside the Column
+                  'Details & Receipt',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: ColorManager.black,
+                  ),
+                ),
+              ],
             ),
           ],
         ),
-        Text(
-          'Details & Receipt',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-            color: Colors.grey.shade700,
-          ),
+        const Divider(
+          height: 35,
+          thickness: 1,
+          indent: 20,
+          endIndent: 20,
+          color: ColorManager.divider,
         ),
-        const SizedBox(height: 15),
-        _buildDetailRow('Subscription ID No.', subscriptionId, Colors.black87),
-        const SizedBox(height: 10),
-        _buildDetailRow('Subscription Date', subscriptionDate, Colors.black87),
-        _buildDetailRow('Renewal Date', renewalDate, Colors.grey),
+        Text('Private Car Service',style: TextStyle(color: ColorManager.darkGray,fontSize: 16,fontWeight: FontWeight.w700),),
+        const Divider(
+          height: 35,
+          thickness: 1,
+          indent: 0,
+          endIndent: 20,
+          color: ColorManager.divider,
+        ),
+        _buildDetailRow('Subscription ID No.', subscriptionId, Colors.black, isBold: true),
+        const Divider(
+          height: 35,
+          thickness: 1,
+          indent: 0,
+          endIndent: 20,
+          color: ColorManager.divider,
+        ),        _buildDetailRow('Subscription Date', subscriptionDate, Colors.black, isBold: true),
+        SizedBox(height: 8,),
+        _buildDetailRow('Renewal Date', renewalDate, Colors.grey,),
       ],
     );
   }
 
-  Widget _buildSubscriptionPlanDetailsSection(String pickUpAddress, String dropOffAddress, List<Map<String, String>> selectedDaysPerWeek) {
+
+
+
+  Widget _buildSubscriptionPlanDetailsSection(String pickUpAddress, String dropOffAddress, List<String> selectedDays) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -214,12 +250,18 @@ class FinalConfirmationContent extends StatelessWidget {
         ),
         const SizedBox(height: 15),
         _buildSectionTitle('Destination'),
-        _buildBulletText('Pick-Up: $pickUpAddress'),
-        _buildBulletText('Drop-Off: $dropOffAddress'),
-        const SizedBox(height: 15),
-        _buildSectionTitle('Selected Days per Week'),
-        ...selectedDaysPerWeek.map((data) =>
-            _buildWeekDaysSummary(data['week']!, data['days']!)).toList(),
+        _buildDashedText('Pick-Up: $pickUpAddress'),
+        // _buildBulletText('Drop-Off: $dropOffAddress'),
+        const Divider(
+          height: 35,
+          thickness: 1,
+          indent: 20,
+          endIndent: 20,
+          color: ColorManager.divider,
+        ),
+        _buildSectionTitle('Selected Days'),
+        // Use a loop to call _buildWeekDayItem for each day
+        ...selectedDays.map((day) => _buildWeekDayItem(day)),
       ],
     );
   }
@@ -229,8 +271,8 @@ class FinalConfirmationContent extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildSectionTitle('Scheduled Ride'),
-        _buildBulletText('Pick-Up Time: $pickUpTime'),
-        _buildBulletText('Drop-Off Time: $dropOffTime'),
+        _buildTimeDetailRow('Pick-Up Time:', pickUpTime, Icons.circle_outlined),
+        _buildTimeDetailRow('Drop-Off Time:', dropOffTime, Icons.circle),
       ],
     );
   }
@@ -241,7 +283,7 @@ class FinalConfirmationContent extends StatelessWidget {
       children: [
         _buildDetailRow('Subscription Paid Amount', paidAmount, Colors.blue, isBold: true),
         const SizedBox(height: 5),
-        _buildDetailRow('Payment Method', paymentMethod, Colors.black54),
+        _buildDetailRow('Payment Method', paymentMethod, ColorManager.darkGray),
       ],
     );
   }
@@ -251,29 +293,28 @@ class FinalConfirmationContent extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Expanded(
-          flex: 1,
+          // flex: 1,
           child: Text(
             label,
+            textAlign: TextAlign.start,
+
             style: TextStyle(
-              fontSize: 14,
-              color: Colors.black87,
+              fontSize: 16,
+              color: Colors.black,
               fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
             ),
-            overflow: TextOverflow.ellipsis,
           ),
         ),
         const SizedBox(width: 8),
         Expanded(
-          flex: 1,
           child: Text(
             value,
             textAlign: TextAlign.end,
             style: TextStyle(
               fontSize: 14,
-              color: valueColor,
+              color: ColorManager.black,
               fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
             ),
-            overflow: TextOverflow.ellipsis,
           ),
         ),
       ],
@@ -286,26 +327,66 @@ class FinalConfirmationContent extends StatelessWidget {
       child: Text(
         title,
         style: const TextStyle(
-          fontSize: 15,
-          fontWeight: FontWeight.bold,
-          color: Colors.black87,
+          fontSize: 16,
+          fontWeight: FontWeight.w700,
+          color: Colors.black,
         ),
       ),
     );
   }
 
-  Widget _buildBulletText(String text) {
+  Widget _buildDashedText(String text) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4.0),
-      child: Row(
+      child:
+      Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.circle, size: 8, color: Colors.blue),
-          const SizedBox(width: 8),
+          Column(
+            children: [
+              SizedBox(height: 5,),
+              Icon(
+                Icons.circle_outlined,
+                color: ColorManager.black,
+                size: 10,
+              ),
+              SizedBox(
+                height: 40,
+                child: CustomPaint(
+                  painter: DashedLinePainter(),
+                ),
+              ),
+              Icon(
+                Icons.circle,
+                color: ColorManager.black,
+                size: 10,
+              ),
+            ],
+          ),
+          const SizedBox(width: 15),
           Expanded(
-            child: Text(
-              text,
-              style: const TextStyle(fontSize: 14, color: Colors.blue),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Pick-Up Location',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    color:ColorManager.black,
+                  ),
+                ),
+
+                const SizedBox(height: 25),
+                Text(
+                  'Drop_off Location',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    color:ColorManager.black,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -313,36 +394,57 @@ class FinalConfirmationContent extends StatelessWidget {
     );
   }
 
-  Widget _buildWeekDaysSummary(String week, String days) {
+  // New widget to display each weekday with a check icon
+  Widget _buildWeekDayItem(String day) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Icon(Icons.circle, size: 8, color: Colors.grey),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  week,
-                  style: const TextStyle(fontSize: 14, color: Colors.grey),
-                ),
-              ),
-            ],
+          Icon(Icons.check, size: 18, color: ColorManager.black), // Check icon
+          const SizedBox(width: 8),
+          Text(
+            day,
+            style: const TextStyle(fontSize: 14, color: Colors.black, fontWeight: FontWeight.bold),
           ),
-          Padding(
-            padding: const EdgeInsets.only(left: 16.0),
-            child: Text(
-              days,
-              style: const TextStyle(fontSize: 14, color: Colors.blue, fontWeight: FontWeight.bold),
+        ],
+      ),
+    );
+  }
+
+  // Modified helper widget for time details with icons and right-aligned time
+  Widget _buildTimeDetailRow(String label, String value, IconData icon) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4.0),
+      child: Row(
+        children: [
+          Icon(
+            icon,
+            color: ColorManager.black,
+            size: 10, // Adjust size as needed
+          ),
+          const SizedBox(width: 8),
+          Text(
+            label, // The label stays on the left
+            style: const TextStyle(
+              fontSize: 14,
+              color: Colors.black,
+              fontWeight: FontWeight.normal,
+            ),
+          ),
+          const Spacer(), // This pushes the next widget to the end
+          Text(
+            value, // The time value is pushed to the right
+            style: const TextStyle(
+              fontSize: 14,
+              color: Colors.black,
+              fontWeight: FontWeight.normal,
             ),
           ),
         ],
       ),
     );
   }
+
 
   Widget _buildDoneButton() {
     return Center(

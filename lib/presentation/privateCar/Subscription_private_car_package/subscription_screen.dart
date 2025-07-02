@@ -1,19 +1,19 @@
 import 'package:flutter/material.dart';
-import '../../complaint/test.dart'; // Assuming this is needed for ActivePrivateCarSubscription
+import '../../complaint/test.dart';
 import '../../resources/color_manager.dart';
 import '../PrivateCar_subscription/private_car.dart';
-import 'active_subscriptions.dart'; // Assuming this is needed for ActivePrivateCarSubscription
+import 'active_subscriptions.dart';
 import 'cancelled_subscription/cancelled_subscription_details.dart';
 
 
-class SubscriptionScreen extends StatefulWidget {
-  const SubscriptionScreen({super.key});
+class PrivateSubscriptionScreen extends StatefulWidget {
+  const PrivateSubscriptionScreen({super.key});
 
   @override
-  State<SubscriptionScreen> createState() => _SubscriptionScreenState();
+  State<PrivateSubscriptionScreen> createState() => _PrivateSubscriptionScreenState();
 }
 
-class _SubscriptionScreenState extends State<SubscriptionScreen> {
+class _PrivateSubscriptionScreenState extends State<PrivateSubscriptionScreen> {
   bool _showSubscriptionBanner = true;
   int selectedIndex = 0;
   PageController _pageController = PageController(); // Add PageController
@@ -43,9 +43,10 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   }
 
 
+  @override
   Widget build(BuildContext context) {
     final List<Color> gradientColors = selectedIndex == 1
-        ? [const Color(0xFFFEEF6FF), const Color(0xFF2C2C2C)] // Colors for Cancelled tab
+        ? [const Color(0xfffeef6ff), const Color(0xFF2C2C2C)] // Colors for Cancelled tab
         : [const Color(0xFFEEF6FF), const Color(0xFF1877F2)]; // Original colors for Active tab
 
     return Container(
@@ -284,7 +285,7 @@ class HeaderSection extends StatelessWidget {
               ),
             ),
           ),
-          Container(
+          SizedBox(
             height: 50,
             child: Row(
               mainAxisAlignment: selectedIndex == 1
@@ -361,7 +362,7 @@ class HeaderSection extends StatelessWidget {
         painter: isSelected
             ? TCustomIndicatorPainter()
             : TSelectedCategoryPainter(isCategorySelected: isSelected),
-        child: Container(
+        child: SizedBox(
           height: 70,
           child: isSelected
               ? Padding(

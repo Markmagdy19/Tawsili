@@ -304,8 +304,7 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                         iconPath: 'assets/images/png/list.bullet.below.rectangle.png',
                         title: 'knowledge_base',
                         onTap: () {
-                          // TODO: Implement navigation to Knowledge Base screen
-                        },
+Navigator.pushNamed(context, Routes.KnoweledgeBaseRoute) ;                       },
                         trailing: Icon(
                           Icons.arrow_forward_ios,
                           size: 16,

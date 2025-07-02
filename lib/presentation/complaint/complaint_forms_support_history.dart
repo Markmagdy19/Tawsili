@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:tawsilii/presentation/complaint/test.dart';
-
 import '../privateCar/Subscription_private_car_package/cancelled_subscription/cancelled_subscription_details.dart';
 import '../resources/color_manager.dart';
 import 'complaint_details/complain_details.dart';
@@ -177,7 +176,7 @@ class HeaderSection extends StatelessWidget {
             left:20,
             right: 17,
             bottom: 0,
-            child: Container(
+            child: SizedBox(
               height: 50, // Adjusted height to match complaint.dart
               child: Row(
                 mainAxisAlignment: selectedIndex == 1
@@ -255,7 +254,7 @@ class HeaderSection extends StatelessWidget {
         painter: isSelected
             ? TCustomIndicatorPainter()
             : TSelectedCategoryPainter(isCategorySelected: isSelected),
-        child: Container(
+        child: SizedBox(
           height: 70, // Adjusted height to match complaint.dart
           child: isSelected
               ? Padding(

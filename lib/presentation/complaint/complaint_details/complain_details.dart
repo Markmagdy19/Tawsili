@@ -259,7 +259,7 @@ class ComplaintConfirmationScreen extends StatelessWidget {
         isSelected
             ? TCustomIndicatorPainter()
             : TSelectedCategoryPainter(isCategorySelected: isSelected),
-        child: Container(
+        child: SizedBox(
           height: 63,
           child:
           isSelected

@@ -10,11 +10,9 @@ class ImageAssets {
   static const String onboardingLogo4 = "$imagePathSvg/onboarding_logo4.svg";
   static const String hollowCircleIc = "$imagePathSvg/hollow_circle_ic.svg";
   static const String solidCircleIc = "$imagePathSvg/solid_circle_ic.svg";
-  static const String leftArrowIc = "$imagePathSvg/left_arrow_ic.svg";
-  static const String rightArrowIc = "$imagePathSvg/right_arrow_ic.svg";
+  static const String rightArrowIc = "$imagePathPng/arrow-right-large.png";
 
   static const String google = "$imagePathPng/google_logo.png";
-  static const String Apple = "$imagePathPng/apple_logo.png";
 
 
 }

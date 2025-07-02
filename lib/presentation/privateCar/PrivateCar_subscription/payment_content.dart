@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart'; // Import file_picker
 
 import '../../resources/color_manager.dart';
 
@@ -13,6 +14,7 @@ class PaymentContent extends StatefulWidget {
 
 class _PaymentContentState extends State<PaymentContent> {
   bool _isOnlinePaymentSelected = true; // Default to Online Payment
+  String _uploadedFileName = ''; // To store the selected file name
 
   @override
   Widget build(BuildContext context) {
@@ -218,7 +220,7 @@ class _PaymentContentState extends State<PaymentContent> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Bank Name
-          _buildInfoRow('Bank Name', 'Bank QNB'),
+        _buildInfoRow('Bank Name', 'Bank QNB'),
         const SizedBox(height: 15),
         // Account No.
         _buildInfoRow('Account No.', '0123456789012345'),
@@ -242,18 +244,14 @@ class _PaymentContentState extends State<PaymentContent> {
             border: Border.all(color: Colors.grey.shade300),
           ),
           child: TextField(
+            controller: TextEditingController(text: _uploadedFileName), // Display selected file name
             decoration: InputDecoration(
               hintText: '--',
               contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
               border: InputBorder.none,
               suffixIcon: IconButton(
                 icon: Icon(Icons.cloud_upload_outlined, color: Colors.grey),
-                onPressed: () {
-                  // Handle upload action
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Upload button pressed!')),
-                  );
-                },
+                onPressed: _pickFile, // Call the file picker method
               ),
             ),
             readOnly: true, // Make it read-only as it's for file selection
@@ -411,11 +409,11 @@ class _PaymentContentState extends State<PaymentContent> {
   Widget _buildPaymentSummary() {
     return Column(
       children: [
-        _buildSummaryRow('Monthly Subscription Fees', '500 SR', Colors.black87),
+        _buildSummaryRow('Monthly Subscription Fees', '500 SAR', Colors.black87),
         const SizedBox(height: 10),
-        _buildSummaryRow('Voucher Discount', '-100 SR', Colors.black),
+        _buildSummaryRow('Voucher Discount', '-100 SAR', Colors.black),
         Divider(height: 30, thickness: 0.7, color: ColorManager.darkGray),
-        _buildSummaryRow('Total Subscription Fees', '400 SR', Colors.black, isBold: true),
+        _buildSummaryRow('Total Subscription Fees', '400 SAR', Colors.black, isBold: true),
       ],
     );
   }
@@ -436,7 +434,7 @@ class _PaymentContentState extends State<PaymentContent> {
           value,
           style: TextStyle(
             fontSize: 15,
-            color: valueColor,
+            color: ColorManager.black,
             fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
           ),
         ),
@@ -465,5 +463,25 @@ class _PaymentContentState extends State<PaymentContent> {
         ),
       ),
     );
+  }
+
+  // Method to handle file picking
+  Future<void> _pickFile() async {
+    FilePickerResult? result = await FilePicker.platform.pickFiles();
+
+    if (result != null) {
+      setState(() {
+        _uploadedFileName = result.files.single.name;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('File selected: $_uploadedFileName')),
+      );
+      // You can also access the file path: result.files.single.path
+    } else {
+      // User canceled the picker
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('File picking canceled.')),
+      );
+    }
   }
 }

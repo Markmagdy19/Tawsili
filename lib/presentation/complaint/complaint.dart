@@ -769,7 +769,7 @@ class ComplaintHeaderSection extends StatelessWidget {
             left: 0,
             right: 0,
             bottom: 0,
-            child: Container(
+            child: SizedBox(
               height: 50,
               child: Row(
                 mainAxisAlignment: selectedIndex == 1
@@ -846,7 +846,7 @@ class ComplaintHeaderSection extends StatelessWidget {
         painter: isSelected
             ? TCustomIndicatorPainter()
             : TSelectedCategoryPainter(isCategorySelected: isSelected),
-        child: Container(
+        child: SizedBox(
           height: 70,
           child: isSelected
               ? Padding(

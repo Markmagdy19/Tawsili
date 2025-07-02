@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:tawsilii/presentation/live_tracking/map.dart';
 import 'package:tawsilii/presentation/resources/strings_manager.dart';
 import '../Authentication/OTP/otp_page.dart';
 import '../Authentication/Login/login_page.dart';
@@ -10,12 +11,14 @@ import '../School_bus/subscription_code_entry.dart';
 import '../cancel-subscription/cancel subscription_screen.dart';
 import '../cancel-subscription/cancel_confirmation_screen.dart';
 import '../complaint/complaint.dart';
+import '../knoweldge-base/knoweldge_base.dart';
 import '../onBoarding/onBoarding_view.dart';
 import '../privateCar/Subscription_private_car_package/subscription_details.dart';
 import '../profile_setup/profile_setup/profile_setup_page.dart';
 import '../profile_setup/welcome_profile/welcome_profile_screen.dart';
 import '../settings/settings_page.dart';
 import '../support/support_screen.dart';
+import '../university_bus/route_time_confirmation/customized_route_time_confirmation.dart';
 
 
 
@@ -38,8 +41,9 @@ class Routes {
   static const String detailsRoute = '/details';
   static const String complaintRoute = '/complaint';
   static const String verifySchoolBusTrackingService  ='/verifySchoolBusTrackingService';
-
-
+  static const String KnoweledgeBaseRoute = '/KnoweledgeBase';
+  static const String TrackRoute = '/Track';
+  static const String CustomizedRouteTimeConfirmationRoute = '/CustomizedRouteTimeConfirmation';
 
 }
 
@@ -83,6 +87,25 @@ class RouteGenerator {
         return MaterialPageRoute(builder: (_) => ComplaintSupportScreen());
     ///////////////////////////////////////////////CancellationScreen///////////
 
+
+
+
+      case Routes.TrackRoute:
+        return MaterialPageRoute(builder: (_) => MapSscreen());
+    ///////////////////////////////////////////////CancellationScreen///////////
+
+
+
+
+      case Routes.KnoweledgeBaseRoute:
+        return MaterialPageRoute(builder: (_) => KnowledgeBaseScreen());
+    ///////////////////////////////////////////////CancellationScreen///////////
+
+
+
+      case Routes.CustomizedRouteTimeConfirmationRoute:
+        return MaterialPageRoute(builder: (_) => CustomizedRouteTimeConfirmationContent( pickUpAddress: '', dropOffAddress: '',));
+    ///////////////////////////////////////////////CancellationScreen///////////
 
 
 

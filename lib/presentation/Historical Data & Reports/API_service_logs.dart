@@ -167,7 +167,6 @@ class RideLogsApi {
       queryParams['date_to'] = DateFormat('yyyy-MM-dd').format(dateTo);
     }
 
-    // Add service type parameter if provided and can be mapped to an ID
     if (serviceType != null && _serviceTypeToIdMap.containsKey(serviceType)) {
       queryParams['service_type_id'] = _serviceTypeToIdMap[serviceType];
     }

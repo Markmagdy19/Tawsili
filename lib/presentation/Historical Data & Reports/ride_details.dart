@@ -321,7 +321,7 @@ class RideDetailsScreen extends StatelessWidget {
                   ),
                   const SizedBox(width: 15.0),
                   Text(
-                    rideLog.driverName ?? 'Driver Name', // Use dynamic driver name
+                    rideLog.driverName ?? 'Mark Magdy', // Use dynamic driver name
                     style: GoogleFonts.poppins(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
@@ -403,7 +403,7 @@ class RideDetailsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               Text(
-                rideLog.complaints ?? 'You\'ve written no complaints on this ride.', // Use dynamic complaints
+                rideLog.complaints ?? 'You\'ve written no complaints on this ride.',
                 style: TextStyle(
                   fontSize: 14,
                   color: ColorManager.darkGray,

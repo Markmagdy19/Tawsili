@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../map/search_location_screen.dart';
 import '../../resources/color_manager.dart';
 
-class SubscriptionPlanContent extends StatefulWidget {
+class SubscriptionPlanPrivateCarContent extends StatefulWidget {
   final Function({
   required String pickUpAddress,
   required String dropOffAddress,
@@ -11,14 +11,15 @@ class SubscriptionPlanContent extends StatefulWidget {
   required List<Map<String, String>> selectedDaysPerWeek,
   })? onNext;
 
-  const SubscriptionPlanContent({super.key, this.onNext});
+
+  const SubscriptionPlanPrivateCarContent({super.key, this.onNext});
 
   @override
-  State<SubscriptionPlanContent> createState() =>
-      _SubscriptionPlanContentState();
+  State<SubscriptionPlanPrivateCarContent> createState() =>
+      _SubscriptionPlanPrivateCarContentState();
 }
 
-class _SubscriptionPlanContentState extends State<SubscriptionPlanContent> {
+class _SubscriptionPlanPrivateCarContentState extends State<SubscriptionPlanPrivateCarContent> {
   final Set<String> _selectedDaysOfWeek = {};
   final TextEditingController _homeAddressController = TextEditingController(
     text: '',
