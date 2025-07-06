@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../live_tracking/map.dart';
 import '../../resources/color_manager.dart';
-import '../../resources/routes_manager.dart';
-import 'customized_route_time_confirmation.dart';
 
 
 
@@ -33,9 +31,8 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
   final double _smallScreenBreakpoint = 600.0;
 
   int? _selectedRoute;
-  // State variables for selected departure and return times for each route card
-  Map<int, String?> _selectedDepartureTimes = {};
-  Map<int, String?> _selectedReturnTimes = {};
+  final Map<int, String?> _selectedDepartureTimes = {};
+  final Map<int, String?> _selectedReturnTimes = {};
 
   bool _areAllFieldsValid() {
     // Implement your validation logic here. For now, always return true.
@@ -103,7 +100,6 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
     );
   }
 
-  // --- Start of new/edited sections based on your image ---
 
   Widget _buildDestinationSection(bool isSmallScreen) {
     return Padding(
@@ -289,7 +285,7 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
     // Determine if this specific route card is the currently selected one
     final bool isThisRouteSelected = _selectedRoute == routeNumber;
 
-    return Center( // Ensures the card takes available horizontal space by centering itself
+    return Center(
       child: SizedBox(
         height: 334,     // Explicit height
         width: 572,      // Explicit width

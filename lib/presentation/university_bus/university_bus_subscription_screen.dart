@@ -70,9 +70,7 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
   void _onCustomizeRouteTime() {
     setState(() {
       _isCustomizingRouteTime = true;
-      // You might want to keep _isRouteTimeConfirmationExpanded true or set it to false
-      // depending on whether you want the overall "Route & Time Confirmation" step to remain expanded.
-      // For this scenario, let's assume it should remain expanded.
+
     });
   }
 
@@ -335,7 +333,14 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
               content: _isCustomizingRouteTime
                   ? CustomizedRouteTimeConfirmationContent( // Display Customized content
                 pickUpAddress: _pickUpAddress,
-                dropOffAddress: _dropOffAddress,
+                dropOffAddress: _dropOffAddress, onChangeDestination: _changeDaysDestination,   onNext: () {
+                setState(() {
+                  _isRouteTimeConfirmationComplete = true;
+                  _isRoutePickUpPointConfirmationExpanded = true;
+                  _isRouteTimeConfirmationExpanded = false;
+                  _isCustomizingRouteTime = false; // Reset customization when moving to next step
+                });
+              },
               )
                   : RouteTimeConfirmationContent( // Display Standard content
                 onNext: () {

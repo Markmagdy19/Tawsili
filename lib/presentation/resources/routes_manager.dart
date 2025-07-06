@@ -102,10 +102,10 @@ class RouteGenerator {
     ///////////////////////////////////////////////CancellationScreen///////////
 
 
-
-      case Routes.CustomizedRouteTimeConfirmationRoute:
-        return MaterialPageRoute(builder: (_) => CustomizedRouteTimeConfirmationContent( pickUpAddress: '', dropOffAddress: '',));
-    ///////////////////////////////////////////////CancellationScreen///////////
+    //
+    //   case Routes.CustomizedRouteTimeConfirmationRoute:
+    //     return MaterialPageRoute(builder: (_) => CustomizedRouteTimeConfirmationContent( pickUpAddress: '', dropOffAddress: '',));
+    // ///////////////////////////////////////////////CancellationScreen///////////
 
 
 
