@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tawsilii/presentation/university_bus/payment-content.dart';
 import 'package:tawsilii/presentation/university_bus/route_pick_up_point_confirmation.dart';
 import 'package:tawsilii/presentation/university_bus/route_time_confirmation/customized_route_time_confirmation.dart';
 import 'package:tawsilii/presentation/university_bus/route_time_confirmation/route_time_confirmation.dart';
@@ -6,7 +7,6 @@ import 'package:tawsilii/presentation/university_bus/subscription_plan_Universit
 
 import '../Home/Home_screen.dart';
 import '../base/Navigation_Bottom/navigation_bottom.dart';
-import '../privateCar/PrivateCar_subscription/payment_content.dart';
 import '../privateCar/Subscription_private_car_package/API_service.dart';
 import '../privateCar/Subscription_private_car_package/models.dart';
 import '../resources/color_manager.dart';
@@ -44,6 +44,8 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
   String _pickUpTime = '';
   String _dropOffTime = '';
   List<Map<String, String>> _selectedDaysPerWeek = [];
+  int? _selectedRoute;
+
 
   Future<Subscription>? _subscriptionFuture;
   final ApiServiceDetails _apiService = ApiServiceDetails();
@@ -67,14 +69,23 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
 
 
 
-  void _onCustomizeRouteTime() {
+  void _onCustomizeRouteTime(int? selectedRoute, String pickUpAddress, List<Map<String, String>> selectedDays){
     setState(() {
       _isCustomizingRouteTime = true;
-
+      _isRouteTimeConfirmationExpanded = true; // Keep this expanded to show the customized content
+      _isRoutePickUpPointConfirmationExpanded = false; // Close next steps
+      _isPaymentExpanded = false;
+      _isFinalConfirmationExpanded = false;
+      // You might want to pass the selected route and other details to the CustomizedRouteTimeConfirmationContent
+      // This is already being handled by the `content` property of _buildServiceStep for 'Route & Time Confirmation'.
     });
   }
 
-  void _goToDaysDestination() {
+  void _goToDaysDestination({
+    int? selectedSubscriptionId,
+    String? subscriptionPlanName,
+    List<Map<String, String>>? selectedFrequency
+  }) {
     setState(() {
       _isSubscriptionPlanCompleted = true;
       _isDaysDestinationExpanded = true;
@@ -83,9 +94,11 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
       _isSubscriptionPlanExpanded = false;
       _isFinalConfirmationExpanded = false;
       _hideUIElements = false;
-      _isCustomizingRouteTime = false; // Reset when going to Days & Destination
+      _isCustomizingRouteTime = false;
     });
+
   }
+
 
   void _changeDaysDestination() {
     setState(() {
@@ -96,7 +109,7 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
       _isFinalConfirmationExpanded = false;
       _hideUIElements = false;
       _isRouteTimeConfirmationComplete = false;
-      _isCustomizingRouteTime = false; // Reset if changing destination goes back to standard route selection
+      _isCustomizingRouteTime = false;
     });
     _scrollController.animateTo(
       _scrollController.position.minScrollExtent,
@@ -106,20 +119,6 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
   }
 
 
-  void _goToLocationConfirmation(
-      ) {
-    setState(() {
-
-
-      _isSubscriptionPlanCompleted = true;
-      _isRoutePickUpPointConfirmationExpanded = true;
-      _isSubscriptionPlanExpanded = false;
-      _isPaymentExpanded = false;
-      _isFinalConfirmationExpanded = false;
-
-      _hideUIElements = true; // Set to true when completed
-    });
-  }
 
   void _goToPayment() {
     setState(() {
@@ -128,7 +127,7 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
       _isRoutePickUpPointConfirmationExpanded = false;
       _isSubscriptionPlanExpanded = false;
       _isFinalConfirmationExpanded = false;
-      _hideUIElements = false; // Ensure UI elements are visible again if needed
+      _hideUIElements = false;
     });
   }
 
@@ -139,10 +138,9 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
       _isPaymentExpanded = false;
       _isSubscriptionPlanExpanded = false;
       _isRoutePickUpPointConfirmationExpanded = false;
-      // --- New: Fetch subscription data when entering final confirmation ---
       _subscriptionFuture = _apiService.fetchSubscriptionDetails();
-      // --- End New ---
-      _hideUIElements = false; // Ensure UI elements are visible again if needed
+
+      _hideUIElements = false;
     });
   }
 
@@ -150,7 +148,7 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
     setState(() {
       _isFinalConfirmationExpanded = false;
       _isFinalConfirmationCompleted = true;
-      _hideUIElements = false; // Ensure UI elements are visible again after completion
+      _hideUIElements = false;
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _scrollController.animateTo(
@@ -333,14 +331,18 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
               content: _isCustomizingRouteTime
                   ? CustomizedRouteTimeConfirmationContent( // Display Customized content
                 pickUpAddress: _pickUpAddress,
-                dropOffAddress: _dropOffAddress, onChangeDestination: _changeDaysDestination,   onNext: () {
-                setState(() {
-                  _isRouteTimeConfirmationComplete = true;
-                  _isRoutePickUpPointConfirmationExpanded = true;
-                  _isRouteTimeConfirmationExpanded = false;
-                  _isCustomizingRouteTime = false; // Reset customization when moving to next step
-                });
-              },
+                dropOffAddress: _dropOffAddress,
+                onChangeDestination: _changeDaysDestination,
+                onNext: () {
+                  setState(() {
+                    _isRouteTimeConfirmationComplete = true;
+                    _isRoutePickUpPointConfirmationExpanded = true;
+                    _isRouteTimeConfirmationExpanded = false;
+                    _isCustomizingRouteTime = false; // Reset customization when moving to next step
+                  });
+                },
+                selectedDaysPerWeek: _selectedDaysPerWeek,
+                selectedRoute: _selectedRoute, // Pass the selected route
               )
                   : RouteTimeConfirmationContent( // Display Standard content
                 onNext: () {
@@ -354,12 +356,17 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
                 pickUpAddress: _pickUpAddress,
                 dropOffAddress: _dropOffAddress,
                 onChangeDestination: _changeDaysDestination,
-                onCustomize: _onCustomizeRouteTime, // Pass the new callback here
+                onCustomize: (selectedRoute, pickUpAddress, selectedDays) { // Modified to receive selectedRoute
+                  setState(() {
+                    _isCustomizingRouteTime = true;
+                    // Store the selected route from the standard view to pass to the customized view
+                    _selectedRoute = selectedRoute; // Add this line
+                  });
+                },
+                selectedDaysPerWeek: _selectedDaysPerWeek,
               ),
             ),
-
-
-            const SizedBox(height: 7.0),
+             const SizedBox(height: 7.0),
 
 
             _buildServiceStep(
@@ -372,12 +379,12 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
                   if (!_isRoutePickUpPointConfirmationExpanded) {
                     _isRoutePickUpPointConfirmationExpanded = true;
                     _isSubscriptionPlanExpanded = false;
-                    _isDaysDestinationExpanded = false; // Close others
-                    _isRouteTimeConfirmationExpanded = false; // Close others
+                    _isDaysDestinationExpanded = false;
+                    _isRouteTimeConfirmationExpanded = false;
                     _isPaymentExpanded = false;
                     _isFinalConfirmationExpanded = false;
                   }
-                  _hideUIElements = false; // Show UI elements when this step is expanded
+                  _hideUIElements = false;
                 });
               }
                   : () {
@@ -415,12 +422,12 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
                   if (!_isPaymentExpanded) {
                     _isPaymentExpanded = true;
                     _isSubscriptionPlanExpanded = false;
-                    _isDaysDestinationExpanded = false; // Close others
-                    _isRouteTimeConfirmationExpanded = false; // Close others
+                    _isDaysDestinationExpanded = false;
+                    _isRouteTimeConfirmationExpanded = false;
                     _isRoutePickUpPointConfirmationExpanded = false;
                     _isFinalConfirmationExpanded = false;
                   }
-                  _hideUIElements = false; // Show UI elements when this step is expanded
+                  _hideUIElements = false;
                 });
               }
                   : () {
@@ -436,7 +443,7 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
                   _isPaymentExpanded = !_isPaymentExpanded;
                 });
               },
-              content: PaymentContent(onPayNow: _goToFinalConfirmation),
+              content: UniversityBusPaymentContent(onPayNow: _goToFinalConfirmation),
             ),
             const SizedBox(height: 7.0),
             _buildServiceStep(
@@ -449,12 +456,12 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
                   if (!_isFinalConfirmationExpanded) {
                     _isFinalConfirmationExpanded = true;
                     _isSubscriptionPlanExpanded = false;
-                    _isDaysDestinationExpanded = false; // Close others
-                    _isRouteTimeConfirmationExpanded = false; // Close others
+                    _isDaysDestinationExpanded = false;
+                    _isRouteTimeConfirmationExpanded = false;
                     _isRoutePickUpPointConfirmationExpanded = false;
                     _isPaymentExpanded = false;
                   }
-                  _hideUIElements = false; // Show UI elements when this step is expanded
+                  _hideUIElements = false;
                 });
               }
                   : () {
@@ -493,7 +500,7 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
             ),
             const SizedBox(height: 100.0),
 
-          ],
+            ],
 
         ),
       ),
@@ -635,7 +642,7 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
           const SizedBox(height: 10.0),
           Container(
             alignment: Alignment.topLeft,
-            padding: const EdgeInsets.only(left: 40.0),
+            padding: const EdgeInsets.only(left: 10.0),
             child: content,
           ),
         ],

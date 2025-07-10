@@ -56,12 +56,12 @@ class _OnBoardingViewState extends ConsumerState<OnBoardingView> {
         ),
         child: Scaffold(
           resizeToAvoidBottomInset: false,
-          backgroundColor: Colors.transparent, // Make Scaffold background transparent to show the Container's gradient
+          backgroundColor: Colors.transparent,
           appBar: _buildAppBar(context, localeNotifier),
           body: SafeArea(
             child: Column(
               children: [
-                const SizedBox(height: AppSize.s20),
+                const SizedBox(height: AppSize.s50),
                 Expanded(
                   child: _buildBody(state),
                 ),
@@ -75,7 +75,7 @@ class _OnBoardingViewState extends ConsumerState<OnBoardingView> {
 
   PreferredSizeWidget _buildAppBar(BuildContext context, LocaleNotifier localeNotifier) {
     return PreferredSize(
-      preferredSize: const Size.fromHeight(AppSize.s100), // Adjust height as needed
+      preferredSize: const Size.fromHeight(AppSize.s120), // Adjust height as needed
       child: AppBar(
         automaticallyImplyLeading: false,
         backgroundColor: Colors.transparent, // AppBar should be transparent to let the background gradient show
@@ -91,7 +91,7 @@ class _OnBoardingViewState extends ConsumerState<OnBoardingView> {
               padding: const EdgeInsets.only(left: 8.0),
               child: Image.asset('assets/images/png/Logo.png'),
             ),
-            Column( // Use a Column to stack the dropdown and skip button
+            Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 _buildLanguageDropdown(context, localeNotifier),
@@ -234,10 +234,9 @@ class _BottomNavigation extends ConsumerWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          // Left placeholder for balance
+
           const SizedBox(width: AppSize.s40),
 
-          // Dot indicators
           Flexible(
             child: LayoutBuilder(
               builder: (context, constraints) {

@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 
-import '../../live_tracking/map.dart'; // Assuming this import is necessary for DashedLinePainter or other elements
-import '../../resources/color_manager.dart'; // Assuming this import is necessary for ColorManager
+import '../../live_tracking/map.dart';
+import '../../resources/color_manager.dart';
 
 class CustomizedRouteTimeConfirmationContent extends StatefulWidget {
   final String pickUpAddress;
   final String dropOffAddress;
   final VoidCallback onChangeDestination;
   final VoidCallback onNext;
+  final int? selectedRoute; // New: Selected route from previous screen
+  final List<Map<String, String>> selectedDaysPerWeek; // New: Selected days from previous screen
 
   const CustomizedRouteTimeConfirmationContent({
     super.key,
@@ -15,6 +17,8 @@ class CustomizedRouteTimeConfirmationContent extends StatefulWidget {
     required this.dropOffAddress,
     required this.onChangeDestination,
     required this.onNext,
+    this.selectedRoute, // Make it nullable if a route might not always be pre-selected
+    required this.selectedDaysPerWeek, // This should always be provided
   });
 
   @override
@@ -24,38 +28,59 @@ class CustomizedRouteTimeConfirmationContent extends StatefulWidget {
 class _CustomizedRouteTimeConfirmationContentState extends State<CustomizedRouteTimeConfirmationContent> {
   final double _smallScreenBreakpoint = 600.0;
 
-  final int? _selectedRoute = 2; // Set Route 2 as initially selected
+  int? _selectedRoute; // Initially set from widget.selectedRoute
   // State variables for selected departure and return times for each route and each day
   // Structure: Map<RouteNumber, Map<Day, Time>>
-  final Map<int, Map<String, String?>> _selectedDepartureTimes = {
-    2: {
-      'Sundays': '9:00 AM', // Pre-select a departure time for Route 2, Sundays
-      'Mondays': null,
-      'Tuesdays': null,
-      'Wednesdays': null,
-    },
-  };
-  final Map<int, Map<String, String?>> _selectedReturnTimes = {
-    2: {
-      'Sundays': '3:00 PM', // Pre-select a return time for Route 2, Sundays
-      'Mondays': null,
-      'Tuesdays': null,
-      'Wednesdays': null,
-    },
-  };
+  final Map<int, Map<String, String?>> _selectedDepartureTimes = {};
+  final Map<int, Map<String, String?>> _selectedReturnTimes = {};
+  String _formattedDays = '';
+
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedRoute = widget.selectedRoute;
+    _formattedDays = _formatDaysForDisplay(widget.selectedDaysPerWeek);
+
+
+    if (_selectedRoute != null) {
+      _selectedDepartureTimes[_selectedRoute!] = {};
+      _selectedReturnTimes[_selectedRoute!] = {};
+
+      for (var dayMap in widget.selectedDaysPerWeek) {
+        String day = dayMap['day']!;
+        // Pre-select a default time for the selected route and day, if available
+        // For example, if Route 2 and Sundays are selected, pre-fill with '9:00 AM' and '3:00 PM'
+        if (_selectedRoute == 2 && day == 'Sundays') {
+          _selectedDepartureTimes[_selectedRoute!]![day] = '9:00 AM';
+          _selectedReturnTimes[_selectedRoute!]![day] = '3:00 PM';
+        } else {
+          _selectedDepartureTimes[_selectedRoute!]![day] = null;
+          _selectedReturnTimes[_selectedRoute!]![day] = null;
+        }
+      }
+    }
+  }
 
   bool _areAllFieldsValid() {
     // Implement your validation logic here. For now, always return true.
     return true;
   }
 
+  String _formatDaysForDisplay(List<Map<String, String>> days) {
+    if (days.isEmpty) {
+      return 'No days selected';
+    }
+    return days.map((dayMap) => dayMap['day']!).join(' | ');
+  }
+
   Widget _buildNextButton(bool isSmallScreen) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 0.0, vertical: 10.0),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.center, // Centered the button
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          SizedBox( // Wrapped the ElevatedButton in a SizedBox for explicit size
+          SizedBox(
             width: 160,
             height: 60,
             child: ElevatedButton(
@@ -146,20 +171,20 @@ class _CustomizedRouteTimeConfirmationContentState extends State<CustomizedRoute
     required List<String> departureTimes,
     required List<String> returnTimes,
     required bool isSmallScreen,
+    required String formattedDays, // New: to display selected days
   }) {
-    return Center( // Ensures the card takes available horizontal space by centering itself
-      child: Card( // Use Card directly for background and elevation
+    return Center(
+      child: Card(
         elevation: 2,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        color: Colors.white, // Card background color
-        // Removed explicit height from SizedBox, let the content define its height
+        color: Colors.white,
         child: SizedBox(
           width: isSmallScreen ? MediaQuery.of(context).size.width * 0.9 : 572,
           child: Padding(
             padding: const EdgeInsets.all(16.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min, // Use min to wrap content height
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Row(
                   children: [
@@ -194,6 +219,10 @@ class _CustomizedRouteTimeConfirmationContentState extends State<CustomizedRoute
                 const SizedBox(height: 10),
 
                 Text(
+                  'Days: $formattedDays', // Display selected days here
+                  style: TextStyle(fontSize: isSmallScreen ? 13 : 14, color: ColorManager.darkGray),
+                ),
+                Text(
                   'Pick-up: $pickUpPoint',
                   style: TextStyle(fontSize: isSmallScreen ? 13 : 14, color: ColorManager.darkGray),
                 ),
@@ -207,41 +236,18 @@ class _CustomizedRouteTimeConfirmationContentState extends State<CustomizedRoute
                       color: ColorManager.darkGray),
                 ),
                 const SizedBox(height: 15),
-                // Removed Expanded from here as parent is SingleChildScrollView
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildDaySection(
-                      routeNumber: routeNumber,
-                      day: 'Sundays',
-                      departureTimes: departureTimes,
-                      returnTimes: returnTimes,
-                      isSmallScreen: isSmallScreen,
-                    ),
-                    const SizedBox(height: 15),
-                    _buildDaySection(
-                      routeNumber: routeNumber,
-                      day: 'Mondays',
-                      departureTimes: departureTimes,
-                      returnTimes: returnTimes,
-                      isSmallScreen: isSmallScreen,
-                    ),
-                    const SizedBox(height: 15),
-                    _buildDaySection(
-                      routeNumber: routeNumber,
-                      day: 'Tuesdays',
-                      departureTimes: departureTimes,
-                      returnTimes: returnTimes,
-                      isSmallScreen: isSmallScreen,
-                    ),
-                    const SizedBox(height: 15),
-                    _buildDaySection(
-                      routeNumber: routeNumber,
-                      day: 'Wednesdays',
-                      departureTimes: departureTimes,
-                      returnTimes: returnTimes,
-                      isSmallScreen: isSmallScreen,
-                    ),
+                    // Only build day sections for the selected days
+                    for (var dayMap in widget.selectedDaysPerWeek)
+                      _buildDaySection(
+                        routeNumber: routeNumber,
+                        day: dayMap['day']!,
+                        departureTimes: departureTimes,
+                        returnTimes: returnTimes,
+                        isSmallScreen: isSmallScreen,
+                      ),
                   ],
                 ),
               ],
@@ -259,6 +265,14 @@ class _CustomizedRouteTimeConfirmationContentState extends State<CustomizedRoute
     required List<String> returnTimes,
     required bool isSmallScreen,
   }) {
+    // Ensure the inner map for the route exists for this day
+    if (!_selectedDepartureTimes.containsKey(routeNumber)) {
+      _selectedDepartureTimes[routeNumber] = {};
+    }
+    if (!_selectedReturnTimes.containsKey(routeNumber)) {
+      _selectedReturnTimes[routeNumber] = {};
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -305,6 +319,7 @@ class _CustomizedRouteTimeConfirmationContentState extends State<CustomizedRoute
             });
           },
         ),
+        const SizedBox(height: 15), // Add spacing between day sections
       ],
     );
   }
@@ -349,7 +364,7 @@ class _CustomizedRouteTimeConfirmationContentState extends State<CustomizedRoute
     final screenWidth = MediaQuery.of(context).size.width;
     final bool isSmallScreen = screenWidth < _smallScreenBreakpoint;
 
-    return SingleChildScrollView( // Primary fix: Wrap the whole Column in SingleChildScrollView
+    return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -361,14 +376,16 @@ class _CustomizedRouteTimeConfirmationContentState extends State<CustomizedRoute
             endIndent: 20,
             color: ColorManager.divider,
           ),
-          // Removed Expanded here, as SingleChildScrollView will provide unbounded height
-          _buildRouteCard(
-            routeNumber: 2,
-            pickUpPoint: 'Lorem ipsum dolor sit amet...',
-            departureTimes: ['8:00 AM', '9:00 AM', '10:00 AM', '11:00 AM', '12:00 PM', '1:00 PM'],
-            returnTimes: ['1:00 PM', '2:00 PM', '3:00 PM', '4:00 PM'],
-            isSmallScreen: isSmallScreen,
-          ),
+          // Conditionally build the route card only if a route is selected
+          if (_selectedRoute != null)
+            _buildRouteCard(
+              routeNumber: _selectedRoute!,
+              pickUpPoint: widget.pickUpAddress, // Use the passed pickUpAddress
+              departureTimes: ['8:00 AM', '9:00 AM', '10:00 AM', '11:00 AM', '12:00 PM', '1:00 PM'],
+              returnTimes: ['1:00 PM', '2:00 PM', '3:00 PM', '4:00 PM'],
+              isSmallScreen: isSmallScreen,
+              formattedDays: _formattedDays, // Pass formatted days
+            ),
           if (_areAllFieldsValid()) _buildNextButton(isSmallScreen),
           SizedBox(height: isSmallScreen ? 15 : 20),
         ],
@@ -387,7 +404,7 @@ class _CustomizedRouteTimeConfirmationContentState extends State<CustomizedRoute
               const SizedBox(height: 5),
               Icon(Icons.circle_outlined, color: ColorManager.blue, size: 10),
               SizedBox(
-                height: 50, // Adjust height as needed
+                height: 50,
                 child: CustomPaint(painter: DashedLinePainter()),
               ),
               Icon(Icons.circle, color: ColorManager.blue, size: 10),
@@ -412,7 +429,7 @@ class _CustomizedRouteTimeConfirmationContentState extends State<CustomizedRoute
                   widget.pickUpAddress,
                   style: TextStyle(fontSize: 13, color: ColorManager.black),
                 ),
-                const SizedBox(height: 16), // Spacing between pick-up and drop-off
+                const SizedBox(height: 16),
 
                 // Drop-Off Section
                 Text(
@@ -436,4 +453,3 @@ class _CustomizedRouteTimeConfirmationContentState extends State<CustomizedRoute
     );
   }
 }
-

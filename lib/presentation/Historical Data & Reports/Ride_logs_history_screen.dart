@@ -17,7 +17,6 @@ class RideLogsHistoryScreen extends StatefulWidget {
 class _RideLogsHistoryScreenState extends State<RideLogsHistoryScreen> {
   late Future<List<RideLog>> _rideLogsFuture; // Future to hold the API call result
 
-  // Keep track of current filter parameters
   DateTime? _filterFromDate;
   DateTime? _filterToDate;
   String? _filterPeriod;

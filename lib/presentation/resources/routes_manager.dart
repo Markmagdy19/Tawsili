@@ -4,13 +4,18 @@ import 'package:tawsilii/presentation/live_tracking/map.dart';
 import 'package:tawsilii/presentation/resources/strings_manager.dart';
 import '../Authentication/OTP/otp_page.dart';
 import '../Authentication/Login/login_page.dart';
+import '../FAQS/FAQS-Details-screen.dart';
+import '../FAQS/FAQS.dart';
 import '../Historical Data & Reports/filter_screen.dart';
 import '../Home/Home_screen.dart';
 import '../Notifications/Notification_screen.dart';
+import '../School_bus/school-bus-subscription-details-screen.dart';
+import '../School_bus/school-bus-tracking.dart';
 import '../School_bus/subscription_code_entry.dart';
 import '../cancel-subscription/cancel subscription_screen.dart';
 import '../cancel-subscription/cancel_confirmation_screen.dart';
 import '../complaint/complaint.dart';
+import '../knoweldge-base/knoweldge-base-details-screen.dart';
 import '../knoweldge-base/knoweldge_base.dart';
 import '../onBoarding/onBoarding_view.dart';
 import '../privateCar/Subscription_private_car_package/subscription_details.dart';
@@ -42,8 +47,13 @@ class Routes {
   static const String complaintRoute = '/complaint';
   static const String verifySchoolBusTrackingService  ='/verifySchoolBusTrackingService';
   static const String KnoweledgeBaseRoute = '/KnoweledgeBase';
+  static const String KnoweledgeBaseDetailsRoute = '/KnoweledgeBaseDetails';
   static const String TrackRoute = '/Track';
   static const String CustomizedRouteTimeConfirmationRoute = '/CustomizedRouteTimeConfirmation';
+  static const String FAQSRoute = '/FAQS';
+  static const String FAQSDetailsRoute = '/FAQSDetails';
+  static const String SchoolBusTrackRoute = '/SchoolBusTrack';
+
 
 }
 
@@ -97,15 +107,30 @@ class RouteGenerator {
 
 
 
-      case Routes.KnoweledgeBaseRoute:
-        return MaterialPageRoute(builder: (_) => KnowledgeBaseScreen());
+      case Routes.SchoolBusTrackRoute:
+        return MaterialPageRoute(builder: (_) => SchoolBusTracking());
     ///////////////////////////////////////////////CancellationScreen///////////
 
 
-    //
-    //   case Routes.CustomizedRouteTimeConfirmationRoute:
-    //     return MaterialPageRoute(builder: (_) => CustomizedRouteTimeConfirmationContent( pickUpAddress: '', dropOffAddress: '',));
+      case Routes.KnoweledgeBaseDetailsRoute:
+        return MaterialPageRoute(builder: (_) => KnowledgeBaseDetailsScreen());
+    ///////////////////////////////////////////////CancellationScreen///////////
+
+
+
+    //   case Routes.FAQSDetailsRoute:
+    //     return MaterialPageRoute(builder: (_) => FAQDetailsScreen(faqId: someValidFaqId,));
     // ///////////////////////////////////////////////CancellationScreen///////////
+
+
+
+      case Routes.KnoweledgeBaseRoute:
+        return MaterialPageRoute(builder: (_) => KnowledgeBaseScreen());
+    ///////////////////////////////////////////////CancellationScreen///////////////
+
+      case Routes.FAQSRoute:
+        return MaterialPageRoute(builder: (_) => FAQSScreen());
+    ///////////////////////////////////////////////CancellationScreen///////////
 
 
 
@@ -113,15 +138,6 @@ class RouteGenerator {
       case Routes.CancelRoute2:
         return MaterialPageRoute(builder: (_) => CancellationSuccessScreen());
     ///////////////////////////////////////////////CancellationScreen///////////
-
-
-
-
-
-
-
-
-
 
 
       case Routes.verifySchoolBusTrackingService:

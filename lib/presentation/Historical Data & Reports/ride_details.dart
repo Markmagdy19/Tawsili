@@ -246,7 +246,6 @@ class RideDetailsScreen extends StatelessWidget {
                 color: ColorManager.divider,
               ),
 
-              // Subscription Plan ID
               _buildDetailRow('Subscription Plan ID', rideLog.planId, isMainDetail: true),
               const SizedBox(height: 10),
               const Divider(
@@ -257,14 +256,12 @@ class RideDetailsScreen extends StatelessWidget {
                 color: ColorManager.divider,
               ),
 
-              // Date of Ride
               _buildDetailRow('Date of Ride', _formatDate(rideLog.date), isMainDetail: true),
               const SizedBox(height: 20),
 
               const Divider(color: Colors.grey),
               const SizedBox(height: 20),
 
-              // Time & Destination Section
               const Text(
                 'Time & Destination',
                 style: TextStyle(
@@ -275,11 +272,9 @@ class RideDetailsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 17),
 
-              // Location #1 (pickupLocation)
               _buildLocationPoint(rideLog.pickupLocation),
               const SizedBox(height: 10),
 
-              // Location #2 (dropOffLocation - check if exists)
               if (rideLog.dropOffLocation != null && rideLog.dropOffLocation!.isNotEmpty)
                 _buildLocationPoint(rideLog.dropOffLocation!),
               const SizedBox(height: 10),

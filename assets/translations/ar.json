@@ -7,9 +7,61 @@
   "welcome_mark": "مرحباً بك يا مارك!",
   "finishing_profile": "إنهاء تفاصيل الملف الشخصي",
   "customer_full_name": "الاسم الكامل للعميل",
-  "edit_personal_info": "تعديل المعلومات الشخصية",
-  "notifications": "الإشعارات",
-  "language": "اللغة",
   "save_proceed": "حفظ ومتابعة",
-  "skip_this_step": "تخطي هذه الخطوة"
+  "skip_this_step": "تخطي هذه الخطوة",
+
+
+  "Support": "الدعم",
+  "edit_personal_info": "تعديل الملف الشخصي",
+  "Notifications": "الإشعارات",
+  "language": "اللغة",
+  "Edit_Profile":"تعديل الملف الشخصي",
+  "Terms_and_Privacy_Policy":"الشروط وسياسة الخصوصية",
+  "Manage_Payment_Method":"إدارة طريقة الدفع",
+  "FAQS":"الأسئلة والأجوبة",
+  "knowledge_Base":"قاعدة المعرفة",
+  "Subscribed_to_School_Bus_Service?":"هل اشتركت في خدمة الباص المدرسي؟",
+  "Click_Here":"اضغط هنا",
+  "Log_Out":"الخروج",
+
+
+
+
+  "Tawsili_Offers_you_a_list_of_services_for_your_convenience":"تقدم لك توصلي \nقائمة خدمــات لراحتك!",
+"You_can_easily_Subscribe_to_a_service_or_two_if_Parent": "يمكنك بسهولة الاشتراك في خدمة أو اثنتين، إذا كنت \nموظفاً و والداً.",
+"Hello": "أهلا بك,",
+ "Tawsili_Services":"خدمات توصيلي",
+  "Private_Car":"سيارة خاصة",
+  "Employees": "الموظفون",
+  "University_Bus":"باص الجامعة",
+  "School_Bus": "باص المدرسة",
+  "Students": "الطلاب",
+  "For_an_easy_booking_process":"لإجراء عملية حجز سهلة,",
+"Continue_with_the_following_steps": "تابــع الخــطوات الــتالية!",
+  "Private_Car_Service": "خدمة السيارة الخاصة",
+"Subscription_Plan": "خطة الاشتراك",
+ "Location_schedule_Confirmation": "تأكيد الموقع والجدول الزمني",
+          "Payment" :"الدفع",
+  "Final_Confirmation": "التأكيد النهائي",
+  "Monthly": "شهرى",
+  "Subscription": "اشتراك",
+  "Destination" : "وجهة الوصول",
+  "Enter_Pick_up_Location": "أدخل موقع الالتقاط",
+  "Drop_off_Location": "أدخل موقع التوصيل",
+  "Pick_Your_Days":"اختر الأيام التي تناسبك",
+  "Set_Your_Fixed_Time": "اضبط وقتك الثابت",
+"Pick_Up_Time": "وقت الالتقاط",
+"Drop-Off Time": "وقت المغادرة",
+  "Sunday": "الأحد",
+  "Monday": "الإثنين",
+  "Tuesday": "الثلاثاء",
+  "Wednesday": "الأربعاء",
+  "Thursday": "الخميس",
+  "Friday": "الجمعه",
+  "Saturday": "السبت"
+
+
+
+
+
 }

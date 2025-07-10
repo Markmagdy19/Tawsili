@@ -1,7 +1,78 @@
 import 'package:flutter/material.dart';
+import 'package:dio/dio.dart'; // Make sure Dio is imported
+import '../../app/constants.dart';
+import '../../domain/models/knoweldge-base/knoweldge-base-details.dart';
+import '../resources/color_manager.dart';
+import '../resources/routes_manager.dart';
 
-class KnowledgeBaseScreen extends StatelessWidget {
+class KnowledgeBaseApiClient {
+  final Dio _dio = Dio();
+
+  Future<List<String>> getKnowledgeBaseTitles() async {
+    try {
+      final response = await _dio.get('${Constants.baseUrl}/v1/knowledge_base?keyword');
+      if (response.statusCode == 200) {
+        final Map<String, dynamic> responseData = response.data;
+        if (responseData['status'] == true && responseData.containsKey('data')) {
+          final List<dynamic> knowledgeBaseList = responseData['data']['knowledge_base'];
+          List<String> titles = [];
+          for (var item in knowledgeBaseList) {
+            if (item.containsKey('title')) {
+              titles.add(item['title'] as String);
+            }
+          }
+          return titles;
+        } else {
+          throw Exception('API error: ${responseData['message']}');
+        }
+      } else {
+        throw Exception('Failed to load titles: Status code ${response.statusCode}');
+      }
+    } catch (e) {
+      print('Error fetching knowledge base titles: $e');
+      throw Exception('Failed to connect to the API or parse data: $e');
+    }
+  }
+
+  Future<KnowledgeBaseDetail> getKnowledgeBaseDetail(int id) async {
+    try {
+      // Assuming your detail API endpoint is something like /v1/knowledge_base/{id}
+      final response = await _dio.get('${Constants.baseUrl}/v1/knowledge_base/$id');
+
+      if (response.statusCode == 200) {
+        final Map<String, dynamic> responseData = response.data;
+        if (responseData['status'] == true && responseData.containsKey('data')) {
+          // Parse the 'data' map directly into your KnowledgeBaseDetail model
+          return KnowledgeBaseDetail.fromJson(responseData['data']);
+        } else {
+          throw Exception('API error: ${responseData['message']}');
+        }
+      } else {
+        throw Exception('Failed to load detail: Status code ${response.statusCode}');
+      }
+    } catch (e) {
+      print('Error fetching knowledge base detail for ID $id: $e');
+      throw Exception('Failed to connect to the API or parse detail data: $e');
+    }
+  }
+}
+
+class KnowledgeBaseScreen extends StatefulWidget {
   const KnowledgeBaseScreen({super.key});
+
+  @override
+  State<KnowledgeBaseScreen> createState() => _KnowledgeBaseScreenState();
+}
+
+class _KnowledgeBaseScreenState extends State<KnowledgeBaseScreen> {
+  late Future<List<String>> _titlesFuture;
+  final KnowledgeBaseApiClient _apiClient = KnowledgeBaseApiClient();
+
+  @override
+  void initState() {
+    super.initState();
+    _titlesFuture = _apiClient.getKnowledgeBaseTitles();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -10,15 +81,21 @@ class KnowledgeBaseScreen extends StatelessWidget {
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () {
-            // Handle back button press
-            Navigator.pop(context); // Example: Pop the current screen
+            Navigator.pop(context);
           },
         ),
-        title: const Text('Knowledge Base'),
-        centerTitle: false, // Align title to the left as in the image
-        elevation: 0, // No shadow for the app bar
-        backgroundColor: Colors.white, // White background for the app bar
-        foregroundColor: Colors.black, // Black text color for the app bar
+        title: const Text(
+          'Knowledge Base',
+          style: TextStyle(
+            fontSize: 25,
+            fontWeight: FontWeight.w600,
+            fontFamily: 'Poppins',
+          ),
+        ),
+        centerTitle: false,
+        elevation: 0,
+        backgroundColor: Colors.white,
+        foregroundColor: Colors.black,
       ),
       body: Column(
         children: [
@@ -27,34 +104,50 @@ class KnowledgeBaseScreen extends StatelessWidget {
             child: TextField(
               decoration: InputDecoration(
                 hintText: 'Type your question',
-                prefixIcon: const Icon(Icons.search), // Search icon on the left
+                prefixIcon: const Icon(Icons.search),
                 suffixIcon: IconButton(
                   icon: const Icon(Icons.search),
                   onPressed: () {
-                    // Handle search icon tap (e.g., submit search)
+                    // Handle search icon tap
                   },
                 ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8.0),
-                  borderSide: BorderSide.none, // No border line
+                  borderSide: BorderSide.none,
                 ),
                 filled: true,
-                fillColor: Colors.grey[200], // Light grey background for the text field
-                contentPadding: const EdgeInsets.symmetric(vertical: 12.0, horizontal: 16.0),
+                fillColor: Colors.white,
+                contentPadding:
+                const EdgeInsets.symmetric(vertical: 12.0, horizontal: 16.0),
               ),
             ),
           ),
           Expanded(
-            child: ListView.separated(
-              itemCount: 10, // Example: 10 list items
-              separatorBuilder: (context, index) => const Divider(
-                height: 1,
-                indent: 16,
-                endIndent: 16,
-                color: Colors.grey, // Grey divider
-              ),
-              itemBuilder: (context, index) {
-                return const KnowledgeBaseListItem();
+            child: FutureBuilder<List<String>>(
+              future: _titlesFuture,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                } else if (snapshot.hasError) {
+                  return Center(child: Text('Error: ${snapshot.error}'));
+                } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
+                  return const Center(child: Text('No knowledge base items found.'));
+                } else {
+                  // Data loaded successfully
+                  final List<String> titles = snapshot.data!;
+                  return ListView.separated(
+                    itemCount: titles.length, // Use actual data count
+                    separatorBuilder: (context, index) => const Divider(
+                      height: 1,
+                      indent: 16,
+                      endIndent: 16,
+                      color: Colors.white,
+                    ),
+                    itemBuilder: (context, index) {
+                      return KnowledgeBaseListItem(title: titles[index]); // Pass the title
+                    },
+                  );
+                }
               },
             ),
           ),
@@ -65,25 +158,31 @@ class KnowledgeBaseScreen extends StatelessWidget {
 }
 
 class KnowledgeBaseListItem extends StatelessWidget {
-  const KnowledgeBaseListItem({super.key});
+  final String title;
+
+  const KnowledgeBaseListItem({
+    super.key,
+    required this.title,
+  });
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
       onTap: () {
-        // Handle tapping on a knowledge base item
-        debugPrint('Item tapped!');
+        Navigator.pushNamed(context, Routes.KnoweledgeBaseDetailsRoute);
+        debugPrint('Item tapped: $title'); // Debug print the tapped title
       },
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
-        child: const Row(
+        child: Row(
           children: [
             Expanded(
               child: Text(
-                'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore.',
+                title, // Use the passed title here
                 style: TextStyle(
-                  fontSize: 16.0,
-                  color: Colors.blue, // Blue text as in the image
+                  fontSize: 14.0,
+                  color: ColorManager.blue,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),

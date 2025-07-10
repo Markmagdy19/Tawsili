@@ -7,9 +7,61 @@
   "welcome_mark": "Welcome, Mark!",
   "finishing_profile": "Finishing up profile details",
   "customer_full_name": "Customer's Full Name",
+
+
+
+  "Support": "Support",
+
   "edit_personal_info": "Edit Personal Information",
-  "notifications": "Notifications",
+  "Notifications": "Notifications",
   "language": "Language",
   "save_proceed": "Save & Proceed",
-  "skip_this_step": "Skip This Step"
+  "skip_this_step": "Skip This Step",
+  "Edit_Profile": "Edit Profile",
+  "Terms_and_Privacy_Policy": "Terms and Privacy Policy",
+  "Manage_Payment_Method": "Manage Payment Method",
+  "FAQS": "FAQS",
+  "knowledge_Base": "knowledge Base",
+  "Subscribed_to_School_Bus_Service?": "Subscribed to School Bus Service?",
+  "Click_Here": "Click Here",
+  "Log_Out": "Log Out",
+
+
+
+  "Hello": "Hello,",
+   "Tawsili_Offers_you_a_list_of_services_for_your_convenience":"Tawsili Offers you\na list of services for your convenience!",
+  "You_can_easily_Subscribe_to_a_service_or_two,if_Parent": "You can easily Subscribe to a service or two, if you're\nboth an Employee and a Parent.",
+"Tawsili_Services": "Tawsili Services",
+  "Private_Car":"Private Car",
+  "Employees":"Employees",
+  "University_Bus":"University Bus",
+"Students": "Students",
+
+"Private_Car_Service": "Private Car Service",
+"For_an_easy_booking_process": "For an easy booking Process",
+  "Continue_with_the_following_steps":"Continue with the following steps",
+
+  "Subscription_Plan":"Subscription Plan",
+
+  "Location_schedule_Confirmation":"Location & schedule Confirmation ",
+  "Payment" :"Payment",
+  "Final_Confirmation": "Final Confirmation",
+  "Monthly": "Monthly",
+  "Subscription": "Subscription",
+"Destination": "Destination",
+  "Enter_Pick_up_Location": "Enter Pick up Location",
+  "Drop_off_Location": "Drop off Location",
+"Pick_Your_Days": "Pick Your Days",
+  "Set_Your_Fixed_Time": "Set Your Fixed Time",
+  "Pick_Up_Time": "Pick Up Time",
+  "Sunday": "Sunday",
+  "Monday": "Monday",
+  "Tuesday": "Tuesday",
+  "Wednesday": "Wednesday",
+  "Thursday": "Thursday",
+  "Friday": "Friday",
+  "Saturday": "Saturday"
+
+
+
 }

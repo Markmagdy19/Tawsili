@@ -1,7 +1,8 @@
-import 'package:flutter/foundation.dart'; import 'package:flutter/material.dart'; import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:tawsilii/presentation/resources/color_manager.dart';
-import 'dart:ui' as ui; // Import for ui.Image
-import 'package:flutter/gestures.dart'; // Import for gesture recognizers
+import 'package:flutter/gestures.dart';
 
 class RoutePickUpPointConfirmationContent extends StatefulWidget {
   final String pickUpAddress;
@@ -31,8 +32,10 @@ class _RoutePickUpPointConfirmationContentState
   LatLng? _selectedPickUpPoint;
   String _selectedPickUpPointName = '';
   GoogleMapController? _mapController;
-  BitmapDescriptor? _userLocationIcon; // To store the custom icon for user's location
-  Map<String, BitmapDescriptor> _customStopIcons = {}; // To store custom icons for each bus stop
+  BitmapDescriptor?
+  _userLocationIcon;
+  Map<String, BitmapDescriptor> _customStopIcons =
+      {}; // To store custom icons for each bus stop
 
   final List<LatLng> _busRoutePoints = [
     const LatLng(30.110357, 31.377417),
@@ -46,22 +49,33 @@ class _RoutePickUpPointConfirmationContentState
     {
       'name': 'Current Location',
       'location': const LatLng(30.111500, 31.378000),
-      'iconAsset': 'assets/images/png/pick-up-point.png', // Placeholder asset for first stop
+      'iconAsset':
+          'assets/images/png/pick-up-point.png',
+      'time': '5 mins',
+
     },
     {
       'name': 'Pick-up Point',
       'location': const LatLng(30.109000, 31.376000),
-      'iconAsset': 'assets/images/png/marker_green.png', // Placeholder asset for second stop
+      'iconAsset':
+      'assets/images/png/pick-up-point.png',      'time': '8 mins',
+
     },
     {
       'name': 'First Stop',
       'location': const LatLng(30.112000, 31.379500),
-      'iconAsset': 'assets/images/png/marker_red.png', // Placeholder asset for third stop
+      'iconAsset':
+      'assets/images/png/pick-up-point.png',
+      'time': '12 mins',
+
     },
     {
       'name': 'Second Stop',
       'location': const LatLng(30.108000, 31.375000),
-      'iconAsset': 'assets/images/png/marker_purple.png', // Placeholder asset for fourth stop
+      'iconAsset':
+      'assets/images/png/pick-up-point.png',
+      'time': '15 mins',
+
     },
   ];
 
@@ -69,7 +83,7 @@ class _RoutePickUpPointConfirmationContentState
   void initState() {
     super.initState();
     _loadCustomMarkerIcon(); // Load the user's specific location icon
-    _loadAllStopIcons();    // Load unique icons for each bus stop
+    _loadAllStopIcons(); // Load unique icons for each bus stop
     if (_busStops.isNotEmpty) {
       _selectedPickUpPoint = _busStops[0]['location'];
       _selectedPickUpPointName = _busStops[0]['name'];
@@ -91,7 +105,6 @@ class _RoutePickUpPointConfirmationContentState
     }
   }
 
-
   Future<void> _loadAllStopIcons() async {
     for (var stop in _busStops) {
       final String stopName = stop['name'];
@@ -101,20 +114,27 @@ class _RoutePickUpPointConfirmationContentState
         try {
           ImageConfiguration imageConfiguration;
           if (iconAsset == 'assets/images/png/pick-up-point.png') {
-            imageConfiguration = const ImageConfiguration(size: Size(150, 150)); // Larger size
+            imageConfiguration = const ImageConfiguration(
+              size: Size(5500, 5500),
+            ); // Larger size
           } else {
-            imageConfiguration = const ImageConfiguration(size: Size(100, 100)); // Original size for others
+            imageConfiguration = const ImageConfiguration(
+              size: Size(30, 5),
+            ); // Original size for others
           }
 
-          final BitmapDescriptor customIcon = await BitmapDescriptor.fromAssetImage(
-            imageConfiguration,
-            iconAsset,
-          );
+          final BitmapDescriptor customIcon =
+              await BitmapDescriptor.fromAssetImage(
+                imageConfiguration,
+                iconAsset,
+              );
           setState(() {
             _customStopIcons[stopName] = customIcon;
           });
         } catch (e) {
-          debugPrint("Failed to load icon for $stopName from asset $iconAsset: $e");
+          debugPrint(
+            "Failed to load icon for $stopName from asset $iconAsset: $e",
+          );
         }
       }
     }
@@ -123,23 +143,29 @@ class _RoutePickUpPointConfirmationContentState
   @override
   Widget build(BuildContext context) {
     Set<Marker> markers = {};
-
-    // Marker for the bus route start point
     markers.add(
       Marker(
         markerId: const MarkerId('busRouteStart'),
         position: _busRoutePoints.first,
-        icon: _userLocationIcon ?? BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueBlue), // Reusing user location icon or default blue
+        icon:
+            _userLocationIcon ??
+            BitmapDescriptor.defaultMarkerWithHue(
+              BitmapDescriptor.hueBlue,
+            ), // Reusing user location icon or default blue
         infoWindow: const InfoWindow(title: 'BUS Route Start'),
       ),
     );
 
-    // Marker for the drop-off point
+
     markers.add(
       Marker(
         markerId: const MarkerId('dropOffPoint'),
         position: _busRoutePoints.last,
-        icon: _userLocationIcon ?? BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed), // Reusing user location icon or default red
+        icon:
+            _userLocationIcon ??
+            BitmapDescriptor.defaultMarkerWithHue(
+              BitmapDescriptor.hueRed,
+            ), // Reusing user location icon or default red
         infoWindow: const InfoWindow(title: 'Drop-Off'),
       ),
     );
@@ -148,12 +174,15 @@ class _RoutePickUpPointConfirmationContentState
       Marker(
         markerId: const MarkerId('userLocation'),
         position: const LatLng(30.110357, 31.377417), // User's current location
-        icon: _userLocationIcon ?? BitmapDescriptor.defaultMarker, // Use loaded custom icon for user, or a generic default
+        icon:
+            _userLocationIcon ??
+            BitmapDescriptor
+                .defaultMarker, // Use loaded custom icon for user, or a generic default
         infoWindow: const InfoWindow(title: 'Your Location'),
       ),
     );
 
-    // Markers for each bus stop with unique image assets
+
     for (var stop in _busStops) {
       final LatLng stopLocation = stop['location'];
       final String stopName = stop['name'];
@@ -163,10 +192,14 @@ class _RoutePickUpPointConfirmationContentState
         Marker(
           markerId: MarkerId(stopName),
           position: stopLocation,
-          // Use the specific custom icon for this stop if loaded, otherwise fallback to default markers
-          icon: _customStopIcons[stopName] ?? (isSelected
-              ? BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueCyan) // Selected color
-              : BitmapDescriptor.defaultMarker), // Default color
+
+          icon:
+              _customStopIcons[stopName] ??
+              (isSelected
+                  ? BitmapDescriptor.defaultMarkerWithHue(
+                    BitmapDescriptor.hueCyan,
+                  ) // Selected color
+                  : BitmapDescriptor.defaultMarker), // Default color
           infoWindow: InfoWindow(title: stopName),
           onTap: () {
             setState(() {
@@ -210,9 +243,10 @@ class _RoutePickUpPointConfirmationContentState
             borderRadius: BorderRadius.circular(15.0),
             child: GoogleMap(
               initialCameraPosition: CameraPosition(
-                target: _busRoutePoints.isNotEmpty
-                    ? _busRoutePoints[0]
-                    : const LatLng(0, 0), // Default center if no points
+                target:
+                    _busRoutePoints.isNotEmpty
+                        ? _busRoutePoints[0]
+                        : const LatLng(0, 0), // Default center if no points
                 zoom: 13.0,
               ),
               onMapCreated: (controller) {
@@ -220,21 +254,22 @@ class _RoutePickUpPointConfirmationContentState
               },
               markers: markers,
               polylines: polylines,
-              // Add gesture recognizers to ensure map responsiveness
-              gestureRecognizers: <Factory<OneSequenceGestureRecognizer>>{
-                Factory<OneSequenceGestureRecognizer>(
+
+              gestureRecognizers:
+                  <Factory<OneSequenceGestureRecognizer>>{
+                    Factory<OneSequenceGestureRecognizer>(
                       () => EagerGestureRecognizer(),
-                ),
-                Factory<VerticalDragGestureRecognizer>(
+                    ),
+                    Factory<VerticalDragGestureRecognizer>(
                       () => VerticalDragGestureRecognizer(),
-                ),
-                Factory<HorizontalDragGestureRecognizer>(
+                    ),
+                    Factory<HorizontalDragGestureRecognizer>(
                       () => HorizontalDragGestureRecognizer(),
-                ),
-                Factory<ScaleGestureRecognizer>(
+                    ),
+                    Factory<ScaleGestureRecognizer>(
                       () => ScaleGestureRecognizer(),
-                ),
-              }.toSet(),
+                    ),
+                  }.toSet(),
             ),
           ),
         ),
@@ -253,7 +288,9 @@ class _RoutePickUpPointConfirmationContentState
                 ),
               ),
               Text(
-                '5 mins', // This would be dynamic based on user location and pick-up point
+                _selectedPickUpPointName.isNotEmpty
+                    ? _busStops.firstWhere((stop) => stop['location'] == _selectedPickUpPoint, orElse: () => {'time': ''})['time']
+                    : 'Not Selected', // Dynamic based on selected point
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
@@ -266,19 +303,18 @@ class _RoutePickUpPointConfirmationContentState
         const SizedBox(height: 30),
         Center(
           child: ElevatedButton(
-            onPressed: _selectedPickUpPoint != null
-                ? () {
-
-              widget.onConfirm();
-            }
-                : null, // Disable button if no point is selected
+            onPressed:
+                _selectedPickUpPoint != null
+                    ? () {
+                      widget.onConfirm();
+                    }
+                    : null, // Disable button if no point is selected
             style: ElevatedButton.styleFrom(
               backgroundColor: ColorManager.blue,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10.0),
               ),
-              padding:
-              const EdgeInsets.symmetric(horizontal: 50, vertical: 15),
+              padding: const EdgeInsets.symmetric(horizontal: 50, vertical: 15),
             ),
             child: const Text(
               'Confirm',

@@ -32,9 +32,9 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
     super.didChangeDependencies();
     final currentLocaleCode = context.locale.languageCode;
     final newSelectedLanguage =
-    (currentLocaleCode == LanguageType.ENGLISH.getValue())
-        ? 'English'
-        : 'العربية';
+        (currentLocaleCode == LanguageType.ENGLISH.getValue())
+            ? 'English'
+            : 'العربية';
 
     if (_selectedLanguage != newSelectedLanguage) {
       setState(() {
@@ -43,7 +43,6 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
     }
   }
 
-  // Custom widget to represent a menu item as seen in the design
   Widget _buildMenuItem({
     required String iconPath,
     required String title,
@@ -53,7 +52,6 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
     double iconWidth = 20,
     double iconHeight = 20,
     TextStyle? textStyle, // Add this parameter
-
   }) {
     return InkWell(
       onTap: onTap,
@@ -72,12 +70,13 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
             Expanded(
               child: Text(
                 title.tr(),
-                style: textStyle ?? const TextStyle(
-
-                  fontSize: 14,
-                  color: Colors.black,
-                  fontWeight: FontWeight.w500,
-                ),
+                style:
+                    textStyle ??
+                    const TextStyle(
+                      fontSize: 14,
+                      color: Colors.black,
+                      fontWeight: FontWeight.w500,
+                    ),
               ),
             ),
             if (trailing != null) trailing,
@@ -93,8 +92,8 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
     final userProfileAsyncValue = ref.watch(userProfileProvider);
 
     // Get the bottom safe area padding and a reasonable height for the nav bar
-    final double bottomPadding = MediaQuery.of(context).padding.bottom + kBottomNavigationBarHeight;
-
+    final double bottomPadding =
+        MediaQuery.of(context).padding.bottom + kBottomNavigationBarHeight;
 
     return Scaffold(
       backgroundColor: ColorManager.semiTransparentWhite,
@@ -103,7 +102,12 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
           Expanded(
             child: SingleChildScrollView(
               child: Padding(
-                padding: const EdgeInsets.only(top: 40.0, left: 20.0, right: 20.0), // Consistent padding for the whole content
+                padding: const EdgeInsets.only(
+                  top: 40.0,
+                  left: 20.0,
+                  right: 20.0,
+                ),
+                // Consistent padding for the whole content
                 child: Container(
                   width: double.infinity, // Ensure it takes full width
                   decoration: BoxDecoration(
@@ -123,83 +127,113 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                     children: <Widget>[
                       // User Profile Section
                       userProfileAsyncValue.when(
-                        data: (user) => Padding(
-                          padding: const EdgeInsets.all(20.0),
-                          child: Column(
-                            children: [
-                              Row(
+                        data:
+                            (user) => Padding(
+                              padding: const EdgeInsets.all(20.0),
+                              child: Column(
                                 children: [
-                                  userProfileAsyncValue.when(
-                                    data: (user) => CircleAvatar(
-                                      radius: 30,
-                                      backgroundImage: user.profilePictureUrl != null && user.profilePictureUrl!.isNotEmpty
-                                          ? NetworkImage(user.profilePictureUrl!)
-                                          : const AssetImage('assets/images/png/profile_pic.png') as ImageProvider,
-                                    ),
-                                    loading: () => const CircleAvatar(
-                                      radius: 30,
-                                      child: CircularProgressIndicator(),
-                                    ),
-                                    error: (err, stack) => const CircleAvatar(
-                                      radius: 30,
-                                      backgroundImage: AssetImage('assets/images/png/profile_pic.png'),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 15.0),
-                                  Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                  Row(
                                     children: [
                                       userProfileAsyncValue.when(
-                                        data: (user) => Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              '${user.first_name ?? ''} ${user.last_name ?? ''}', // Combine first and last name
-                                              style: const TextStyle(
-                                                fontSize: 24,
-                                                fontWeight: FontWeight.bold,
+                                        data:
+                                            (user) => CircleAvatar(
+                                              radius: 30,
+                                              backgroundImage:
+                                                  user.profilePictureUrl !=
+                                                              null &&
+                                                          user
+                                                              .profilePictureUrl!
+                                                              .isNotEmpty
+                                                      ? NetworkImage(
+                                                        user.profilePictureUrl!,
+                                                      )
+                                                      : const AssetImage(
+                                                            'assets/images/png/profile_pic.png',
+                                                          )
+                                                          as ImageProvider,
+                                            ),
+                                        loading:
+                                            () => const CircleAvatar(
+                                              radius: 30,
+                                              child:
+                                                  CircularProgressIndicator(),
+                                            ),
+                                        error:
+                                            (err, stack) => const CircleAvatar(
+                                              radius: 30,
+                                              backgroundImage: AssetImage(
+                                                'assets/images/png/profile_pic.png',
                                               ),
                                             ),
-                                            const SizedBox(height: 4),
-                                            Text(
-                                              user.email ?? 'No Email Provided',
-                                              style: const TextStyle(
-                                                fontSize: 13,
-                                                color: ColorManager.darkGray,
-                                              ),
-                                            ),
-                                            const SizedBox(height: 4),
-                                            Text(
-                                              user.phoneNumber ?? 'No Phone Number Provided',
-                                              style: const TextStyle(
-                                                fontSize: 13,
-                                                color: ColorManager.darkGray,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        loading: () => const Text(
-                                          'Loading...',
-                                          style: TextStyle(
-                                            fontSize: 24,
-                                            fontWeight: FontWeight.bold,
+                                      ),
+                                      const SizedBox(width: 15.0),
+                                      Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          userProfileAsyncValue.when(
+                                            data:
+                                                (user) => Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  children: [
+                                                    Text(
+                                                      '${user.first_name ?? ''} ${user.last_name ?? ''}',
+                                                      // Combine first and last name
+                                                      style: const TextStyle(
+                                                        fontSize: 24,
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                      ),
+                                                    ),
+                                                    const SizedBox(height: 4),
+                                                    Text(
+                                                      user.email ??
+                                                          'No Email Provided',
+                                                      style: const TextStyle(
+                                                        fontSize: 13,
+                                                        color:
+                                                            ColorManager
+                                                                .darkGray,
+                                                      ),
+                                                    ),
+                                                    const SizedBox(height: 4),
+                                                    Text(
+                                                      user.phoneNumber ??
+                                                          'No Phone Number Provided',
+                                                      style: const TextStyle(
+                                                        fontSize: 13,
+                                                        color:
+                                                            ColorManager
+                                                                .darkGray,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                            loading:
+                                                () => const Text(
+                                                  'Loading...',
+                                                  style: TextStyle(
+                                                    fontSize: 24,
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
+                                                ),
+                                            error:
+                                                (err, stack) => const Text(
+                                                  'User Name',
+                                                  style: TextStyle(
+                                                    fontSize: 24,
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
+                                                ),
                                           ),
-                                        ),
-                                        error: (err, stack) => const Text(
-                                          'User Name',
-                                          style: TextStyle(
-                                            fontSize: 24,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
+                                        ],
                                       ),
                                     ],
                                   ),
                                 ],
                               ),
-                            ],
-                          ),
-                        ),
+                            ),
                         loading: () => const CircularProgressIndicator(),
                         error: (err, stack) => Text('Error: $err'),
                       ),
@@ -207,9 +241,12 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                       // Edit Personal Info
                       _buildMenuItem(
                         iconPath: 'assets/images/png/edit-01.png',
-                        title: 'Edit Profile',
+                        title: 'edit_personal_info'.tr(),
                         onTap: () {
-                          Navigator.pushReplacementNamed(context, Routes.ProfileSetup);
+                          Navigator.pushReplacementNamed(
+                            context,
+                            Routes.ProfileSetup,
+                          );
                         },
                         trailing: Icon(
                           Icons.arrow_forward_ios,
@@ -222,13 +259,18 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                           fontWeight: FontWeight.bold, // This makes it bold
                         ),
                       ),
-                      const Divider(indent: 20, endIndent: 20, thickness: 0.5, color: Colors.grey),
+                      const Divider(
+                        indent: 20,
+                        endIndent: 20,
+                        thickness: 0.5,
+                        color: Colors.grey,
+                      ),
 
                       // Notifications
                       _buildMenuItem(
                         iconPath: 'assets/images/png/notification.png',
                         iconColor: ColorManager.black,
-                        title: 'notifications',
+                        title: 'Notifications'.tr(),
                         iconWidth: 17,
                         iconHeight: 22,
                         trailing: Switch(
@@ -246,7 +288,7 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                       // Support
                       _buildMenuItem(
                         iconPath: 'assets/images/png/gearshape.png',
-                        title: 'support',
+                        title: "Support".tr(),
                         onTap: () {
                           Navigator.pushNamed(context, Routes.supportRoute);
                         },
@@ -260,7 +302,7 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                       // Manage Payment Method
                       _buildMenuItem(
                         iconPath: 'assets/images/png/cash.png',
-                        title: 'manage_payment_method',
+                        title: 'Manage_Payment_Method'.tr(),
                         onTap: () {
                           // TODO: Implement navigation to Manage Payment Method screen
                         },
@@ -271,10 +313,9 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                         ),
                       ),
 
-                      // Terms and Privacy Policy
                       _buildMenuItem(
                         iconPath: 'assets/images/png/Group 627.png',
-                        title: 'terms_and_privacy_policy',
+                        title: 'Terms_and_Privacy_Policy'.tr(),
                         onTap: () {
                           // TODO: Implement navigation to Terms and Privacy Policy screen
                         },
@@ -285,12 +326,11 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                         ),
                       ),
 
-                      // FAQs
                       _buildMenuItem(
                         iconPath: 'assets/images/png/help.png',
-                        title: 'FAQS',
+                        title: 'FAQS'.tr(),
                         onTap: () {
-                          // TODO: Implement navigation to FAQs screen
+                          Navigator.pushNamed(context, Routes.FAQSRoute);
                         },
                         trailing: Icon(
                           Icons.arrow_forward_ios,
@@ -301,10 +341,15 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
 
                       // Knowledge Base
                       _buildMenuItem(
-                        iconPath: 'assets/images/png/list.bullet.below.rectangle.png',
-                        title: 'knowledge_base',
+                        iconPath:
+                            'assets/images/png/list.bullet.below.rectangle.png',
+                        title: 'knowledge_Base',
                         onTap: () {
-Navigator.pushNamed(context, Routes.KnoweledgeBaseRoute) ;                       },
+                          Navigator.pushNamed(
+                            context,
+                            Routes.KnoweledgeBaseRoute,
+                          );
+                        },
                         trailing: Icon(
                           Icons.arrow_forward_ios,
                           size: 16,
@@ -312,11 +357,21 @@ Navigator.pushNamed(context, Routes.KnoweledgeBaseRoute) ;                      
                         ),
                       ),
 
-                      const Divider(indent: 20, endIndent: 20, thickness: 0.5, color: Colors.grey),
+                      const Divider(
+                        indent: 20,
+                        endIndent: 20,
+                        thickness: 0.5,
+                        color: Colors.grey,
+                      ),
 
                       // Language Section Title
                       Padding(
-                        padding: const EdgeInsets.only(left: 20.0, right: 20.0, top: 10.0, bottom: 5.0),
+                        padding: const EdgeInsets.only(
+                          left: 20.0,
+                          right: 20.0,
+                          top: 10.0,
+                          bottom: 5.0,
+                        ),
                         child: Row(
                           children: [
                             Image.asset(
@@ -344,7 +399,10 @@ Navigator.pushNamed(context, Routes.KnoweledgeBaseRoute) ;                      
                             title: Text(
                               'english'.tr(),
                               style: TextStyle(
-                                color: _selectedLanguage == 'English' ? ColorManager.blue : Colors.black,
+                                color:
+                                    _selectedLanguage == 'English'
+                                        ? ColorManager.blue
+                                        : Colors.black,
                                 fontSize: 16,
                               ),
                             ),
@@ -354,20 +412,30 @@ Navigator.pushNamed(context, Routes.KnoweledgeBaseRoute) ;                      
                               if (value != null) {
                                 setState(() {
                                   _selectedLanguage = value;
-                                  localeNotifier.setLocale(context, ENGLISH_LOCAL);
+                                  localeNotifier.setLocale(
+                                    context,
+                                    ENGLISH_LOCAL,
+                                  );
                                 });
                               }
                             },
                             activeColor: ColorManager.blue,
-                            fillColor: MaterialStateProperty.all(ColorManager.blue),
+                            fillColor: MaterialStateProperty.all(
+                              ColorManager.blue,
+                            ),
                             controlAffinity: ListTileControlAffinity.trailing,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 20.0),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 20.0,
+                            ),
                           ),
                           RadioListTile<String>(
                             title: Text(
                               'العربية '.tr(),
                               style: TextStyle(
-                                color: _selectedLanguage == 'العربية' ? ColorManager.blue : Colors.black,
+                                color:
+                                    _selectedLanguage == 'العربية'
+                                        ? ColorManager.blue
+                                        : Colors.black,
                                 fontSize: 16,
                               ),
                             ),
@@ -377,14 +445,21 @@ Navigator.pushNamed(context, Routes.KnoweledgeBaseRoute) ;                      
                               if (value != null) {
                                 setState(() {
                                   _selectedLanguage = value;
-                                  localeNotifier.setLocale(context, ARABIC_LOCAL);
+                                  localeNotifier.setLocale(
+                                    context,
+                                    ARABIC_LOCAL,
+                                  );
                                 });
                               }
                             },
                             activeColor: ColorManager.blue,
-                            fillColor: MaterialStateProperty.all(ColorManager.blue),
+                            fillColor: MaterialStateProperty.all(
+                              ColorManager.blue,
+                            ),
                             controlAffinity: ListTileControlAffinity.trailing,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 20.0),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 20.0,
+                            ),
                           ),
                         ],
                       ),
@@ -398,10 +473,16 @@ Navigator.pushNamed(context, Routes.KnoweledgeBaseRoute) ;                      
                       ),
                       InkWell(
                         onTap: () {
-                          Navigator.pushNamed(context, Routes.verifySchoolBusTrackingService);
+                          Navigator.pushNamed(
+                            context,
+                            Routes.verifySchoolBusTrackingService,
+                          );
                         },
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 15.0, horizontal: 20.0),
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 15.0,
+                            horizontal: 20.0,
+                          ),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -416,17 +497,17 @@ Navigator.pushNamed(context, Routes.KnoweledgeBaseRoute) ;                      
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      'Subscribed to School Bus Service?'.tr(),
+                                      'Subscribed_to_School_Bus_Service?'.tr(),
                                       style: const TextStyle(
                                         fontSize: 16,
                                         color: Colors.black,
                                         fontWeight: FontWeight.w700,
                                       ),
-                                      softWrap: false,          // Prevents text from wrapping to the next line
-
+                                      softWrap:
+                                          false, // Prevents text from wrapping to the next line
                                     ),
                                     Text(
-                                      'Click Here'.tr(),
+                                      'Click_Here'.tr(),
                                       style: const TextStyle(
                                         fontSize: 14,
                                         color: Colors.blue,
@@ -455,7 +536,7 @@ Navigator.pushNamed(context, Routes.KnoweledgeBaseRoute) ;                      
                           ),
                         ),
                       ),
-                      // Add the Divider here if it's meant to separate this section from the logout
+
                       const Divider(
                         height: 23,
                         thickness: 1,
@@ -464,8 +545,8 @@ Navigator.pushNamed(context, Routes.KnoweledgeBaseRoute) ;                      
                         color: ColorManager.divider,
                       ),
 
-
-                      const SizedBox(height: 20), // Spacing before Log Out button
+                      const SizedBox(height: 20),
+                      // Spacing before Log Out button
 
                       // Log Out Button
                       InkWell(
@@ -479,19 +560,28 @@ Navigator.pushNamed(context, Routes.KnoweledgeBaseRoute) ;                      
                                 MaterialPageRoute(
                                   builder: (context) => SignInScreen(),
                                 ),
-                                    (Route<dynamic> route) => false,
+                                (Route<dynamic> route) => false,
                               );
-                              Dialogs.showSnackbar(context, 'Signed out successfully!');
+                              Dialogs.showSnackbar(
+                                context,
+                                'Signed out successfully!',
+                              );
                             }
                           } catch (e) {
                             if (context.mounted) {
                               Navigator.pop(context);
-                              Dialogs.showSnackbar(context, 'Failed to sign out: $e');
+                              Dialogs.showSnackbar(
+                                context,
+                                'Failed to sign out: $e',
+                              );
                             }
                           }
                         },
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 15.0, horizontal: 20.0),
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 15.0,
+                            horizontal: 20.0,
+                          ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.start,
                             children: [
@@ -503,7 +593,7 @@ Navigator.pushNamed(context, Routes.KnoweledgeBaseRoute) ;                      
                               ),
                               const SizedBox(width: 15),
                               Text(
-                                'log out'.tr(),
+                                'Log_Out'.tr(),
                                 style: const TextStyle(
                                   fontSize: 18,
                                   color: Colors.black,
@@ -514,8 +604,7 @@ Navigator.pushNamed(context, Routes.KnoweledgeBaseRoute) ;                      
                           ),
                         ),
                       ),
-                      // Crucial Change: Add padding at the bottom of the scrollable content
-                      // to make space for the fixed bottom navigation bar of the parent Scaffold.
+
                       SizedBox(height: bottomPadding),
                     ],
                   ),

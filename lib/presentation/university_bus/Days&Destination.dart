@@ -1,3 +1,4 @@
+// Days&Destination.dart
 import 'package:flutter/material.dart';
 
 import '../map/search_location_screen.dart';
@@ -100,111 +101,111 @@ class _DaysDestinationContentState extends State<DaysDestinationContent> {
 
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
-           horizontalPadding,  verticalPadding,0,0),
+          horizontalPadding,  verticalPadding,0,0),
 
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildPickYourDaysSelection(isSmallScreen),
-            const Divider(
-              height: 40,
-              thickness: 1,
-              indent: 20,
-              endIndent: 20,
-              color: ColorManager.divider,
-            ),
-            _buildDestinationSection(isSmallScreen),
-            const Divider(
-              height: 23,
-              thickness: 1,
-              indent: 20,
-              endIndent: 20,
-              color: ColorManager.divider,
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start, // Align children to the start
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 8, // Diameter of the circle
-                      height: 8, // Diameter of the circle
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: ColorManager.darkGray, // Color of the outline
-                          width: 1.0, // Thickness of the outline
-                        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildPickYourDaysSelection(isSmallScreen),
+          const Divider(
+            height: 40,
+            thickness: 1,
+            indent: 20,
+            endIndent: 20,
+            color: ColorManager.divider,
+          ),
+          _buildDestinationSection(isSmallScreen),
+          const Divider(
+            height: 23,
+            thickness: 1,
+            indent: 20,
+            endIndent: 20,
+            color: ColorManager.divider,
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start, // Align children to the start
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 8, // Diameter of the circle
+                    height: 8, // Diameter of the circle
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: ColorManager.darkGray, // Color of the outline
+                        width: 1.0, // Thickness of the outline
                       ),
                     ),
-                    SizedBox(width: 8), // Space between circle and text
-                    Text(
-                      'Address 1',
-                      style: TextStyle(
+                  ),
+                  SizedBox(width: 8), // Space between circle and text
+                  Text(
+                    'Address 1',
+                    style: TextStyle(
+                      color: ColorManager.darkGray,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w300,
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 5),
+              Row(
+                children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
                         color: ColorManager.darkGray,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w300,
+                        width: 1.0,
                       ),
                     ),
-                  ],
-                ),
-                SizedBox(height: 5),
-                Row(
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: ColorManager.darkGray,
-                          width: 1.0,
-                        ),
-                      ),
+                  ),
+                  SizedBox(width: 8),
+                  Text(
+                    'Address 2',
+                    style: TextStyle(
+                      color: ColorManager.darkGray,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w300,
                     ),
-                    SizedBox(width: 8),
-                    Text(
-                      'Address 2',
-                      style: TextStyle(
+                  ),
+                ],
+              ),
+              SizedBox(height: 5),
+              Row(
+                children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
                         color: ColorManager.darkGray,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w300,
+                        width: 1.0,
                       ),
                     ),
-                  ],
-                ),
-                SizedBox(height: 5),
-                Row(
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: ColorManager.darkGray,
-                          width: 1.0,
-                        ),
-                      ),
+                  ),
+                  SizedBox(width: 8),
+                  Text(
+                    'Address 3',
+                    style: TextStyle(
+                      color: ColorManager.darkGray,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w300,
                     ),
-                    SizedBox(width: 8),
-                    Text(
-                      'Address 3',
-                      style: TextStyle(
-                        color: ColorManager.darkGray,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w300,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            SizedBox(height: 30),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          SizedBox(height: 30),
 
-            if (_areAllFieldsValid()) _buildNextButton(isSmallScreen),
-             SizedBox(height: 20),
-          ],
+          if (_areAllFieldsValid()) _buildNextButton(isSmallScreen),
+          SizedBox(height: 20),
+        ],
 
       ),
     );

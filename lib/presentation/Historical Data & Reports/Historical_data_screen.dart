@@ -3,6 +3,7 @@ import "package:flutter/material.dart";
 import "../resources/color_manager.dart";
 import "../resources/routes_manager.dart";
 import "Ride_logs_history_screen.dart";
+import "Subscription_logs_history-screen.dart";
 
 
 class HistoricalDataScreen extends StatelessWidget {
@@ -92,7 +93,7 @@ class HistoricalDataScreen extends StatelessWidget {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) => const RideLogsHistoryScreen(),
+                    builder: (context) => const SubscriptionLogsHistoryScreen(),
                   ),
                 );
                 print('Subscription History tapped');

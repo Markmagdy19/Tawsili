@@ -120,7 +120,7 @@ class RideLogsApi {
   final Dio _dio = Dio(); // Initialize Dio instance
 
   // A simple mapping from service type string to ID (YOU NEED TO VERIFY THESE IDs WITH YOUR BACKEND)
-  Map<String, int> _serviceTypeToIdMap = {
+  final Map<String, int> _serviceTypeToIdMap = {
     'Private Car': 1, // Example ID
     'University Bus': 2, // Example ID
     'School Bus': 3, // Example ID
@@ -176,13 +176,13 @@ class RideLogsApi {
       // Make a GET request to the ride logs endpoint using Constants.baseUrl
       // Use queryParameters to automatically handle URL encoding
       final response = await _dio.get(
-        '${Constants.baseUrl}/v1/history/subscriptions',
+        '${Constants.baseUrl}/v1/history/rides?page&service_type_id&date_from&date_to',
         queryParameters: queryParams, // Pass parameters here
       );
 
-      // Check if the request was successful (status code 200)
+
       if (response.statusCode == 200) {
-        // Access the 'data' object first, then the 'subscriptions' array within it
+
         final Map<String, dynamic> responseBody = response.data;
 
         if (responseBody.containsKey('data') && responseBody['data'].containsKey('subscriptions')) {

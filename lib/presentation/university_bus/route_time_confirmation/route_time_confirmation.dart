@@ -1,3 +1,4 @@
+// route_time_confirmation.dart
 import 'package:flutter/material.dart';
 
 import '../../live_tracking/map.dart';
@@ -10,8 +11,8 @@ class RouteTimeConfirmationContent extends StatefulWidget {
   final String pickUpAddress;
   final String dropOffAddress;
   final VoidCallback onChangeDestination;
-  final VoidCallback onCustomize;
-
+  final Function(int? selectedRoute, String pickUpAddress, List<Map<String, String>> selectedDays) onCustomize; // Modified
+  final List<Map<String, String>> selectedDaysPerWeek;
 
   const RouteTimeConfirmationContent({
     super.key,
@@ -20,7 +21,7 @@ class RouteTimeConfirmationContent extends StatefulWidget {
     required this.dropOffAddress,
     required this.onChangeDestination,
     required this.onCustomize,
-
+    required this.selectedDaysPerWeek,
   });
 
   @override
@@ -35,8 +36,32 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
   final Map<int, String?> _selectedReturnTimes = {};
 
   bool _areAllFieldsValid() {
-    // Implement your validation logic here. For now, always return true.
+    // Check if a route is selected
+    if (_selectedRoute == null) {
+      return false;
+    }
+
+    // Check if a departure time is selected for the chosen route
+    if (_selectedDepartureTimes[_selectedRoute!] == null) {
+      return false;
+    }
+
+    // Check if a return time is selected for the chosen route
+    if (_selectedReturnTimes[_selectedRoute!] == null) {
+      return false;
+    }
+
+    // If all conditions are met, the fields are valid
     return true;
+  }
+
+  // Helper to format the selected days
+  String _formatDaysForDisplay(List<Map<String, String>> days) {
+    if (days.isEmpty) {
+      return 'No days selected';
+    }
+    // Formats the list of maps like [{'day': 'Sunday'}, {'day': 'Monday'}] to 'Sunday | Monday'
+    return days.map((dayMap) => dayMap['day']!).join(' | ');
   }
 
   Widget _buildNextButton(bool isSmallScreen) {
@@ -50,11 +75,10 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
             height: 60,
             child: ElevatedButton(
               onPressed: () {
-                widget.onCustomize(); // Call the new callback here
-
-              }, // Add your onPressed function
+                widget.onCustomize(_selectedRoute, widget.pickUpAddress, widget.selectedDaysPerWeek); // Pass data here
+              },
               style: ElevatedButton.styleFrom(
-                backgroundColor: ColorManager.BlueNotification, // Different color for distinction
+                backgroundColor: ColorManager.BlueNotification,
                 padding: EdgeInsets.symmetric(horizontal: 0, vertical: 15),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
@@ -71,9 +95,8 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
             ),
           ),
 
-          SizedBox(width: 10), // Add spacing between buttons
+          SizedBox(width: 10),
 
-          // Second Button (Next)
           SizedBox(
             width: 160,
             height: 60,
@@ -119,7 +142,7 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
               ),
               TextButton(
                 onPressed: () {
-                  widget.onChangeDestination(); // Call the new callback here
+                  widget.onChangeDestination();
                   debugPrint('Change Destination Tapped!');
                 },
                 child: Text(
@@ -151,7 +174,7 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
                   text: 'Standard Times',
                   style: TextStyle(
                     fontSize: 16,
-                    fontWeight: FontWeight.w300, // Unbolded
+                    fontWeight: FontWeight.w300,
                     color: ColorManager.black,
                   ),
                 ),
@@ -160,11 +183,10 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
           ),
 
           const SizedBox(height: 15),
-          // Route Cards will be built here, passing in selection state and callbacks
           _buildRouteCard(
             routeNumber: 1,
-            days: 'Sun | Mon | Tues | Wed |',
-            pickUpPoint: 'Lorem ipsum dolor sit amet...',
+            days: _formatDaysForDisplay(widget.selectedDaysPerWeek),
+            pickUpPoint: widget.pickUpAddress,
             departureTimes: ['8:00 AM', '9:00 AM', '10:00 AM', '11:00 AM', '12:00 PM', '1:00 PM'],
             returnTimes: ['1:00 PM', '2:00 PM', '3:00 PM', '4:00 PM'],
             isSmallScreen: isSmallScreen,
@@ -184,8 +206,8 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
           const SizedBox(height: 15),
           _buildRouteCard(
             routeNumber: 2,
-            days: 'Sun | Mon | Tues | Wed |',
-            pickUpPoint: 'Lorem ipsum dolor sit amet...',
+            days: _formatDaysForDisplay(widget.selectedDaysPerWeek),
+            pickUpPoint: widget.pickUpAddress,
             departureTimes: ['8:00 AM', '9:00 AM', '10:00 AM', '11:00 AM'],
             returnTimes: ['1:00 PM', '2:00 PM', '3:00 PM', '4:00 PM'],
             isSmallScreen: isSmallScreen,
@@ -205,8 +227,8 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
           const SizedBox(height: 15),
           _buildRouteCard(
             routeNumber: 3,
-            days: 'Sun | Mon | Tues | Wed |',
-            pickUpPoint: 'Lorem ipsum dolor sit amet...',
+            days: _formatDaysForDisplay(widget.selectedDaysPerWeek),
+            pickUpPoint: widget.pickUpAddress,
             departureTimes: ['8:00 AM', '9:00 AM', '10:00 AM', '11:00 AM'],
             returnTimes: ['1:00 PM', '2:00 PM', '3:00 PM', '4:00 PM'],
             isSmallScreen: isSmallScreen,
@@ -226,8 +248,8 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
           const SizedBox(height: 15),
           _buildRouteCard(
             routeNumber: 4,
-            days: 'Sun | Mon | Tues | Wed |',
-            pickUpPoint: 'Lorem ipsum dolor sit amet...',
+            days: _formatDaysForDisplay(widget.selectedDaysPerWeek),
+            pickUpPoint: widget.pickUpAddress,
             departureTimes: ['8:00 AM', '9:00 AM', '10:00 AM', '11:00 AM'],
             returnTimes: ['1:00 PM', '2:00 PM', '3:00 PM', '4:00 PM'],
             isSmallScreen: isSmallScreen,
@@ -247,8 +269,8 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
           const SizedBox(height: 15),
           _buildRouteCard(
             routeNumber: 5,
-            days: 'Sun | Mon | Tues | Wed |',
-            pickUpPoint: 'Lorem ipsum dolor sit amet...',
+            days: _formatDaysForDisplay(widget.selectedDaysPerWeek),
+            pickUpPoint: widget.pickUpAddress,
             departureTimes: ['8:00 AM', '9:00 AM', '10:00 AM', '11:00 AM'],
             returnTimes: ['1:00 PM', '2:00 PM', '3:00 PM', '4:00 PM'],
             isSmallScreen: isSmallScreen,
@@ -277,31 +299,29 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
     required List<String> departureTimes,
     required List<String> returnTimes,
     required bool isSmallScreen,
-    String? selectedDepartureTime, // New: current selected departure time for this card
-    String? selectedReturnTime,    // New: current selected return time for this card
-    required ValueChanged<String> onDepartureTimeSelected, // New: callback for departure time selection
-    required ValueChanged<String> onReturnTimeSelected,    // New: callback for return time selection
+    String? selectedDepartureTime,
+    String? selectedReturnTime,
+    required ValueChanged<String> onDepartureTimeSelected,
+    required ValueChanged<String> onReturnTimeSelected,
   }) {
-    // Determine if this specific route card is the currently selected one
     final bool isThisRouteSelected = _selectedRoute == routeNumber;
 
     return Center(
       child: SizedBox(
-        height: 334,     // Explicit height
-        width: 572,      // Explicit width
-        child: Card( // Use Card directly for background and elevation
+        height: 334,
+        width: 572,
+        child: Card(
           elevation: 2,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          color: Colors.white, // Card background color
+          color: Colors.white,
           child: Padding(
             padding: const EdgeInsets.all(16.0),
-            child: SingleChildScrollView( // Allows content to scroll if it exceeds the fixed height
+            child: SingleChildScrollView(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      // Using Image.asset for the icon as per your latest code
                       Image.asset('assets/images/png/route.png',color: ColorManager.black, width: 24, height: 24,),
                       const SizedBox(width: 8),
                       Text(
@@ -311,29 +331,26 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
                             fontWeight: FontWeight.bold,
                             color: ColorManager.darkGray),
                       ),
-                      const Spacer(), // Pushes the radio button to the right
+                      const Spacer(),
                       Radio<int>(
                         value: routeNumber,
                         groupValue: _selectedRoute,
                         onChanged: (int? value) {
                           setState(() {
                             _selectedRoute = value;
-                            // Optionally, clear times for previously selected routes when a new one is picked
                             _selectedDepartureTimes.clear();
                             _selectedReturnTimes.clear();
                           });
                           debugPrint('Route $value selected!');
                         },
-                        activeColor: ColorManager.blue, // Color when selected
+                        activeColor: ColorManager.blue,
                       ),
                     ],
                   ),
-                  // Moved "View Route" below "Route 1"
                   Padding(
-                    padding: const EdgeInsets.only(left: 25.0), // Align with "Route 1" text
+                    padding: const EdgeInsets.only(left: 25.0),
                     child: GestureDetector(
                       onTap: () {
-                        // Handle view route logic
                         debugPrint('View Route $routeNumber Tapped!');
                       },
                       child: Text(
@@ -345,14 +362,14 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
                       ),
                     ),
                   ),
-                  const SizedBox(height: 10), // Adjusted spacing
+                  const SizedBox(height: 10),
 
                   Text(
-                    'Days $days',
+                    'Days: $days',
                     style: TextStyle(fontSize: isSmallScreen ? 13 : 14, color: ColorManager.darkGray),
                   ),
                   Text(
-                    'Pick- Up Point $pickUpPoint',
+                    'Pick-Up Point: ${widget.pickUpAddress}',
                     style: TextStyle(fontSize: isSmallScreen ? 13 : 14, color: ColorManager.darkGray),
                   ),
                   const SizedBox(height: 15),
@@ -368,9 +385,9 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
                   _buildTimeButtons(
                     times: departureTimes,
                     isSmallScreen: isSmallScreen,
-                    selectedTime: selectedDepartureTime, // Pass the selected time
-                    onTimeSelected: isThisRouteSelected ? onDepartureTimeSelected : (time) {}, // Only enable if this route is selected
-                    isEnabled: isThisRouteSelected, // Pass enabled state
+                    selectedTime: selectedDepartureTime,
+                    onTimeSelected: isThisRouteSelected ? onDepartureTimeSelected : (time) {},
+                    isEnabled: isThisRouteSelected,
                   ),
                   const SizedBox(height: 15),
 
@@ -385,9 +402,9 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
                   _buildTimeButtons(
                     times: returnTimes,
                     isSmallScreen: isSmallScreen,
-                    selectedTime: selectedReturnTime, // Pass the selected time
-                    onTimeSelected: isThisRouteSelected ? onReturnTimeSelected : (time) {}, // Only enable if this route is selected
-                    isEnabled: isThisRouteSelected, // Pass enabled state
+                    selectedTime: selectedReturnTime,
+                    onTimeSelected: isThisRouteSelected ? onReturnTimeSelected : (time) {},
+                    isEnabled: isThisRouteSelected,
                   ),
                 ],
               ),
@@ -401,18 +418,18 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
   Widget _buildTimeButtons({
     required List<String> times,
     required bool isSmallScreen,
-    String? selectedTime, // The currently selected time for this category (departure/return)
-    required ValueChanged<String> onTimeSelected, // Callback when a time is tapped
-    bool isEnabled = true, // New parameter to control if buttons are tappable
+    String? selectedTime,
+    required ValueChanged<String> onTimeSelected,
+    bool isEnabled = true,
   }) {
     return Wrap(
-      spacing: 8.0, // Horizontal spacing between buttons
-      runSpacing: 8.0, // Vertical spacing between rows of buttons
+      spacing: 8.0,
+      runSpacing: 8.0,
       children: times.map((time) {
-        final isSelected = time == selectedTime; // Check if this button is currently selected
+        final isSelected = time == selectedTime;
 
         return GestureDetector(
-          onTap: isEnabled ? () => onTimeSelected(time) : null, // Only call if enabled
+          onTap: isEnabled ? () => onTimeSelected(time) : null,
           child: Container(
             padding: EdgeInsets.symmetric(
                 horizontal: isSmallScreen ? 10 : 12, vertical: isSmallScreen ? 6 : 8),
@@ -420,11 +437,11 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
               border: Border.all(
                   color: isSelected
                       ? ColorManager.blue
-                      : (isEnabled ? ColorManager.blue : ColorManager.darkGray)), // Grey border if disabled
+                      : (isEnabled ? ColorManager.blue : ColorManager.darkGray)),
               borderRadius: BorderRadius.circular(8),
               color: isSelected
-                  ? (isEnabled ? ColorManager.blue : ColorManager.darkGray) // Grey background if selected but disabled
-                  : Colors.transparent, // Transparent if not selected
+                  ? (isEnabled ? ColorManager.blue : ColorManager.darkGray)
+                  : Colors.transparent,
             ),
             child: Text(
               time,
@@ -432,7 +449,7 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
                   fontSize: isSmallScreen ? 12 : 14,
                   color: isSelected
                       ? Colors.white
-                      : (isEnabled ? ColorManager.blue : ColorManager.darkGray)), // Grey text if disabled
+                      : (isEnabled ? ColorManager.blue : ColorManager.darkGray)),
             ),
           ),
         );
@@ -445,7 +462,7 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
     final screenWidth = MediaQuery.of(context).size.width;
     final bool isSmallScreen = screenWidth < _smallScreenBreakpoint;
 
-    final double horizontalPadding = 0; // You had this as 0, keeping it.
+    final double horizontalPadding = 0;
     final double verticalPadding = isSmallScreen ? 12.0 : 20.0;
 
     return SingleChildScrollView(
@@ -474,8 +491,6 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
   }
 
 
-
-
   Widget _buildPickUpDropOffAddresses() {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4.0),
@@ -487,7 +502,7 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
               const SizedBox(height: 5),
               Icon(Icons.circle_outlined, color: ColorManager.blue, size: 10),
               SizedBox(
-                height: 50, // Adjust height as needed
+                height: 50,
                 child: CustomPaint(painter: DashedLinePainter()),
               ),
               Icon(Icons.circle, color: ColorManager.blue, size: 10),
@@ -509,10 +524,10 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  widget.pickUpAddress, // Use widget.pickUpAddress here
+                  widget.pickUpAddress,
                   style: TextStyle(fontSize: 13, color: ColorManager.black),
                 ),
-                const SizedBox(height: 16), // Spacing between pick-up and drop-off
+                const SizedBox(height: 16),
 
                 // Drop-Off Section
                 Text(
@@ -525,7 +540,7 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  widget.dropOffAddress, // Use widget.dropOffAddress here
+                  widget.dropOffAddress,
                   style: TextStyle(fontSize: 13, color: ColorManager.black),
                 ),
               ],
@@ -535,7 +550,4 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
       ),
     );
   }
-
-
-
 }

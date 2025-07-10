@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tawsilii/presentation/School_bus/suscription_code_notifier.dart';
+import 'package:tawsilii/presentation/home/home_screen.dart'; // Import your home screen
 
 import '../resources/color_manager.dart';
 
@@ -32,6 +33,20 @@ class SubscriptionCodeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(subscriptionCodeProvider);
 
+    // Listen for state changes to navigate (This is an alternative approach for navigation)
+    // ref.listen<SubscriptionCodeState>(
+    //   subscriptionCodeProvider,
+    //   (previous, current) {
+    //     if (current.isSuccess) {
+    //       // Navigate to home screen on success
+    //       Navigator.of(context).pushReplacement(
+    //         MaterialPageRoute(builder: (context) => HomeScreen()), // Replace with your Home Screen widget
+    //       );
+    //     }
+    //   },
+    // );
+
+
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -51,13 +66,13 @@ class SubscriptionCodeScreen extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.center, // Align content to the start
           children: [
             RichText(
-                text:TextSpan(
-                  children: [
-                    TextSpan(text:'Welcome,',style:TextStyle(fontSize: 20,fontWeight: FontWeight.w600,color: ColorManager.black)),
-               TextSpan(text:' Hazem!',style:TextStyle(fontSize: 20,fontWeight: FontWeight.w300,color: ColorManager.black)),
+              text:TextSpan(
+                children: [
+                  TextSpan(text:'Welcome,',style:TextStyle(fontSize: 20,fontWeight: FontWeight.w600,color: ColorManager.black)),
+                  TextSpan(text:' Hazem!',style:TextStyle(fontSize: 20,fontWeight: FontWeight.w300,color: ColorManager.black)),
 
-],
-                ),
+                ],
+              ),
             ),
 
 
@@ -129,7 +144,17 @@ class SubscriptionCodeScreen extends ConsumerWidget {
               height: 60,
               child: ElevatedButton(
                 onPressed: () {
-                  ref.read(subscriptionCodeProvider.notifier).onSubmit(_codeController.text, context);
+                  ref.read(subscriptionCodeProvider.notifier).onSubmit(
+                    _codeController.text,
+                    context,
+                    // *** ADD THE THIRD ARGUMENT HERE ***
+                        () {
+                      // This callback will be executed on successful verification
+                      Navigator.of(context).pushReplacement(
+                        MaterialPageRoute(builder: (context) => HomeScreen()), // Replace with your Home Screen widget
+                      );
+                    },
+                  );
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: ColorManager.blue, // Blue background for the button

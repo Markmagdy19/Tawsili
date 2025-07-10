@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../map/search_location_screen.dart';
 import '../../resources/color_manager.dart';
@@ -102,16 +103,16 @@ class _SubscriptionPlanPrivateCarContentState extends State<SubscriptionPlanPriv
     if (_selectedDaysOfWeek.isEmpty) {
       return [];
     }
-    final Map<String, String> dayAbbreviationsMap = {
-      'SUN': 'Sunday',
-      'MON': 'Monday',
-      'TUE': 'Tuesday',
-      'WED': 'Wednesday',
-      'THU': 'Thursday',
-      'FRI': 'Friday',
-      'SAT': 'Saturday',
-    };
-    final List<String> orderedDays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday',];
+    // final Map<String, String> dayAbbreviationsMap = {
+    //   'SUN': 'Sunday',
+    //   'MON': 'Monday',
+    //   'TUE': 'Tuesday',
+    //   'WED': 'Wednesday',
+    //   'THU': 'Thursday',
+    //   'FRI': 'Friday',
+    //   'SAT': 'Saturday',
+    // };
+    final List<String> orderedDays = ['Sunday'.tr(), 'Monday'.tr(), 'Tuesday'.tr(), 'Wednesday'.tr(), 'Thursday'.tr(), 'Friday'.tr(),'Saturday'.tr()];
     final List<String> sortedSelectedDays = orderedDays
         .where((day) => _selectedDaysOfWeek.contains(day.substring(0, 3).toUpperCase()))
         .toList();
@@ -200,7 +201,7 @@ class _SubscriptionPlanPrivateCarContentState extends State<SubscriptionPlanPriv
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Monthly',
+                'Monthly'.tr(),
                 style: TextStyle(
                   fontSize: titleFontSize,
                   fontWeight: FontWeight.bold,
@@ -209,7 +210,7 @@ class _SubscriptionPlanPrivateCarContentState extends State<SubscriptionPlanPriv
               ),
               SizedBox(width: isSmallScreen ? 4 : 5),
               Text(
-                'Subscription',
+                'Subscription'.tr(),
                 style: TextStyle(
                   fontSize: subtitleFontSize,
                   color: ColorManager.blue,
@@ -238,7 +239,7 @@ class _SubscriptionPlanPrivateCarContentState extends State<SubscriptionPlanPriv
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Destination',
+          'Destination'.tr(),
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w700,
@@ -248,7 +249,7 @@ class _SubscriptionPlanPrivateCarContentState extends State<SubscriptionPlanPriv
         SizedBox(height: isSmallScreen ? 8 : 10),
         _buildDestinationInputField(
           controller: _homeAddressController,
-          hintText: 'Enter Pick-up Location',
+          hintText: 'Enter_Pick_up_Location'.tr(),
           readOnly: false,
           isSmallScreen: isSmallScreen,
           onLocationIconTap: () async {
@@ -266,7 +267,7 @@ class _SubscriptionPlanPrivateCarContentState extends State<SubscriptionPlanPriv
         SizedBox(height: fieldSpacing),
         _buildDestinationInputField(
           controller: _dropOffLocationController,
-          hintText: 'Enter Drop-off Location',
+          hintText: 'Drop_off_Location'.tr(),
           readOnly: false,
           isSmallScreen: isSmallScreen,
           onLocationIconTap: () async {
@@ -383,7 +384,7 @@ class _SubscriptionPlanPrivateCarContentState extends State<SubscriptionPlanPriv
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Pick Your Days',
+          'Pick_Your_Days'.tr(),
           style: TextStyle(
             fontSize: titleFontSize,
             fontWeight: FontWeight.bold,
@@ -465,7 +466,7 @@ class _SubscriptionPlanPrivateCarContentState extends State<SubscriptionPlanPriv
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Set Your Fixed Time',
+          'Set_Your_Fixed_Time'.tr(),
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w700,
@@ -477,7 +478,7 @@ class _SubscriptionPlanPrivateCarContentState extends State<SubscriptionPlanPriv
           children: [
             Expanded(
               child: _buildTimePickerCardSelection(
-                title: 'Pick-Up Time',
+                title: 'Pick_Up_Time'.tr(),
                 time: _pickUpTime,
                 onTap: () {
                   setState(() {

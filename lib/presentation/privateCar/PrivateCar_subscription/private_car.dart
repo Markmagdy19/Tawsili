@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:tawsilii/presentation/privateCar/PrivateCar_subscription/subscribe_plan_Private_car.dart';
 import '../../Home/Home_screen.dart';
@@ -8,7 +9,6 @@ import '../Subscription_private_car_package/models.dart';
 import 'final_confirmation_content.dart';
 import 'location_confirmation.dart';
 import 'payment_content.dart';
-import 'success_screen.dart';
 
 
 class PrivateCarServiceScreen extends StatefulWidget {
@@ -137,8 +137,8 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
             Navigator.pop(context);
           },
         ),
-        title: const Text(
-          'Private Car Service',
+        title:  Text(
+          'Private_Car_Service'.tr(),
           style: TextStyle(
             color: Colors.black,
             fontWeight: FontWeight.bold,
@@ -156,7 +156,7 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
             _buildInfoCard(),
             const SizedBox(height: 20.0),
             _buildServiceStep(
-              title: 'Subscription Plan',
+              title: 'Subscription_Plan'.tr(),
               isExpanded: _isSubscriptionPlanExpanded,
               isCompleted: _isSubscriptionPlanCompleted,
               onTap: () {
@@ -179,7 +179,7 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
             ),
             const SizedBox(height: 7.0),
             _buildServiceStep(
-              title: 'Location & schedule Confirmation',
+              title: 'Location_schedule_Confirmation'.tr(),
               isExpanded: _isLocationConfirmationExpanded,
               isCompleted: _isLocationConfirmationCompleted,
               onTap: _isSubscriptionPlanCompleted
@@ -219,7 +219,7 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
             ),
             const SizedBox(height: 7.0),
             _buildServiceStep(
-              title: 'Payment',
+              title: 'Payment'.tr(),
               isExpanded: _isPaymentExpanded,
               isCompleted: _isPaymentCompleted,
               onTap: _isLocationConfirmationCompleted
@@ -246,11 +246,11 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
                   _isPaymentExpanded = !_isPaymentExpanded;
                 });
               },
-              content: PaymentContent(onPayNow: _goToFinalConfirmation),
+              content: PrivateCarPaymentContent(onPayNow: _goToFinalConfirmation),
             ),
             const SizedBox(height: 7.0),
             _buildServiceStep(
-              title: 'Final Confirmation',
+              title: 'Final_Confirmation'.tr(),
               isExpanded: _isFinalConfirmationExpanded,
               isCompleted: _isFinalConfirmationCompleted,
               onTap: _isPaymentCompleted
@@ -337,8 +337,8 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'For an easy booking process,',
+                 Text(
+                  'For_an_easy_booking_process'.tr(),
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w500,
@@ -346,7 +346,7 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
                   ),
                 ),
                 Text(
-                  'Continue with the following steps!',
+                  'Continue_with_the_following_steps'.tr(),
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w500,
@@ -442,14 +442,14 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
           const SizedBox(height: 10.0),
           Container(
             alignment: Alignment.topLeft,
-            padding: const EdgeInsets.only(left: 40.0),
+            padding: const EdgeInsets.only(left: 10.0),
             child: content,
           ),
         ],
       ) : SizedBox(
         height: 45,
-        child: GestureDetector( // Wrap the entire non-expanded row in a GestureDetector
-          onTap: onTap, // This will handle expanding the widget
+        child: GestureDetector(
+          onTap: onTap,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [

@@ -89,6 +89,7 @@ dependencies:
   printing: ^5.14.2
   pdf: ^3.11.3
   open_filex: ^4.7.0
+  hexcolor: ^3.0.1
 #  web_socket_channel: ^3.0.3
 
 

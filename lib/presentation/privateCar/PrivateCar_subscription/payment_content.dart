@@ -3,17 +3,18 @@ import 'package:file_picker/file_picker.dart'; // Import file_picker
 
 import '../../resources/color_manager.dart';
 
-class PaymentContent extends StatefulWidget {
+class PrivateCarPaymentContent extends StatefulWidget {
   final VoidCallback onPayNow;
 
-  const PaymentContent({Key? key, required this.onPayNow}) : super(key: key);
+  const PrivateCarPaymentContent({Key? key, required this.onPayNow}) : super(key: key);
 
   @override
-  State<PaymentContent> createState() => _PaymentContentState();
+  State<PrivateCarPaymentContent> createState() => _PrivateCarPaymentContentState();
 }
 
-class _PaymentContentState extends State<PaymentContent> {
-  bool _isOnlinePaymentSelected = true; // Default to Online Payment
+class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
+  // Change to nullable bool to represent no selection initially
+  bool? _isOnlinePaymentSelected;
   String _uploadedFileName = ''; // To store the selected file name
 
   @override
@@ -69,7 +70,7 @@ class _PaymentContentState extends State<PaymentContent> {
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
-                    color: _isOnlinePaymentSelected ? Colors.blue : Colors.black87,
+                    color: _isOnlinePaymentSelected == true ? Colors.blue : Colors.black87,
                   ),
                 ),
                 Radio<bool>(
@@ -77,14 +78,15 @@ class _PaymentContentState extends State<PaymentContent> {
                   groupValue: _isOnlinePaymentSelected,
                   onChanged: (bool? value) {
                     setState(() {
-                      _isOnlinePaymentSelected = value!;
+                      _isOnlinePaymentSelected = value;
                     });
                   },
                   activeColor: Colors.blue,
                 ),
               ],
             ),
-            if (_isOnlinePaymentSelected) _buildOnlinePaymentForm(), // Display if selected
+            // Only display if online payment is explicitly selected
+            if (_isOnlinePaymentSelected == true) _buildOnlinePaymentForm(),
           ],
         ),
         const SizedBox(height: 15), // Add some space between the two payment methods
@@ -98,7 +100,7 @@ class _PaymentContentState extends State<PaymentContent> {
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
-                    color: !_isOnlinePaymentSelected ? Colors.blue : Colors.black87,
+                    color: _isOnlinePaymentSelected == false ? Colors.blue : Colors.black87,
                   ),
                 ),
                 Radio<bool>(
@@ -106,14 +108,15 @@ class _PaymentContentState extends State<PaymentContent> {
                   groupValue: _isOnlinePaymentSelected,
                   onChanged: (bool? value) {
                     setState(() {
-                      _isOnlinePaymentSelected = value!;
+                      _isOnlinePaymentSelected = value;
                     });
                   },
                   activeColor: Colors.blue,
                 ),
               ],
             ),
-            if (!_isOnlinePaymentSelected) _buildWireTransferForm(), // Display if selected
+            // Only display if wire transfer is explicitly selected
+            if (_isOnlinePaymentSelected == false) _buildWireTransferForm(),
           ],
         ),
       ],
