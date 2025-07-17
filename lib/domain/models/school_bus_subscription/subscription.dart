@@ -8,13 +8,13 @@ part 'subscription.g.dart';
 @JsonSerializable()
 class Subscription {
   final int id;
-  final String code;
-  final String subscriptionDate;
-  final Child child;
-  final List<RoutePoint> routePoints;
-  final String departureTime;
-  final String returnTime;
-  final Bus bus;
+  final String? code;
+  final String? subscriptionDate;
+  final Child? child;
+  final List<RoutePoint>? routePoints;
+  final String? departureTime;
+  final String? returnTime;
+  final Bus? bus;
   final String? invoiceUrl;
 
   Subscription({

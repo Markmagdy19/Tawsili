@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../app/app_preference.dart';
 import '../../app/constants.dart';
 import '../../domain/models/SliderViewObject.dart';
 import '../../domain/models/Slider_objects.dart';
@@ -134,24 +135,29 @@ class _OnBoardingViewState extends ConsumerState<OnBoardingView> {
     );
   }
 
+
   Widget _buildSkipButton(BuildContext context) {
-    return TextButton(
-      onPressed: () {
-        Navigator.pushReplacementNamed(context, Routes.loginRoute);
-      },
-      style: TextButton.styleFrom(
-        padding: const EdgeInsets.symmetric(horizontal: AppPadding.p8),
-        minimumSize: const Size(AppSize.s60, AppSize.s36),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      ),
-      child: Text(
-        AppStrings.skip.tr(),
-        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-          color: ColorManager.darkGray,
-          fontWeight: FontWeight.w500,
+    return
+      TextButton(
+        onPressed: () {
+          // Set onboarding viewed to true when skipping
+          ref.read(appPreferencesProvider).setOnBoardingScreenViewed();
+          Navigator.pushReplacementNamed(context, Routes.loginRoute);
+        },
+        style: TextButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: AppPadding.p8),
+          minimumSize: const Size(AppSize.s60, AppSize.s36),
+          // tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         ),
-      ),
-    );
+        child: Text(
+          AppStrings.skip.tr(),
+          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+            color: ColorManager.darkGray,
+            fontWeight: FontWeight.w500,
+          ),
+        ));
+
+
   }
 
   Widget _buildBody(SliderViewObject state) {
@@ -164,7 +170,8 @@ class _OnBoardingViewState extends ConsumerState<OnBoardingView> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // Text(state.error ?? AppStrings.errorLoadingOnboardingData.tr()),
+
+
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: () => ref.refresh(onBoardingViewModelProvider),
@@ -268,10 +275,8 @@ class _BottomNavigation extends ConsumerWidget {
               },
             ),
           ),
-
-          // Navigation button
           isLastSlide
-              ? _buildFinishButton(context)
+              ? _buildFinishButton(context, ref) // Pass ref here
               : _buildArrowButton(
             context,
             icon: ImageAssets.rightArrowIc,
@@ -313,10 +318,11 @@ class _BottomNavigation extends ConsumerWidget {
       ),
     );
   }
-
-  Widget _buildFinishButton(BuildContext context) {
+  Widget _buildFinishButton(BuildContext context, WidgetRef ref) { // Accept WidgetRef
     return InkWell(
       onTap: () {
+        // Set onboarding viewed to true when finishing
+        ref.read(appPreferencesProvider).setOnBoardingScreenViewed();
         Navigator.pushReplacementNamed(context, Routes.loginRoute);
       },
       borderRadius: BorderRadius.circular(AppSize.s14),

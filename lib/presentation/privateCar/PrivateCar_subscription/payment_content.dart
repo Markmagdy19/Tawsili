@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart'; // Import file_picker
 
 import '../../resources/color_manager.dart';
+import '../API/api_service.dart';
 
 class PrivateCarPaymentContent extends StatefulWidget {
   final VoidCallback onPayNow;
@@ -13,9 +14,8 @@ class PrivateCarPaymentContent extends StatefulWidget {
 }
 
 class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
-  // Change to nullable bool to represent no selection initially
   bool? _isOnlinePaymentSelected;
-  String _uploadedFileName = ''; // To store the selected file name
+  String _uploadedFileName = '';
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +27,7 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
           style: TextStyle(color: ColorManager.darkGray, fontSize: 12),
         ),
         const SizedBox(height: 30),
-        _buildVoucherSection(),
+        _buildVoucherSection(context),
         Divider(
           height: 40,
           thickness: 1,
@@ -40,7 +40,7 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
           color: ColorManager.blue,
         ),
         const SizedBox(height: 30),
-        _buildPaymentMethodSelector(), // This will now handle the display of forms
+        _buildPaymentMethodSelector(),
         const SizedBox(height: 40),
         _buildPayNowButton(),
       ],
@@ -85,11 +85,10 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
                 ),
               ],
             ),
-            // Only display if online payment is explicitly selected
             if (_isOnlinePaymentSelected == true) _buildOnlinePaymentForm(),
           ],
         ),
-        const SizedBox(height: 15), // Add some space between the two payment methods
+        const SizedBox(height: 15),
         Column(
           children: [
             Row(
@@ -349,8 +348,9 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
       ),
     );
   }
+  final TextEditingController _voucherCodeController = TextEditingController();
 
-  Widget _buildVoucherSection() {
+  Widget _buildVoucherSection(BuildContext context) { // Added BuildContext for showing SnackBar
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -367,7 +367,12 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
             ),
             GestureDetector(
               onTap: () {
-                // Handle Cancel
+                // Handle Cancel: clear the text field and potentially remove any applied voucher state
+                _voucherCodeController.clear();
+                // You might want to update your UI state to reflect that the voucher is removed.
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Voucher input cleared.')),
+                );
               },
               child: const Text(
                 'Cancel',
@@ -388,13 +393,15 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
             border: Border.all(color: Colors.grey.shade300),
           ),
           child: TextField(
+            controller: _voucherCodeController, // Assign the controller here
             decoration: InputDecoration(
               hintText: '---',
               contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
               border: InputBorder.none,
               suffixIcon: TextButton(
                 onPressed: () {
-                  // Handle submit Code
+                  // When submit Code is pressed, call the API function
+                  applyVoucher(context, _voucherCodeController.text);
                 },
                 child: const Text(
                   'submit Code',

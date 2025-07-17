@@ -9,10 +9,10 @@ class FinalConfirmationContentUniversityBus extends StatelessWidget {
   final VoidCallback onDone;
 
   const FinalConfirmationContentUniversityBus({
-    Key? key,
+    super.key,
     required this.subscription,
     required this.onDone,
-  }) : super(key: key);
+  });
 
   // Helper function to format date strings (copied from subscription_details.dart)
   String _formatDate(String dateTimeString) {

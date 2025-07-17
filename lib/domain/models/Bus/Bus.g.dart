@@ -7,11 +7,11 @@ part of 'Bus.dart';
 // **************************************************************************
 
 Bus _$BusFromJson(Map<String, dynamic> json) => Bus(
-  plateNumber: json['plateNumber'] as String,
-  plateLetter: json['plateLetter'] as String,
-  make: json['make'] as String,
-  model: json['model'] as String,
-  color: json['color'] as String,
+  plateNumber: json['plateNumber'] as String?,
+  plateLetter: json['plateLetter'] as String?,
+  make: json['make'] as String?,
+  model: json['model'] as String?,
+  color: json['color'] as String?,
   picture: json['picture'] as String?,
 );
 

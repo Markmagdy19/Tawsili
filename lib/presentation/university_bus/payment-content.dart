@@ -20,13 +20,28 @@ class _UniversityBusPaymentContentState extends State<UniversityBusPaymentConten
   bool? _isOnlinePaymentSelected;
   String _uploadedFileName = ''; // To store the selected file name
 
+  // Controllers for online payment fields
+  final TextEditingController _firstNameController = TextEditingController();
+  final TextEditingController _surnameController = TextEditingController();
+  final TextEditingController _cardNumberController = TextEditingController();
+  final TextEditingController _mmController = TextEditingController();
+  final TextEditingController _yyController = TextEditingController();
+  final TextEditingController _cvvController = TextEditingController();
+
+  // Controller for wire transfer comment
+  final TextEditingController _wireTransferCommentController = TextEditingController();
+
+  // Add a boolean to control button visibility
+  bool _canSubscribe = false;
+
+
   // Method to call the API and create a subscription
   Future<void> _createSubscription() async {
     final Dio dio = Dio();
 
     try {
       // Make the GET request
-      final Response response = await dio.get('${Constants.baseUrl}/v1/subscription/client/uni_bus');
+      final Response response = await dio.post('${Constants.baseUrl}/v1/subscription/client/uni_bus');
 
       // Print the response data
       print('Subscription API Response: ${response.data}');
@@ -36,6 +51,8 @@ class _UniversityBusPaymentContentState extends State<UniversityBusPaymentConten
         const SnackBar(content: Text('Subscription created successfully! Check console for details.')),
       );
 
+      // Call the onPayNow callback to expand the next tile
+      widget.onPayNow();
 
 
     } on DioException catch (e) {
@@ -59,6 +76,51 @@ class _UniversityBusPaymentContentState extends State<UniversityBusPaymentConten
         SnackBar(content: Text('An unexpected error occurred: $e')),
       );
     }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // Add listeners to all text controllers
+    _firstNameController.addListener(_checkFormValidity);
+    _surnameController.addListener(_checkFormValidity);
+    _cardNumberController.addListener(_checkFormValidity);
+    _mmController.addListener(_checkFormValidity);
+    _yyController.addListener(_checkFormValidity);
+    _cvvController.addListener(_checkFormValidity);
+    _wireTransferCommentController.addListener(_checkFormValidity);
+    _checkFormValidity(); // Initial check
+  }
+
+  @override
+  void dispose() {
+    // Dispose all text controllers
+    _firstNameController.dispose();
+    _surnameController.dispose();
+    _cardNumberController.dispose();
+    _mmController.dispose();
+    _yyController.dispose();
+    _cvvController.dispose();
+    _wireTransferCommentController.dispose();
+    super.dispose();
+  }
+
+  void _checkFormValidity() {
+    setState(() {
+      if (_isOnlinePaymentSelected == true) {
+        _canSubscribe = _firstNameController.text.isNotEmpty &&
+            _surnameController.text.isNotEmpty &&
+            _cardNumberController.text.isNotEmpty &&
+            _mmController.text.isNotEmpty &&
+            _yyController.text.isNotEmpty &&
+            _cvvController.text.isNotEmpty;
+      } else if (_isOnlinePaymentSelected == false) {
+        _canSubscribe = _uploadedFileName.isNotEmpty &&
+            _wireTransferCommentController.text.isNotEmpty;
+      } else {
+        _canSubscribe = false; // No payment method selected
+      }
+    });
   }
 
 
@@ -125,6 +187,7 @@ class _UniversityBusPaymentContentState extends State<UniversityBusPaymentConten
                     setState(() {
                       _isOnlinePaymentSelected = value;
                     });
+                    _checkFormValidity();
                   },
                   activeColor: Colors.blue,
                 ),
@@ -155,6 +218,7 @@ class _UniversityBusPaymentContentState extends State<UniversityBusPaymentConten
                     setState(() {
                       _isOnlinePaymentSelected = value;
                     });
+                    _checkFormValidity();
                   },
                   activeColor: Colors.blue,
                 ),
@@ -183,7 +247,7 @@ class _UniversityBusPaymentContentState extends State<UniversityBusPaymentConten
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Colors.black87),
                   ),
                   const SizedBox(height: 5),
-                  _buildInputField(hintText: 'Name on card'),
+                  _buildInputField(hintText: 'Name on card', controller: _firstNameController),
                 ],
               ),
             ),
@@ -197,7 +261,7 @@ class _UniversityBusPaymentContentState extends State<UniversityBusPaymentConten
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Colors.black87),
                   ),
                   const SizedBox(height: 5),
-                  _buildInputField(hintText: 'Surname on card'),
+                  _buildInputField(hintText: 'Surname on card', controller: _surnameController),
                 ],
               ),
             ),
@@ -212,6 +276,7 @@ class _UniversityBusPaymentContentState extends State<UniversityBusPaymentConten
         _buildInputField(
           hintText: '1789 9365 0012 8964',
           suffixIcon: Icons.credit_card,
+          controller: _cardNumberController,
         ),
         const SizedBox(height: 15),
         Row(
@@ -225,7 +290,7 @@ class _UniversityBusPaymentContentState extends State<UniversityBusPaymentConten
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Colors.black87),
                   ),
                   const SizedBox(height: 5),
-                  _buildInputField(hintText: 'MM'),
+                  _buildInputField(hintText: 'MM', controller: _mmController),
                 ],
               ),
             ),
@@ -239,7 +304,7 @@ class _UniversityBusPaymentContentState extends State<UniversityBusPaymentConten
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Colors.black87),
                   ),
                   const SizedBox(height: 5),
-                  _buildInputField(hintText: 'YY'),
+                  _buildInputField(hintText: 'YY', controller: _yyController),
                 ],
               ),
             ),
@@ -253,7 +318,7 @@ class _UniversityBusPaymentContentState extends State<UniversityBusPaymentConten
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Colors.black87),
                   ),
                   const SizedBox(height: 5),
-                  _buildInputField(hintText: 'CVV'),
+                  _buildInputField(hintText: 'CVV', controller: _cvvController),
                 ],
               ),
             ),
@@ -320,7 +385,8 @@ class _UniversityBusPaymentContentState extends State<UniversityBusPaymentConten
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: Colors.grey.shade300),
           ),
-          child: const TextField(
+          child: TextField(
+            controller: _wireTransferCommentController,
             maxLines: null, // Allows multiple lines
             expands: true, // Allows the TextField to expand vertically
             textAlignVertical: TextAlignVertical.top, // Align hint text to top
@@ -361,7 +427,7 @@ class _UniversityBusPaymentContentState extends State<UniversityBusPaymentConten
     );
   }
 
-  Widget _buildInputField({String? hintText, IconData? suffixIcon}) {
+  Widget _buildInputField({String? hintText, IconData? suffixIcon, TextEditingController? controller}) {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -369,6 +435,7 @@ class _UniversityBusPaymentContentState extends State<UniversityBusPaymentConten
         border: Border.all(color: Colors.grey.shade300),
       ),
       child: TextField(
+        controller: controller,
         decoration: InputDecoration(
           hintText: hintText,
           contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
@@ -493,9 +560,9 @@ class _UniversityBusPaymentContentState extends State<UniversityBusPaymentConten
   Widget _buildPayNowButton() {
     return Center(
       child: ElevatedButton(
-        onPressed: _createSubscription, // Call the new API method
+        onPressed: _canSubscribe ? _createSubscription : null, // Disable if _canSubscribe is false
         style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.blue,
+          backgroundColor: _canSubscribe ? Colors.blue : Colors.grey, // Change color when disabled
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(15.0),
           ),
@@ -524,6 +591,7 @@ class _UniversityBusPaymentContentState extends State<UniversityBusPaymentConten
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('File selected: $_uploadedFileName')),
       );
+      _checkFormValidity(); // Call after state change
       // You can also access the file path: result.files.single.path
     } else {
       // User canceled the picker

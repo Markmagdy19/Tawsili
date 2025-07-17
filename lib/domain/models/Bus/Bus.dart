@@ -4,21 +4,21 @@ part 'Bus.g.dart';
 
 @JsonSerializable()
 class Bus {
-  final String plateNumber;
-  final String plateLetter;
-  final String make;
-  final String model;
-  final String color;
+  final String? plateNumber;
+  final String? plateLetter;
+  final String? make;
+  final String? model;
+  final String? color;
   final String? picture;
 
 
 
   Bus({
-    required this.plateNumber,
-    required this.plateLetter,
-    required this.make,
-    required this.model,
-    required this.color,
+     this.plateNumber,
+     this.plateLetter,
+     this.make,
+     this.model,
+     this.color,
      this.picture,
   });
 

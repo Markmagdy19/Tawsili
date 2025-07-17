@@ -1,4 +1,3 @@
-// Ride_logs_history_screen.dart
 import 'package:flutter/material.dart';
 import '../resources/color_manager.dart';
 import '../resources/routes_manager.dart';

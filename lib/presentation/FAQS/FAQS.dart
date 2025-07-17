@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../resources/color_manager.dart';
-import '../resources/routes_manager.dart'; // Assuming this defines Routes.FAQSDetailsRoute
 import 'FAQS-Details-screen.dart'; // Import the details screen
 
 class FAQSScreen extends StatelessWidget {

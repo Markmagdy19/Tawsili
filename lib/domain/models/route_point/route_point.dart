@@ -4,16 +4,16 @@ part 'route_point.g.dart';
 
 @JsonSerializable()
 class RoutePoint {
-  final String id;
-  final String address;
-  final double lng;
-  final double lat;
+  final int id;
+  final String? address;
+  final double? lng;
+  final double? lat;
 
   RoutePoint({
     required this.id,
-    required this.address,
-    required this.lng,
-    required this.lat,
+     this.address,
+     this.lng,
+     this.lat,
   });
 
   factory RoutePoint.fromJson(Map<String, dynamic> json) =>

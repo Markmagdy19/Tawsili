@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart'; // Import flutter_riverpod
 import 'package:google_fonts/google_fonts.dart';
+import 'package:tawsilii/presentation/Home/Home_screen.dart';
 import '../../domain/models/route_point/route_point.dart';
 import '../live_tracking/map.dart';
 import '../resources/color_manager.dart';
@@ -9,23 +10,18 @@ import 'package:tawsilii/presentation/School_bus/suscription_code_notifier.dart'
 
 
 
-class SchoolBusSubscriptionDetailsScreen extends ConsumerWidget { // Change to ConsumerWidget
+// ... (imports and other code)
+
+class SchoolBusSubscriptionDetailsScreen extends ConsumerWidget {
   const SchoolBusSubscriptionDetailsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final subscriptionState = ref.watch(subscriptionCodeProvider); // Watch the provider
-    final subscriptionDetails = subscriptionState.subscriptionDetails; // Get the details
+    final subscriptionState = ref.watch(subscriptionCodeProvider);
+    final subscriptionDetails = subscriptionState.subscriptionDetails;
 
     if (subscriptionState.isLoading) {
-      return Scaffold(
-        appBar: AppBar(
-          backgroundColor: Colors.white,
-          elevation: 0,
-          title: Text('School Bus Tracking', style: GoogleFonts.poppins(color: Colors.black)),
-        ),
-        body: const Center(child: CircularProgressIndicator()),
-      );
+      // ... (Loading UI)
     }
 
     if (subscriptionDetails == null) {
@@ -37,6 +33,7 @@ class SchoolBusSubscriptionDetailsScreen extends ConsumerWidget { // Change to C
         ),
         body: Center(
           child: Text(
+            // Ensure subscriptionState.error is also handled, as it can be null
             subscriptionState.error ?? 'No subscription details available. Please enter a valid code.',
             textAlign: TextAlign.center,
             style: const TextStyle(color: Colors.red, fontSize: 16),
@@ -45,16 +42,18 @@ class SchoolBusSubscriptionDetailsScreen extends ConsumerWidget { // Change to C
       );
     }
 
+
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: Colors.white,
-        elevation: 0, // No shadow
+        elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.black),
           onPressed: () {
-            Navigator.of(context).pop();
-          },
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute(builder: (context) => HomeScreen()),
+            );          },
         ),
         title: Text(
           'School Bus Tracking',
@@ -74,52 +73,20 @@ class SchoolBusSubscriptionDetailsScreen extends ConsumerWidget { // Change to C
 
               Row(
                 children: [
-                  Image.asset('assets/images/png/Shape.png',width:25.6 ,height: 33,color: Colors.black)    ,                    const SizedBox(width: 8),
-                  const SizedBox(width: 8.0),
-                  Text(
-                    'Subscription',
-                    style: GoogleFonts.poppins(
-                      fontSize: 16,
-                      fontWeight: FontWeight.normal,
-                      color: Colors.black,
-                    ),
-                  ),
-                  const SizedBox(width: 4.0),
-                  Text(
-                    'Details',
-                    style: GoogleFonts.poppins(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16.0,
-                      color: Colors.black,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14.0),
-              const Divider(
-                height: 23,
-                thickness: 1,
-                indent: 20,
-                endIndent: 20,
-                color: ColorManager.divider,
-              ),
-
-              // Child's Full Name Section
-              Row(
-                children: [
                   CircleAvatar(
                     radius: 30,
-                    backgroundImage: subscriptionDetails.child.profilePicture!.isNotEmpty
-                        ? NetworkImage(subscriptionDetails.child.profilePicture!
-                    ) as ImageProvider<Object>?
-                        : const AssetImage('assets/images/png/profile_pic.png'), // Placeholder
+                    // Safely access profilePicture, provide default if null or empty
+                    backgroundImage: (subscriptionDetails.child?.profilePicture?.isNotEmpty ?? false)
+                        ? NetworkImage(subscriptionDetails.child!.profilePicture!) as ImageProvider<Object>
+                        : const AssetImage('assets/images/png/profile_pic.png'), // Placeholder asset
                   ),
                   const SizedBox(width: 16.0),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+
                       Text(
-                        subscriptionDetails.child.name, // Dynamic child name
+                        subscriptionDetails.child?.name ?? 'Mark Magdy', // Dynamic child name
                         style: GoogleFonts.poppins(
                           fontWeight: FontWeight.bold,
                           fontSize: 18.0,
@@ -127,7 +94,7 @@ class SchoolBusSubscriptionDetailsScreen extends ConsumerWidget { // Change to C
                         ),
                       ),
                       Text(
-                        subscriptionDetails.child.schoolName, // Dynamic school name
+                        subscriptionDetails.child?.schoolName ?? 'Collage Del sale', // Dynamic school name
                         style: GoogleFonts.poppins(
                           color: Colors.black,
                           fontSize: 14.0,
@@ -154,8 +121,9 @@ class SchoolBusSubscriptionDetailsScreen extends ConsumerWidget { // Change to C
                     'Subscription Plan ID',
                     style: TextStyle(fontSize: 16.0, color: Colors.black,fontWeight: FontWeight.bold,),
                   ),
+                  // Safely access code
                   Text(
-                    subscriptionDetails.code, // Dynamic subscription code
+                    subscriptionDetails.code??'', // Code is required, so no `?` or `!` needed after `code`
                     style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16.0, color: Colors.black),
                   ),
                 ],
@@ -179,27 +147,29 @@ class SchoolBusSubscriptionDetailsScreen extends ConsumerWidget { // Change to C
                 ),
               ),
               const SizedBox(height: 16.0),
-              // Dynamically generate route points
-              ...subscriptionDetails.routePoints.asMap().entries.map((entry) {
+              // Dynamically generate route points - ensure routePoints list itself is not null
+              // Use .map((point) => ...) if you are certain routePoints is not null due to previous null check.
+              // If routePoints could be null, use `subscriptionDetails.routePoints?.asMap().entries.map(...)`
+              ...(subscriptionDetails.routePoints ?? []).asMap().entries.map((entry) {
                 int index = entry.key;
                 RoutePoint point = entry.value;
                 return Padding(
-                  padding: EdgeInsets.only(bottom: index == subscriptionDetails.routePoints.length - 1 ? 0 : 24.0),
+                  padding: EdgeInsets.only(bottom: index == (subscriptionDetails.routePoints?.length ?? 0) - 1 ? 0 : 24.0),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Column(
                         children: [
                           Icon(
-                            index == subscriptionDetails.routePoints.length - 1
-                                ? Icons.circle // Last point is a filled circle
-                                : Icons.circle_outlined, // Other points are outlined
+                            index == (subscriptionDetails.routePoints?.length ?? 0) - 1
+                                ? Icons.circle
+                                : Icons.circle_outlined,
                             size: 10,
                             color: ColorManager.black,
                           ),
-                          if (index < subscriptionDetails.routePoints.length - 1)
+                          if (index < (subscriptionDetails.routePoints?.length ?? 0) - 1)
                             SizedBox(
-                              height: 40, // Height for the dashed line between points
+                              height: 40,
                               child: CustomPaint(
                                 painter: DashedLinePainter(),
                               ),
@@ -209,7 +179,7 @@ class SchoolBusSubscriptionDetailsScreen extends ConsumerWidget { // Change to C
                       const SizedBox(width: 16.0),
                       Expanded(
                         child: Text(
-                          point.address, // Dynamic address
+                          point.address ?? 'N/A', // Dynamic address, provide default if null
                           style: GoogleFonts.poppins(fontSize: 15.0, color: Colors.black),
                         ),
                       ),
@@ -242,8 +212,7 @@ class SchoolBusSubscriptionDetailsScreen extends ConsumerWidget { // Change to C
                   const Text('Pick-up Time', style: TextStyle(fontSize: 15.0, color: Colors.black)),
                   const Spacer(),
                   Text(
-                    // Format departureTime as needed, e.g., "HH:MM AM/PM"
-                      _formatTime(subscriptionDetails.departureTime), // Dynamic departure time
+                      _formatTime(subscriptionDetails.departureTime??''), // departureTime is required String
                       style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15.0, color: Colors.black)),
                 ],
               ),
@@ -255,8 +224,7 @@ class SchoolBusSubscriptionDetailsScreen extends ConsumerWidget { // Change to C
                   const Text('Drop-Off Time', style: TextStyle(fontSize: 15.0, color: Colors.black)),
                   const Spacer(),
                   Text(
-                    // Format returnTime as needed
-                      _formatTime(subscriptionDetails.returnTime), // Dynamic return time
+                      _formatTime(subscriptionDetails.returnTime??''), // returnTime is required String
                       style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15.0, color: Colors.black)),
                 ],
               ),
@@ -274,9 +242,10 @@ class SchoolBusSubscriptionDetailsScreen extends ConsumerWidget { // Change to C
               const SizedBox(height: 16.0),
               Row(
                 children: [
-                  subscriptionDetails.bus.picture!.isNotEmpty
+                  // Safely access bus picture
+                  (subscriptionDetails.bus?.picture?.isNotEmpty ?? false)
                       ? Image.network(
-                    subscriptionDetails.bus.picture!,
+                    subscriptionDetails.bus!.picture!,
                     width: 120,
                     height: 80,
                     fit: BoxFit.contain,
@@ -293,22 +262,24 @@ class SchoolBusSubscriptionDetailsScreen extends ConsumerWidget { // Change to C
                     height: 80,
                     fit: BoxFit.contain,
                   ),
-                  const SizedBox(width: 16.0), // Reduced width to give more space for text
-                  Expanded( // Use Expanded to ensure text doesn't overflow
+                  const SizedBox(width: 16.0),
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
+                        // Safely access plateLetter and plateNumber
                         Text(
-                          '${subscriptionDetails.bus.plateLetter} ${subscriptionDetails.bus.plateNumber}', // Dynamic plate info
-                          style:  TextStyle(
+                          '${subscriptionDetails.bus?.plateLetter ?? ''} ${subscriptionDetails.bus?.plateNumber ?? ''}',
+                          style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
                             color: ColorManager.black,
                           ),
                           textDirection: TextDirection.rtl,
                         ),
+                        // Safely access color, make, and model
                         Text(
-                          '${subscriptionDetails.bus.color} ${subscriptionDetails.bus.make} ${subscriptionDetails.bus.model}', // Dynamic car make and model
+                          '${subscriptionDetails.bus?.color ?? ''} ${subscriptionDetails.bus?.make ?? ''} ${subscriptionDetails.bus?.model ?? ''}',
                           style: TextStyle(
                             fontSize: 13,
                             color: ColorManager.darkGray,
@@ -330,6 +301,7 @@ class SchoolBusSubscriptionDetailsScreen extends ConsumerWidget { // Change to C
     );
   }
 
+  // Your _formatTime function seems fine, as it catches parsing errors.
   String _formatTime(String dateTimeString) {
     try {
       final DateTime dateTime = DateTime.parse(dateTimeString);
@@ -342,8 +314,8 @@ class SchoolBusSubscriptionDetailsScreen extends ConsumerWidget { // Change to C
       final String minute = dateTime.minute.toString().padLeft(2, '0');
       return '$hour:$minute $ampm';
     } catch (e) {
-      print('Error parsing date/time: $e'); // Log the error for debugging
-      return dateTimeString; // Return original if parsing fails
+      print('Error parsing date/time: $e');
+      return dateTimeString;
     }
   }
 }

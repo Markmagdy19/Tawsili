@@ -7,8 +7,8 @@ part of 'child.dart';
 // **************************************************************************
 
 Child _$ChildFromJson(Map<String, dynamic> json) => Child(
-  name: json['name'] as String,
-  schoolName: json['schoolName'] as String,
+  name: json['name'] as String?,
+  schoolName: json['schoolName'] as String?,
   profilePicture: json['profilePicture'] as String?,
 );
 

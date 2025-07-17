@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tawsilii/presentation/School_bus/school-bus-subscription-details-screen.dart';
 import 'package:tawsilii/presentation/School_bus/suscription_code_notifier.dart';
-import 'package:tawsilii/presentation/home/home_screen.dart'; // Import your home screen
 
 import '../resources/color_manager.dart';
 
@@ -151,7 +151,7 @@ class SubscriptionCodeScreen extends ConsumerWidget {
                         () {
                       // This callback will be executed on successful verification
                       Navigator.of(context).pushReplacement(
-                        MaterialPageRoute(builder: (context) => HomeScreen()), // Replace with your Home Screen widget
+                        MaterialPageRoute(builder: (context) => SchoolBusSubscriptionDetailsScreen()), // Replace with your Home Screen widget
                       );
                     },
                   );

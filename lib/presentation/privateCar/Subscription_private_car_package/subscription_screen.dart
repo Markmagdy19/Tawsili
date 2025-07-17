@@ -1,9 +1,11 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../complaint/test.dart';
 import '../../resources/color_manager.dart';
 import '../PrivateCar_subscription/private_car.dart';
 import 'active_subscriptions.dart';
 import 'cancelled_subscription/cancelled_subscription_details.dart';
+
 
 
 class PrivateSubscriptionScreen extends StatefulWidget {
@@ -93,7 +95,7 @@ class _PrivateSubscriptionScreenState extends State<PrivateSubscriptionScreen> {
                           : const BorderRadius.only(topRight: Radius.circular(30.0)),
                     ),
                     padding: const EdgeInsets.all(20),
-                    child: SingleChildScrollView( // Make content scrollable
+                    child: SingleChildScrollView(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -130,7 +132,7 @@ class _PrivateSubscriptionScreenState extends State<PrivateSubscriptionScreen> {
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        'Add another',
+                                        'Add_another'.tr(),
                                         style: TextStyle(
                                           color: ColorManager.black,
                                           fontSize: 16,
@@ -139,7 +141,7 @@ class _PrivateSubscriptionScreenState extends State<PrivateSubscriptionScreen> {
                                       ),
                                       const SizedBox(width: 3),
                                       Text(
-                                        'plan subscription',
+                                        'plan_subscription'.tr(),
                                         style: TextStyle(
                                           color: ColorManager.black,
                                           fontSize: 16,
@@ -223,7 +225,7 @@ class HeaderSection extends StatelessWidget {
                       ),
                       const SizedBox(width: 10),
                       Text(
-                        'Private Car Service',
+                        'Private_Car_Service'.tr(),
                         style: TextStyle(
                           fontWeight: FontWeight.w600,
                           fontSize: 25,
@@ -253,7 +255,7 @@ class HeaderSection extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    "You're currently subscribed to 2 monthly Plans.",
+                                    "You_currently_subscribed_to_2_monthly_Plans".tr(),
                                     style: TextStyle(
                                       fontWeight: FontWeight.w600,
                                       color: ColorManager.blue,
@@ -262,7 +264,7 @@ class HeaderSection extends StatelessWidget {
                                   ),
                                   SizedBox(height: 4),
                                   Text(
-                                    "You'll be notified on the upcoming renewal date for each subscription.",
+                                    "You_be_notified_on_the_upcoming_renewal_date_for_each_subscription".tr(),
                                     style: TextStyle(
                                       fontSize: 12,
                                       color: ColorManager.darkGray,
@@ -300,7 +302,7 @@ class HeaderSection extends StatelessWidget {
                       isSelected: true,
                       onTap: () => onTabTapped(0),
                       iconPath: 'assets/images/png/recycle.png',
-                      boldLabel: 'Active',
+                      boldLabel: 'Active'.tr(),
                       label: ' ',
                       selectedColor: ColorManager.blue,
                     ),
@@ -311,7 +313,7 @@ class HeaderSection extends StatelessWidget {
                       isSelected: false,
                       onTap: () => onTabTapped(0),
                       iconPath: 'assets/images/png/recycle.png',
-                      boldLabel: 'Active',
+                      boldLabel: 'Active'.tr(),
                       selectedColor: ColorManager.blue,
                     ),
                   ),
@@ -325,7 +327,7 @@ class HeaderSection extends StatelessWidget {
                       onTap: () => onTabTapped(1),
                       iconPath: 'assets/images/png/cancelled.png',
                       label: ' ',
-                      boldLabel: 'Cancelled',
+                      boldLabel: 'Cancelled'.tr(),
                       selectedColor: ColorManager.red,
                     ),
                   )
@@ -430,13 +432,10 @@ class HeaderSection extends StatelessWidget {
   }
 }
 
-
-
-
 class SubscriptionTile extends StatefulWidget {
   final String title;
   final String id;
-  final bool isCancelled; // This still dictates the initial appearance for cancelled items
+  final bool isCancelled;
 
   const SubscriptionTile({
     super.key,
@@ -450,7 +449,7 @@ class SubscriptionTile extends StatefulWidget {
 }
 
 class _SubscriptionTileState extends State<SubscriptionTile> {
-  bool _isTapped = false; // Internal state to track if this tile is currently being tapped
+  bool _isTapped = false;
 
   @override
   Widget build(BuildContext context) {
@@ -458,13 +457,13 @@ class _SubscriptionTileState extends State<SubscriptionTile> {
     Color textColor;
 
     if (_isTapped) {
-      backgroundColor = ColorManager.redNotification; // Light red for tapped
+      backgroundColor = ColorManager.redNotification;
       textColor = Colors.red;
     } else if (widget.isCancelled) {
-      backgroundColor = ColorManager.white; // Original light red for cancelled
+      backgroundColor = ColorManager.white;
       textColor = Colors.red;
     } else {
-      backgroundColor = Colors.white; // Default white for non-cancelled, non-tapped
+      backgroundColor = Colors.white;
       textColor = Colors.black;
     }
 

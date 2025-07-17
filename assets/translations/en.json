@@ -30,7 +30,7 @@
 
   "Hello": "Hello,",
    "Tawsili_Offers_you_a_list_of_services_for_your_convenience":"Tawsili Offers you\na list of services for your convenience!",
-  "You_can_easily_Subscribe_to_a_service_or_two,if_Parent": "You can easily Subscribe to a service or two, if you're\nboth an Employee and a Parent.",
+  "You_can_easily_Subscribe": "You can easily Subscribe to a service or two, if you're\nboth an Employee and a Parent.",
 "Tawsili_Services": "Tawsili Services",
   "Private_Car":"Private Car",
   "Employees":"Employees",
@@ -60,7 +60,26 @@
   "Wednesday": "Wednesday",
   "Thursday": "Thursday",
   "Friday": "Friday",
-  "Saturday": "Saturday"
+  "Saturday": "Saturday",
+  " is_on_its_way":"is on its way",
+"School_Bus": "School Bus ",
+
+  "You_currently_subscribed_to_2_monthly_Plans": "You’re currently subscribed to 2 monthly Plans.",
+
+  "You_be_notified_on_the_upcoming_renewal_date_for_each_subscription": "You’ll be notified on the upcoming renewal date for each subscription.",
+
+  "Active": "Active",
+  "Cancelled": "Cancelled",
+  "Here_you_can_view_Your_subscription_details_Manage_your_Rides":"Here you can view\nYour subscription details & Manage your Rides.",
+
+         "Add_another":"Add another",
+
+  "plan_subscription":"plan subscription"
+
+
+
+
+
 
 
 

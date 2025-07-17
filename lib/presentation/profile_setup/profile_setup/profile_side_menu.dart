@@ -241,7 +241,7 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                       // Edit Personal Info
                       _buildMenuItem(
                         iconPath: 'assets/images/png/edit-01.png',
-                        title: 'edit_personal_info'.tr(),
+                        title: 'Edit_Profile'.tr(),
                         onTap: () {
                           Navigator.pushReplacementNamed(
                             context,
@@ -317,7 +317,8 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                         iconPath: 'assets/images/png/Group 627.png',
                         title: 'Terms_and_Privacy_Policy'.tr(),
                         onTap: () {
-                          // TODO: Implement navigation to Terms and Privacy Policy screen
+                          Navigator.pushNamed(context, Routes.PrivacyPolicyRoute);
+
                         },
                         trailing: Icon(
                           Icons.arrow_forward_ios,

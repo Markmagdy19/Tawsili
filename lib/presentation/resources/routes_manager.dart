@@ -4,14 +4,13 @@ import 'package:tawsilii/presentation/live_tracking/map.dart';
 import 'package:tawsilii/presentation/resources/strings_manager.dart';
 import '../Authentication/OTP/otp_page.dart';
 import '../Authentication/Login/login_page.dart';
-import '../FAQS/FAQS-Details-screen.dart';
 import '../FAQS/FAQS.dart';
 import '../Historical Data & Reports/filter_screen.dart';
 import '../Home/Home_screen.dart';
 import '../Notifications/Notification_screen.dart';
-import '../School_bus/school-bus-subscription-details-screen.dart';
 import '../School_bus/school-bus-tracking.dart';
 import '../School_bus/subscription_code_entry.dart';
+import '../Terms-privacy-policy/terms-privacy-policy.dart';
 import '../cancel-subscription/cancel subscription_screen.dart';
 import '../cancel-subscription/cancel_confirmation_screen.dart';
 import '../complaint/complaint.dart';
@@ -23,7 +22,7 @@ import '../profile_setup/profile_setup/profile_setup_page.dart';
 import '../profile_setup/welcome_profile/welcome_profile_screen.dart';
 import '../settings/settings_page.dart';
 import '../support/support_screen.dart';
-import '../university_bus/route_time_confirmation/customized_route_time_confirmation.dart';
+import '../university_bus/active_university_bus_subscription/subscription-details.dart';
 
 
 
@@ -43,7 +42,8 @@ class Routes {
   static const String CancelRoute2 = '/Cancel2';
   static const String supportRoute = '/support';
   static const String filterRoute = '/filter';
-  static const String detailsRoute = '/details';
+  static const String PrivCardetailsRoute = '/PrivCardetails';
+  static const String UniBusdetailsRoute = '/UniBusdetails';
   static const String complaintRoute = '/complaint';
   static const String verifySchoolBusTrackingService  ='/verifySchoolBusTrackingService';
   static const String KnoweledgeBaseRoute = '/KnoweledgeBase';
@@ -53,6 +53,7 @@ class Routes {
   static const String FAQSRoute = '/FAQS';
   static const String FAQSDetailsRoute = '/FAQSDetails';
   static const String SchoolBusTrackRoute = '/SchoolBusTrack';
+  static const String PrivacyPolicyRoute = '/PrivacyPolicy';
 
 
 }
@@ -68,9 +69,22 @@ class RouteGenerator {
       case Routes.loginRoute:
         return MaterialPageRoute(builder: (_) => SignInScreen ());           //SignInScreen());
     //////////////////////////////////////////////////////////NavigationBottom
+
+
       case Routes.ProfileSetup:
         return MaterialPageRoute(builder: (_) => EditProfilePage());
     //////////////////////////////////////////////////////////
+
+
+
+
+
+
+      case Routes.PrivacyPolicyRoute:
+        return MaterialPageRoute(builder: (_) => TermsPrivacyPolicyScreen());
+    //////////////////////////////////////////////////////////
+
+
       case Routes.WelcomeRoute:
         return MaterialPageRoute(builder: (_) => WelcomeScreen());
     //////////////////////////////////////////////////////////
@@ -87,9 +101,16 @@ class RouteGenerator {
     ///////////////////////////////////////////////CancellationScreen///////////
 
 
-      case Routes.detailsRoute:
-        return MaterialPageRoute(builder: (_) => SubscriptionDetailsScreen());
+      case Routes.PrivCardetailsRoute:
+        return MaterialPageRoute(builder: (_) => PrivateCarSubscriptionDetailsScreen());
     ///////////////////////////////////////////////CancellationScreen///////////
+
+
+
+      case Routes.UniBusdetailsRoute:
+        return MaterialPageRoute(builder: (_) => UniBusSubscriptionDetailsScreen());
+    ///////////////////////////////////////////////CancellationScreen///////////
+
 
 
 

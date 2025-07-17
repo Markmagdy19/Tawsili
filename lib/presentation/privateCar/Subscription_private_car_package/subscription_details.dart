@@ -11,14 +11,14 @@ import 'models.dart'; // Assuming this file defines Constants.baseUrl
 
 
 
-class SubscriptionDetailsScreen extends StatefulWidget {
-  const SubscriptionDetailsScreen({super.key});
+class PrivateCarSubscriptionDetailsScreen extends StatefulWidget {
+  const PrivateCarSubscriptionDetailsScreen({super.key});
 
   @override
-  State<SubscriptionDetailsScreen> createState() => _SubscriptionDetailsScreenState();
+  State<PrivateCarSubscriptionDetailsScreen> createState() => _PrivateCarSubscriptionDetailsScreenState();
 }
 
-class _SubscriptionDetailsScreenState extends State<SubscriptionDetailsScreen> {
+class _PrivateCarSubscriptionDetailsScreenState extends State<PrivateCarSubscriptionDetailsScreen> {
   Future<Subscription>? _subscriptionFuture;
   final ApiServiceDetails _apiService = ApiServiceDetails(); // Instantiate ApiService
 

@@ -1,10 +1,13 @@
-// Days&Destination.dart
 import 'package:flutter/material.dart';
-
+import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:convert';
+import 'package:geocoding/geocoding.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import '../map/search_location_screen.dart';
 import '../resources/color_manager.dart';
 
 
+///////////////////////////////////////////////////////////////////////////////
 class DaysDestinationContent extends StatefulWidget {
   final Function({
   required String pickUpAddress,
@@ -14,7 +17,6 @@ class DaysDestinationContent extends StatefulWidget {
   required List<Map<String, String>> selectedDaysPerWeek,
   })? onNext;
 
-
   const DaysDestinationContent({super.key, this.onNext});
 
   @override
@@ -23,72 +25,198 @@ class DaysDestinationContent extends StatefulWidget {
 }
 
 class _DaysDestinationContentState extends State<DaysDestinationContent> {
-  final Set<String> _selectedDaysOfWeek = {};
-  final TextEditingController _homeAddressController = TextEditingController(
-    text: '',
-  );
+  final TextEditingController _homeAddressController = TextEditingController();
+  final TextEditingController _dropOffLocationController = TextEditingController();
 
+  String _pickUpAddress = '';
+  String _dropOffAddress = '';
+  final Set<String> _selectedDaysOfWeek = {};
   TimeOfDay _pickUpTime = TimeOfDay(hour: 0, minute: 0);
   TimeOfDay _dropOffTime = TimeOfDay(hour: 0, minute: 0);
 
+  List<String> _recentPickUpAddresses = [];
+  List<String> _recentDropOffAddresses = [];
+
   bool _showPickUpTimePicker = false;
   bool _showDropOffTimePicker = false;
-  final TextEditingController _dropOffLocationController =
-  TextEditingController();
 
   static const double _smallScreenBreakpoint = 600.0;
 
   @override
   void initState() {
     super.initState();
-    _homeAddressController.addListener(_validateInputs);
-    _dropOffLocationController.addListener(_validateInputs);
+    _loadSavedData();
 
+    _homeAddressController.addListener(_validateAndSaveInputs);
+    _dropOffLocationController.addListener(_validateAndSaveInputs);
   }
 
   @override
   void dispose() {
-    _homeAddressController.removeListener(_validateInputs);
-    _dropOffLocationController.removeListener(_validateInputs);
+    _homeAddressController.removeListener(_validateAndSaveInputs);
+    _dropOffLocationController.removeListener(_validateAndSaveInputs);
     _homeAddressController.dispose();
     _dropOffLocationController.dispose();
     super.dispose();
   }
 
+  Future<void> _loadSavedData() async {
+    final prefs = await SharedPreferences.getInstance();
 
+    setState(() {
+      _pickUpAddress = prefs.getString('pickUpAddress') ?? '';
+      _dropOffAddress = prefs.getString('dropOffAddress') ?? '';
 
+      final List<String>? savedDays = prefs.getStringList('selectedDaysOfWeek');
+      if (savedDays != null) {
+        _selectedDaysOfWeek.addAll(savedDays);
+      }
+
+      final String? pickUpTimeJson = prefs.getString('pickUpTime');
+      if (pickUpTimeJson != null) {
+        final Map<String, dynamic> timeMap = jsonDecode(pickUpTimeJson);
+        _pickUpTime = TimeOfDay(hour: timeMap['hour'], minute: timeMap['minute']);
+      }
+
+      final String? dropOffTimeJson = prefs.getString('dropOffTime');
+      if (dropOffTimeJson != null) {
+        final Map<String, dynamic> timeMap = jsonDecode(dropOffTimeJson);
+        _dropOffTime = TimeOfDay(hour: timeMap['hour'], minute: timeMap['minute']);
+      }
+
+      _recentPickUpAddresses = prefs.getStringList('recentPickUpAddresses') ?? [];
+      _recentDropOffAddresses = prefs.getStringList('recentDropOffAddresses') ?? [];
+
+      _homeAddressController.text = _pickUpAddress;
+      _dropOffLocationController.text = _dropOffAddress;
+    });
+  }
+
+  Future<void> _saveData() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    prefs.setString('pickUpAddress', _pickUpAddress);
+    prefs.setString('dropOffAddress', _dropOffAddress);
+    prefs.setStringList('selectedDaysOfWeek', _selectedDaysOfWeek.toList());
+
+    prefs.setString('pickUpTime', jsonEncode({'hour': _pickUpTime.hour, 'minute': _pickUpTime.minute}));
+    prefs.setString('dropOffTime', jsonEncode({'hour': _dropOffTime.hour, 'minute': _dropOffTime.minute}));
+
+    prefs.setStringList('recentPickUpAddresses', _recentPickUpAddresses);
+    prefs.setStringList('recentDropOffAddresses', _recentDropOffAddresses);
+  }
+
+  void _setPickUpAddress(String address) {
+    setState(() {
+      _pickUpAddress = address;
+      _addRecentAddress(address, isPickUp: true);
+      _saveData();
+    });
+  }
+
+  void _setDropOffAddress(String address) {
+    setState(() {
+      _dropOffAddress = address;
+      _addRecentAddress(address, isPickUp: false);
+      _saveData();
+    });
+  }
+
+  void _toggleSelectedDay(String day) {
+    setState(() {
+      if (_selectedDaysOfWeek.contains(day)) {
+        _selectedDaysOfWeek.remove(day);
+      } else {
+        _selectedDaysOfWeek.add(day);
+      }
+      _saveData();
+    });
+  }
+
+  void _setPickUpTime(TimeOfDay time) {
+    setState(() {
+      _pickUpTime = time;
+      _saveData();
+    });
+  }
+
+  void _setDropOffTime(TimeOfDay time) {
+    setState(() {
+      _dropOffTime = time;
+      _saveData();
+    });
+  }
+
+  void _addRecentAddress(String address, {required bool isPickUp}) {
+    if (address.isEmpty) return;
+
+    List<String> currentList = isPickUp ? _recentPickUpAddresses : _recentDropOffAddresses;
+
+    currentList.remove(address);
+
+    currentList.insert(0, address);
+
+    if (currentList.length > 3) {
+      currentList = currentList.sublist(0, 3);
+    }
+
+    setState(() {
+      if (isPickUp) {
+        _recentPickUpAddresses = currentList;
+      } else {
+        _recentDropOffAddresses = currentList;
+      }
+    });
+  }
 
   bool _areAllFieldsValid() {
-
-    return _homeAddressController.text.isNotEmpty &&
-        _dropOffLocationController.text.isNotEmpty &&
-        _selectedDaysOfWeek.isNotEmpty ;
-
+    return _pickUpAddress.isNotEmpty &&
+        _dropOffAddress.isNotEmpty &&
+        _selectedDaysOfWeek.isNotEmpty;
   }
 
-  void _validateInputs() {
-    setState(() {});
+  void _validateAndSaveInputs() {
+    setState(() {
+      _saveData();
+    });
   }
 
-  List<Map<String, String>> _formatSelectedDaysForOutput() {
-    if (_selectedDaysOfWeek.isEmpty) {
+  List<Map<String, String>> _formatSelectedDaysForOutput(
+      Set<String> selectedDaysOfWeek) {
+    if (selectedDaysOfWeek.isEmpty) {
       return [];
     }
-    final Map<String, String> dayAbbreviationsMap = {
-      'SUN': 'Sunday',
-      'MON': 'Monday',
-      'TUE': 'Tuesday',
-      'WED': 'Wednesday',
-      'THU': 'Thursday',
-      'FRI': 'Friday',
-      'SAT': 'Saturday',
-    };
-    final List<String> orderedDays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday',];
-    final List<String> sortedSelectedDays = orderedDays
-        .where((day) => _selectedDaysOfWeek.contains(day.substring(0, 3).toUpperCase()))
+    final List<String> orderedDaysFullNames = [
+      'Sunday',
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday'
+    ];
+    final List<String> sortedSelectedDays = orderedDaysFullNames
+        .where((dayFullName) =>
+        selectedDaysOfWeek.contains(dayFullName.substring(0, 3).toUpperCase()))
         .toList();
 
     return sortedSelectedDays.map((day) => {'day': day}).toList();
+  }
+
+  // Function to reverse geocode LatLng to address
+  Future<String?> _getAddressFromLatLng(LatLng? latLng) async {
+    if (latLng == null) return null;
+    try {
+      List<Placemark> placemarks = await placemarkFromCoordinates(latLng.latitude, latLng.longitude);
+      if (placemarks.isNotEmpty) {
+        Placemark place = placemarks.first;
+        // You can customize the address format here
+        return "${place.street}, ${place.locality}, ${place.country}";
+      }
+    } catch (e) {
+      print("Error getting address: $e");
+    }
+    return null;
   }
 
   @override
@@ -100,9 +228,7 @@ class _DaysDestinationContentState extends State<DaysDestinationContent> {
     final double verticalPadding = 0;
 
     return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-          horizontalPadding,  verticalPadding,0,0),
-
+      padding: EdgeInsets.fromLTRB(horizontalPadding, verticalPadding, 0, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -122,96 +248,124 @@ class _DaysDestinationContentState extends State<DaysDestinationContent> {
             endIndent: 20,
             color: ColorManager.divider,
           ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start, // Align children to the start
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 8, // Diameter of the circle
-                    height: 8, // Diameter of the circle
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: ColorManager.darkGray, // Color of the outline
-                        width: 1.0, // Thickness of the outline
-                      ),
-                    ),
-                  ),
-                  SizedBox(width: 8), // Space between circle and text
-                  Text(
-                    'Address 1',
-                    style: TextStyle(
-                      color: ColorManager.darkGray,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w300,
-                    ),
-                  ),
-                ],
-              ),
-              SizedBox(height: 5),
-              Row(
-                children: [
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: ColorManager.darkGray,
-                        width: 1.0,
-                      ),
-                    ),
-                  ),
-                  SizedBox(width: 8),
-                  Text(
-                    'Address 2',
-                    style: TextStyle(
-                      color: ColorManager.darkGray,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w300,
-                    ),
-                  ),
-                ],
-              ),
-              SizedBox(height: 5),
-              Row(
-                children: [
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: ColorManager.darkGray,
-                        width: 1.0,
-                      ),
-                    ),
-                  ),
-                  SizedBox(width: 8),
-                  Text(
-                    'Address 3',
-                    style: TextStyle(
-                      color: ColorManager.darkGray,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w300,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
+          _buildRecentAddressesSection(isSmallScreen),
           SizedBox(height: 30),
-
+          _buildSetYourFixedTime(isSmallScreen),
+          SizedBox(height: 20),
+          _buildNoteSection(isSmallScreen),
+          SizedBox(height: 30),
           if (_areAllFieldsValid()) _buildNextButton(isSmallScreen),
           SizedBox(height: 20),
         ],
-
       ),
     );
   }
 
+  Widget _buildRecentAddressesSection(bool isSmallScreen) {
+    final double bulletSize = isSmallScreen ? 8 : 8;
+    final double fontSize = isSmallScreen ? 13 : 13;
+    final double spacing = isSmallScreen ? 8 : 8;
 
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (_recentPickUpAddresses.isNotEmpty || _recentDropOffAddresses.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text(
+              'Recent Addresses',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: Colors.black87,
+              ),
+            ),
+          ),
+        // Display only the most recent pick-up address if available
+        if (_recentPickUpAddresses.isNotEmpty)
+          GestureDetector(
+            onTap: () {
+              final String address = _recentPickUpAddresses.first;
+              _homeAddressController.text = address;
+              _setPickUpAddress(address);
+            },
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: 5),
+              child: Row(
+                children: [
+                  Container(
+                    width: bulletSize,
+                    height: bulletSize,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: ColorManager.darkGray,
+                        width: 1.0,
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: spacing),
+                  Expanded(
+                    child: Text(
+                      'Pick-Up: ${_recentPickUpAddresses.first}',
+                      style: TextStyle(
+                        color: ColorManager.darkGray,
+                        fontSize: fontSize,
+                        fontWeight: FontWeight.w300,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        // Add a small spacing if both are present
+        if (_recentPickUpAddresses.isNotEmpty && _recentDropOffAddresses.isNotEmpty)
+          SizedBox(height: 5),
+
+        // Display only the most recent drop-off address if available
+        if (_recentDropOffAddresses.isNotEmpty)
+          GestureDetector(
+            onTap: () {
+              final String address = _recentDropOffAddresses.first;
+              _dropOffLocationController.text = address;
+              _setDropOffAddress(address);
+            },
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: 5),
+              child: Row(
+                children: [
+                  Container(
+                    width: bulletSize,
+                    height: bulletSize,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: ColorManager.darkGray,
+                        width: 1.0,
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: spacing),
+                  Expanded(
+                    child: Text(
+                      'Drop-Off: ${_recentDropOffAddresses.first}',
+                      style: TextStyle(
+                        color: ColorManager.darkGray,
+                        fontSize: fontSize,
+                        fontWeight: FontWeight.w300,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
 
   Widget _buildDestinationSection(bool isSmallScreen) {
     final double fieldSpacing = 20;
@@ -234,15 +388,23 @@ class _DaysDestinationContentState extends State<DaysDestinationContent> {
           readOnly: false,
           isSmallScreen: isSmallScreen,
           onLocationIconTap: () async {
-            final String? selectedAddress = await Navigator.push(
+            // Navigate directly to MapScreen for picking a location
+            final LatLng? pickedLatLng = await Navigator.push<LatLng>(
               context,
               MaterialPageRoute(
-                builder: (context) => const SearchLocationScreen(),
+                builder: (context) => const SearchLocationScreen( ),
               ),
             );
-            if (selectedAddress != null) {
-              _homeAddressController.text = selectedAddress;
+            if (pickedLatLng != null) {
+              final String? address = await _getAddressFromLatLng(pickedLatLng);
+              if (address != null) {
+                _homeAddressController.text = address;
+                _setPickUpAddress(address);
+              }
             }
+          },
+          onChanged: (value) {
+            _setPickUpAddress(value);
           },
         ),
         SizedBox(height: fieldSpacing),
@@ -252,15 +414,23 @@ class _DaysDestinationContentState extends State<DaysDestinationContent> {
           readOnly: false,
           isSmallScreen: isSmallScreen,
           onLocationIconTap: () async {
-            final String? selectedAddress = await Navigator.push(
+            // Navigate directly to MapScreen for picking a location
+            final LatLng? pickedLatLng = await Navigator.push<LatLng>(
               context,
               MaterialPageRoute(
                 builder: (context) => const SearchLocationScreen(),
               ),
             );
-            if (selectedAddress != null) {
-              _dropOffLocationController.text = selectedAddress;
+            if (pickedLatLng != null) {
+              final String? address = await _getAddressFromLatLng(pickedLatLng);
+              if (address != null) {
+                _dropOffLocationController.text = address;
+                _setDropOffAddress(address);
+              }
             }
+          },
+          onChanged: (value) {
+            _setDropOffAddress(value);
           },
         ),
         SizedBox(height: isSmallScreen ? 8 : 10),
@@ -275,6 +445,7 @@ class _DaysDestinationContentState extends State<DaysDestinationContent> {
     String? initialValue,
     VoidCallback? onLocationIconTap,
     required bool isSmallScreen,
+    required Function(String) onChanged,
   }) {
     if (initialValue != null && controller.text.isEmpty) {
       controller.text = initialValue;
@@ -291,14 +462,6 @@ class _DaysDestinationContentState extends State<DaysDestinationContent> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: ColorManager.blue),
-        // boxShadow: [
-        //   BoxShadow(
-        //     color: Colors.grey.withOpacity(isSmallScreen ? 0.03 : 0.05),
-        //     spreadRadius: 1,
-        //     blurRadius: isSmallScreen ? 2 : 3,
-        //     offset: const Offset(0, 2),
-        //   ),
-        // ],
       ),
       child: SizedBox(
         height: 66,
@@ -318,6 +481,7 @@ class _DaysDestinationContentState extends State<DaysDestinationContent> {
           ),
           style: TextStyle(fontSize: fontSize),
           cursorColor: Colors.blue,
+          onChanged: onChanged,
         ),
       ),
     );
@@ -395,14 +559,8 @@ class _DaysDestinationContentState extends State<DaysDestinationContent> {
                     padding: EdgeInsets.symmetric(horizontal: 0),
                     child: GestureDetector(
                       onTap: () {
-                        setState(() {
-                          if (isSelected) {
-                            _selectedDaysOfWeek.remove(day);
-                          } else {
-                            _selectedDaysOfWeek.add(day);
-                          }
-                          _validateInputs();
-                        });
+                        _toggleSelectedDay(day);
+                        _validateAndSaveInputs();
                       },
                       child: Container(
                         padding: EdgeInsets.symmetric(
@@ -467,10 +625,10 @@ class _DaysDestinationContentState extends State<DaysDestinationContent> {
                 onTap: () {
                   setState(() {
                     _showPickUpTimePicker = true;
-                    _showDropOffTimePicker = false; // Hide other picker
+                    _showDropOffTimePicker = false;
                   });
                 },
-                isSelected: _showPickUpTimePicker, // Pass selection status
+                isSelected: _showPickUpTimePicker,
                 isSmallScreen: isSmallScreen,
               ),
             ),
@@ -482,23 +640,22 @@ class _DaysDestinationContentState extends State<DaysDestinationContent> {
                 onTap: () {
                   setState(() {
                     _showDropOffTimePicker = true;
-                    _showPickUpTimePicker = false; // Hide other picker
+                    _showPickUpTimePicker = false;
                   });
                 },
-                isSelected: _showDropOffTimePicker, // Pass selection status
+                isSelected: _showDropOffTimePicker,
                 isSmallScreen: isSmallScreen,
               ),
             ),
           ],
         ),
         SizedBox(height: isSmallScreen ? 8 : 10),
-        // Conditionally render the time picker
         if (_showPickUpTimePicker)
           _buildInlineTimePicker(
             initialTime: _pickUpTime,
             onTimeChanged: (newTime) {
-              setState(() => _pickUpTime = newTime);
-              _validateInputs();
+              _setPickUpTime(newTime);
+              _validateAndSaveInputs();
             },
             isSmallScreen: isSmallScreen,
           ),
@@ -506,8 +663,8 @@ class _DaysDestinationContentState extends State<DaysDestinationContent> {
           _buildInlineTimePicker(
             initialTime: _dropOffTime,
             onTimeChanged: (newTime) {
-              setState(() => _dropOffTime = newTime);
-              _validateInputs();
+              _setDropOffTime(newTime);
+              _validateAndSaveInputs();
             },
             isSmallScreen: isSmallScreen,
           ),
@@ -524,8 +681,8 @@ class _DaysDestinationContentState extends State<DaysDestinationContent> {
   Widget _buildTimePickerCardSelection({
     required String title,
     required TimeOfDay time,
-    required VoidCallback onTap, // Changed from onTimeChanged
-    required bool isSelected, // New parameter
+    required VoidCallback onTap,
+    required bool isSelected,
     required bool isSmallScreen,
   }) {
     final double verticalPadding = isSmallScreen ? 10 : 12;
@@ -542,7 +699,6 @@ class _DaysDestinationContentState extends State<DaysDestinationContent> {
             horizontal: horizontalPadding,
           ),
           decoration: BoxDecoration(
-            // Apply gradient if selected, otherwise use solid color
             gradient: isSelected
                 ? LinearGradient(
               begin: Alignment.bottomCenter,
@@ -551,12 +707,10 @@ class _DaysDestinationContentState extends State<DaysDestinationContent> {
                 Color(0xFF4285F4),
                 Color(0xFFEEF6FF),
               ],
-              stops: const [0.0, 0.9], // Fixed: Changed from 10 to 1.0
+              stops: const [0.0, 0.9],
             )
                 : null,
-            // No gradient if not selected
             color: isSelected ? null : Colors.blue.shade50,
-            // Solid color if not selected
             borderRadius: BorderRadius.circular(borderRadius),
             border: Border.all(color: Colors.grey),
           ),
@@ -582,7 +736,7 @@ class _DaysDestinationContentState extends State<DaysDestinationContent> {
       {required TimeOfDay initialTime,
         required Function(TimeOfDay) onTimeChanged,
         required bool isSmallScreen}) {
-    TimeOfDay tempTime = initialTime; // Manage internal state for the picker
+    TimeOfDay tempTime = initialTime;
 
     final double itemExtent = isSmallScreen ? 40 : 50;
     final double fontSize = 20;
@@ -604,14 +758,13 @@ class _DaysDestinationContentState extends State<DaysDestinationContent> {
                     onSelected: (index) {
                       int selectedHour = index + 1;
                       setInternalState(() {
-                        // Use setInternalState for this builder
                         tempTime = TimeOfDay(
                           hour: tempTime.period == DayPeriod.am
                               ? (selectedHour == 12 ? 0 : selectedHour)
                               : (selectedHour == 12 ? 12 : selectedHour + 12),
                           minute: tempTime.minute,
                         );
-                        onTimeChanged(tempTime); // Update parent state immediately
+                        onTimeChanged(tempTime);
                       });
                     },
                     itemExtent: itemExtent,
@@ -629,7 +782,7 @@ class _DaysDestinationContentState extends State<DaysDestinationContent> {
                       setInternalState(() {
                         tempTime =
                             TimeOfDay(hour: tempTime.hour, minute: index);
-                        onTimeChanged(tempTime); // Update parent state immediately
+                        onTimeChanged(tempTime);
                       });
                     },
                     itemExtent: itemExtent,
@@ -649,7 +802,7 @@ class _DaysDestinationContentState extends State<DaysDestinationContent> {
                                   : (index == 1 && tempTime.hour < 12 ? 12 : 0)),
                           minute: tempTime.minute,
                         );
-                        onTimeChanged(tempTime); // Update parent state immediately
+                        onTimeChanged(tempTime);
                       });
                     },
                     itemExtent: itemExtent,
@@ -680,7 +833,6 @@ class _DaysDestinationContentState extends State<DaysDestinationContent> {
 
     return Center(
       child: StatefulBuilder(
-        // Use StatefulBuilder to manage dialog's internal state
         builder: (context, setDialogState) {
           return Material(
             color: Colors.white,
@@ -912,15 +1064,18 @@ class _DaysDestinationContentState extends State<DaysDestinationContent> {
           print('Next button tapped!');
           print('Selected Pick-Up Time: ${_pickUpTime.format(context)}');
           print('Selected Drop-Off Time: ${_dropOffTime.format(context)}');
-          print('Selected Days of Week: $_selectedDaysOfWeek');
+          print('Selected Days of Week: ${_selectedDaysOfWeek}');
+
+          _saveData();
 
           if (widget.onNext != null) {
             widget.onNext!(
-              pickUpAddress: _homeAddressController.text,
-              dropOffAddress: _dropOffLocationController.text,
+              pickUpAddress: _pickUpAddress,
+              dropOffAddress: _dropOffAddress,
               pickUpTime: _pickUpTime.format(context),
               dropOffTime: _dropOffTime.format(context),
-              selectedDaysPerWeek: _formatSelectedDaysForOutput(),
+              selectedDaysPerWeek:
+              _formatSelectedDaysForOutput(_selectedDaysOfWeek),
             );
           }
         },

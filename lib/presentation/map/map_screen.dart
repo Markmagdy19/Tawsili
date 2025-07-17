@@ -5,8 +5,13 @@ import 'package:location/location.dart';
 import 'package:flutter_polyline_points/flutter_polyline_points.dart';
 import '../../app/constants.dart';
 
+
 class MapScreen extends StatefulWidget {
-  const MapScreen({super.key});
+  final LatLng? pickedLocation;
+  // Make initialLocation nullable
+  final LatLng? initialLocation; // Changed to nullable
+
+  const MapScreen({super.key, this.pickedLocation, this.initialLocation}); // Updated constructor
 
   @override
   State<MapScreen> createState() => _MapScreenState();
@@ -25,6 +30,17 @@ class _MapScreenState extends State<MapScreen> {
   void initState() {
     super.initState();
     _initLocation();
+    if (widget.pickedLocation != null) {
+      destinationLocation = widget.pickedLocation;
+    }
+    // If an initialLocation is provided via the constructor, set it as the current location initially
+    // This allows passing a specific starting point if needed, otherwise it defaults to device location
+    if (widget.initialLocation != null) {
+      currentLocation = LocationData.fromMap({
+        "latitude": widget.initialLocation!.latitude,
+        "longitude": widget.initialLocation!.longitude,
+      });
+    }
   }
 
   Future<void> _initLocation() async {
@@ -40,7 +56,11 @@ class _MapScreenState extends State<MapScreen> {
       if (permissionGranted != PermissionStatus.granted) return;
     }
 
-    currentLocation = await location.getLocation();
+    // Only fetch current location if it hasn't been set by initialLocation from constructor
+    if (currentLocation == null) {
+      currentLocation = await location.getLocation();
+    }
+
 
     location.onLocationChanged.listen((LocationData newLoc) {
       setState(() {
@@ -48,10 +68,12 @@ class _MapScreenState extends State<MapScreen> {
       });
     });
 
-    _setInitialMarker();
+    _setInitialMarkers();
   }
 
-  void _setInitialMarker() {
+  void _setInitialMarkers() {
+    markers.clear();
+
     if (currentLocation != null) {
       LatLng pos = LatLng(currentLocation!.latitude!, currentLocation!.longitude!);
       markers.add(
@@ -59,15 +81,32 @@ class _MapScreenState extends State<MapScreen> {
           markerId: const MarkerId('current'),
           position: pos,
           icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueBlue),
+          infoWindow: const InfoWindow(title: 'My Current Location'),
         ),
       );
     }
+
+    if (widget.pickedLocation != null) {
+      markers.add(
+        Marker(
+          markerId: const MarkerId('picked_destination'),
+          position: widget.pickedLocation!,
+          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed),
+          infoWindow: const InfoWindow(title: 'Picked Destination'),
+        ),
+      );
+      if (destinationLocation == null || destinationLocation != widget.pickedLocation) {
+        destinationLocation = widget.pickedLocation;
+        _getRoute();
+      }
+    }
   }
+
 
   Future<void> _onMapTap(LatLng tappedPoint) async {
     setState(() {
       destinationLocation = tappedPoint;
-      markers.removeWhere((m) => m.markerId == const MarkerId('destination'));
+      markers.removeWhere((m) => m.markerId == const MarkerId('picked_destination') || m.markerId == const MarkerId('destination'));
       markers.add(
         Marker(
           markerId: const MarkerId('destination'),
@@ -117,17 +156,34 @@ class _MapScreenState extends State<MapScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    LatLng initialTarget;
+    if (currentLocation != null) {
+      initialTarget = LatLng(currentLocation!.latitude!, currentLocation!.longitude!);
+    } else if (widget.pickedLocation != null) {
+      initialTarget = widget.pickedLocation!;
+    } else {
+      initialTarget = const LatLng(30.033333, 31.233334); // Default to Cairo
+    }
 
-      body: currentLocation == null
+    return Scaffold(
+      body: currentLocation == null && widget.pickedLocation == null
           ? const Center(child: CircularProgressIndicator())
           : GoogleMap(
         initialCameraPosition: CameraPosition(
-          target: LatLng(currentLocation!.latitude!, currentLocation!.longitude!),
+          target: initialTarget,
           zoom: 15,
         ),
         onMapCreated: (GoogleMapController controller) {
           _mapController.complete(controller);
+          if (currentLocation != null) {
+            controller.animateCamera(
+              CameraUpdate.newLatLngZoom(LatLng(currentLocation!.latitude!, currentLocation!.longitude!), 15),
+            );
+          } else if (widget.pickedLocation != null) {
+            controller.animateCamera(
+              CameraUpdate.newLatLngZoom(widget.pickedLocation!, 15),
+            );
+          }
         },
         markers: markers,
         polylines: Set<Polyline>.of(polylines.values),
@@ -149,10 +205,7 @@ class _MapScreenState extends State<MapScreen> {
               );
             }
           },
-
           child: const Icon(Icons.my_location,),
-
-
         ),
       ),
     );

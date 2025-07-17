@@ -4,13 +4,13 @@ part 'child.g.dart';
 
 @JsonSerializable()
 class Child {
-  final String name;
-  final String schoolName;
+  final String? name;
+  final String? schoolName;
   final String? profilePicture;
 
   Child({
-    required this.name,
-    required this.schoolName,
+    this.name,
+     this.schoolName,
      this.profilePicture,
   });
 

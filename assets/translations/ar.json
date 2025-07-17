@@ -28,7 +28,7 @@
 
 
   "Tawsili_Offers_you_a_list_of_services_for_your_convenience":"تقدم لك توصلي \nقائمة خدمــات لراحتك!",
-"You_can_easily_Subscribe_to_a_service_or_two_if_Parent": "يمكنك بسهولة الاشتراك في خدمة أو اثنتين، إذا كنت \nموظفاً و والداً.",
+"You_can_easily_Subscribe": "يمكنك بسهولة الاشتراك في خدمة أو اثنتين، إذا كنت \nموظفاً و والداً.",
 "Hello": "أهلا بك,",
  "Tawsili_Services":"خدمات توصيلي",
   "Private_Car":"سيارة خاصة",
@@ -58,10 +58,19 @@
   "Wednesday": "الأربعاء",
   "Thursday": "الخميس",
   "Friday": "الجمعه",
-  "Saturday": "السبت"
+  "Saturday": "السبت",
+  " is_on_its_way":" السائق في طريقه إليك",
 
+  "You_currently_subscribed_to_2_monthly_Plans": "أنت مشــترك حالـــياً في \nخطــتين شهـــرياً.",
 
+  "You_be_notified_on_the_upcoming_renewal_date_for_each_subscription": "سيتم إخطارك في تاريخ التجديد القادم لكل اشتراك .",
 
+"Active":"السارية",
 
+  "Cancelled": "الملغاة",
+  "Here_you_can_view_Your_subscription_details_Manage_your_Rides": "هنا يمكنك عرض \nتفاصيل اشتراكك وإدارة رحلاتك.",
 
+  "Add_another":"إضافة خطة",
+
+"plan_subscription":"اشتراك أخرى"
 }

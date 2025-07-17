@@ -306,13 +306,19 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
 
   Widget _buildPaymentMethodOption(String title, int value) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8.0),
+      padding: const EdgeInsets.symmetric(vertical: 5.0),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
             title,
             style: TextStyle(
+                fontWeight: _selectedPaymentMethod == value
+                    ? FontWeight.bold
+                    : FontWeight.w300,
+fontSize: 14,
+
+
               color: _selectedPaymentMethod == value
                   ? ColorManager.blue
                   : Colors.black,
@@ -327,7 +333,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                 _selectedPaymentMethod = newValue;
               });
             },
-            activeColor: Colors.blue,
+            activeColor: ColorManager.blue,
           ),
         ],
       ),

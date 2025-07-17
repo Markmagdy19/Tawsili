@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart'; // IMPORTANT: Re-add this import
+import 'package:google_maps_place_picker_mb/google_maps_place_picker.dart'; // IMPORTANT: Re-add this import
 import 'package:tawsilii/presentation/map/autocomplete_prediction.dart';
 import 'package:tawsilii/presentation/map/network_utility.dart';
 import 'package:tawsilii/presentation/map/place_auto_complete_response.dart';
 import '../../app/constants.dart';
-import '../live_tracking/map.dart';
-import 'map_screen.dart'; // Import the MapScreen
+import 'map_screen.dart';
+// import 'map_screen.dart'; // Import the MapScreen
 
 class SearchLocationScreen extends StatefulWidget {
   const SearchLocationScreen({super.key});
@@ -17,6 +19,8 @@ class SearchLocationScreen extends StatefulWidget {
 class _SearchLocationScreenState extends State<SearchLocationScreen> {
   final TextEditingController _searchController = TextEditingController();
   List<AutocompletePrediction> placePrediction = [];
+  // Define an initial camera position for the PlacePicker
+  static const LatLng _initialPosition = LatLng(30.110221200000012,  31.377427471164843); // Example: Cairo coordinates
 
   void _placeAutocomplete(String query) async {
     if (query.isEmpty) {
@@ -146,10 +150,39 @@ class _SearchLocationScreenState extends State<SearchLocationScreen> {
               child: InkWell(
                 borderRadius: BorderRadius.circular(10),
                 onTap: () {
-                  // Navigate to MapScreen when "Use my Current Location" is tapped
+                  // Use PlacePicker for current location
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (context) => const MapScreen()),
+                    MaterialPageRoute(
+                      builder: (context) => PlacePicker(
+                        apiKey: Constants.GOOGLE_MAPS_API_KEY,
+                        initialPosition: _initialPosition, // You can set a default initial position
+                        useCurrentLocation: true, // This will try to get the device's current location
+                        selectInitialPosition: true,
+                        resizeToAvoidBottomInset: false,
+                        onPlacePicked: (result) {
+                          if (result != null) {
+                            debugPrint("Place picked: ${result.formattedAddress}");
+                            Navigator.pop(context); // Pop the PlacePicker screen
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => MapScreen(
+                                  // Pass the picked location to MapScreen
+                                  initialLocation: LatLng( // Changed to initialLocation
+                                    result.geometry!.location.lat,
+                                    result.geometry!.location.lng,
+                                  ),
+                                ),
+                              ),
+                            );
+                          }
+                        },
+                        hintText: "Pick your current location",
+                        searchingText: "Searching...",
+                        selectText: "Select this location",
+                      ),
+                    ),
                   );
                 },
                 child: Container(
@@ -158,7 +191,7 @@ class _SearchLocationScreenState extends State<SearchLocationScreen> {
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Row( // Changed from ElevatedButton to Row for direct InkWell tap
+                  child: Row(
                     children: [
                       SvgPicture.asset(
                         "assets/images/svg/location.svg",
@@ -186,7 +219,7 @@ class _SearchLocationScreenState extends State<SearchLocationScreen> {
             child: ListView.builder(
               itemCount: placePrediction.length,
               itemBuilder: (context, index) =>
-                  _buildLocationTile(placePrediction[index].description!),
+                  _buildLocationTile(placePrediction[index]), // Pass the full AutocompletePrediction object
               padding: const EdgeInsets.only(top: 8),
             ),
           ),
@@ -195,12 +228,13 @@ class _SearchLocationScreenState extends State<SearchLocationScreen> {
     );
   }
 
-  Widget _buildLocationTile(String location) {
+  // Modified _buildLocationTile to accept AutocompletePrediction object
+  Widget _buildLocationTile(AutocompletePrediction prediction) {
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
       leading: const Icon(Icons.history, color: Colors.blueGrey),
       title: Text(
-        location,
+        prediction.description!,
         style: const TextStyle(
           color: Colors.blueGrey,
           fontWeight: FontWeight.w500,
@@ -212,9 +246,40 @@ class _SearchLocationScreenState extends State<SearchLocationScreen> {
         color: Colors.grey,
       ),
       onTap: () {
+        // When a search result is tapped, use PlacePicker
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (context) => const MapSscreen()),
+          MaterialPageRoute(
+            builder: (context) => PlacePicker(
+              apiKey: Constants.GOOGLE_MAPS_API_KEY,
+              initialPosition: _initialPosition, // You can refine this to the prediction's location if you fetch place details
+              useCurrentLocation: false, // Don't use current location if picking from search result
+              selectInitialPosition: true,
+              resizeToAvoidBottomInset: false,
+            //  autocompleteText: prediction.description, // This correctly passes a String?
+              usePlaceDetailSearch: true,
+              onPlacePicked: (result) {
+                if (result != null) {
+                  debugPrint("Place picked: ${result.formattedAddress}");
+                  Navigator.pop(context); // Pop the PlacePicker screen
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => MapScreen(
+                        initialLocation: LatLng( // Changed to initialLocation
+                          result.geometry!.location.lat,
+                          result.geometry!.location.lng,
+                        ),
+                      ),
+                    ),
+                  );
+                }
+              },
+              hintText: "Confirm location",
+              searchingText: "Loading location...",
+              selectText: "Select this place",
+            ),
+          ),
         );
       },
     );

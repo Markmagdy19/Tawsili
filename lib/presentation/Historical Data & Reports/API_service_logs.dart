@@ -38,74 +38,49 @@ class RideLog {
   });
 
   factory RideLog.fromJson(Map<String, dynamic> json) {
-    // Parse date and time from 'subscription_date'
-    DateTime subscriptionDateTime = DateTime.parse(json['subscription_date']);
-    String formattedDate = DateFormat('MMMM d, yyyy').format(subscriptionDateTime); // e.g., June 11, 2025
-    String formattedTime = DateFormat('h:mm a').format(subscriptionDateTime); // e.g., 8:30 AM
+    // Parse date and time from 'ride_date'
+    DateTime rideDateTime = DateTime.parse(json['ride_date']);
+    String formattedDate = DateFormat('MMMM d, yyyy').format(rideDateTime); // e.g., June 11, 2025
+    String formattedTime = DateFormat('h:mm a').format(rideDateTime); // e.g., 8:30 AM
 
-    String pickupLoc = 'N/A';
-    String? dropOffLoc;
-    if (json['addresses'] != null && json['addresses'] is List) {
-      if (json['addresses'].isNotEmpty) {
-        pickupLoc = json['addresses'][0]['address'] ?? 'N/A';
-      }
-      if (json['addresses'].length > 1) {
-        dropOffLoc = json['addresses'][1]['address'] ?? null;
-      }
-    }
+    String pickupLoc = json['pick_up']['address'] ?? 'N/A'; // Accessing 'address' under 'pick_up'
+    String? dropOffLoc = json['drop_off']?['address']; // Accessing 'address' under 'drop_off'
 
-    String logStatus = 'Pending'; // Default
-    bool logIsCompleted = false; // Default
-
-    if (json.containsKey('status')) {
-      logStatus = json['status'] ?? 'Unknown';
-      logIsCompleted = (logStatus.toLowerCase() == 'completed' || logStatus.toLowerCase() == 'finished'); // More robust check
-    }
-    // If API provides a direct 'is_completed' field, prioritize it
-    if (json.containsKey('is_completed') && json['is_completed'] is bool) {
-      logIsCompleted = json['is_completed'];
-    }
+    String logStatus = json['status'] ?? 'Pending'; // Get status directly from 'status' field
+    bool logIsCompleted = (logStatus.toLowerCase() == 'completed' || logStatus.toLowerCase() == 'finished');
 
     // Extract Driver Details
-    String? driverName;
-    String? driverPictureUrl;
-    if (json['driver'] != null && json['driver'] is Map) {
-      driverName = json['driver']['name'] as String?;
-      driverPictureUrl = json['driver']['profile_picture_url'] as String?;
-    }
+    String? driverName = json['driver']?['name'] as String?; // Accessing 'name' under 'driver'
+    String? driverPictureUrl = json['driver']?['profile_picture'] as String?; // Accessing 'profile_picture' under 'driver'
 
     // Extract Car Details
-    String? carPlate;
-    String? carDetails;
-    if (json['car'] != null && json['car'] is Map) {
-      carPlate = json['car']['plate_number'] as String?;
-      String? make = json['car']['make'] as String?;
-      String? model = json['car']['model'] as String?;
-      String? color = json['car']['color'] as String?;
-      carDetails = [color, make, model].whereType<String>().join(' ');
-      if (carDetails.trim().isEmpty) carDetails = null;
-    }
+    String? carPlate = json['car']?['car_plate_number'] as String?; // Accessing 'car_plate_number' under 'car'
+    String? make = json['car']?['car_make'] as String?; // Accessing 'car_make' under 'car'
+    String? model = json['car']?['car_model'] as String?; // Accessing 'car_model' under 'car'
+    String? color = json['car']?['car_color'] as String?; // Accessing 'car_color' under 'car'
+    String? carDetails = [color, make, model].whereType<String>().join(' ');
+    if (carDetails.trim().isEmpty) carDetails = null;
 
     // Extract other optional fields
     String? driverNotes = json['driver_notes'] as String?;
-    String? complaints = json['user_complaints'] as String?; // Assuming this field name
+    String? complaints = json['complaint_id'] != null ? 'Complaint ID: ${json['complaint_id']}' : null; // Assuming complaints could be linked to an ID
 
     // Drop-off time could be a separate field in JSON
-    String? apiDropOffTime = json['dropoff_date_time'] != null
-        ? DateFormat('h:mm a').format(DateTime.parse(json['dropoff_date_time']))
+    String? apiDropOffTime = json['drop_off_time'] != null
+        ? DateFormat('h:mm a').format(DateTime.parse(json['drop_off_time']))
         : null;
 
 
     return RideLog(
-      planId: 'P.C. Plan # ID ${json['code'] ?? 'N/A'}', // Construct planId from 'code'
+      planId: 'P.C. Plan # ID ${json['subscription_code'] ?? 'N/A'}', // Use 'subscription_code' for planId
       date: formattedDate,
-      time: formattedTime, // This is pickup time as per previous logic
+      time: formattedTime, // This is pickup time
       pickupLocation: pickupLoc,
       status: logStatus,
       isCompleted: logIsCompleted,
       dropOffLocation: dropOffLoc,
       pickUpTime: formattedTime, // Using the same formattedTime as 'time'
-      dropOffTime: apiDropOffTime, // Assuming a 'dropoff_date_time' field
+      dropOffTime: apiDropOffTime,
       driverName: driverName,
       driverPictureUrl: driverPictureUrl,
       carPlate: carPlate,
@@ -185,11 +160,12 @@ class RideLogsApi {
 
         final Map<String, dynamic> responseBody = response.data;
 
-        if (responseBody.containsKey('data') && responseBody['data'].containsKey('subscriptions')) {
-          final List<dynamic> subscriptionsData = responseBody['data']['subscriptions'];
-          return subscriptionsData.map((json) => RideLog.fromJson(json)).toList();
+        // **FIX:** Change 'subscriptions' to 'rides' as per your JSON structure
+        if (responseBody.containsKey('data') && responseBody['data'].containsKey('rides')) {
+          final List<dynamic> ridesData = responseBody['data']['rides']; // Access 'rides' key
+          return ridesData.map((json) => RideLog.fromJson(json)).toList();
         } else {
-          throw Exception('API response structure is unexpected: Missing "data" or "subscriptions" key.');
+          throw Exception('API response structure is unexpected: Missing "data" or "rides" key.'); // Updated error message
         }
       } else {
         // Handle non-200 status codes

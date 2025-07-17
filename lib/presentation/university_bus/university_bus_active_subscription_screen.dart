@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import '../complaint/test.dart';
-import '../privateCar/Subscription_private_car_package/active_subscriptions.dart';
 import '../privateCar/Subscription_private_car_package/cancelled_subscription/cancelled_subscription_details.dart';
 import '../resources/color_manager.dart';
+import 'active_university_bus_subscription/active-subscription.dart';
 import 'university_bus_subscription_screen.dart';
 
 
@@ -103,12 +103,16 @@ class _UniversitySubscriptionScreenState extends State<UniversitySubscriptionScr
                             children: [
 
                               const SizedBox(width: 8),
+
+                              index==1? Image.asset('assets/images/png/cancelled-bus.png', width: 25.6, height: 33):const SizedBox.shrink(),
+
                               Text(
                                 index == 0
                                     ? "Here you can view\nYour subscription details & Manage your Rides."
                                     : "Here you can view\nYour canceled subscriptions details.",
                                 style: const TextStyle(fontWeight: FontWeight.w500),
                               ),
+
                             ],
                           ),
                           const SizedBox(height: 20),
@@ -460,13 +464,13 @@ class _SubscriptionTileState extends State<SubscriptionTile> {
 
     if (_isTapped) {
       backgroundColor = ColorManager.redNotification; // Light red for tapped
-      textColor = Colors.red;
+      textColor = Colors.black;
     } else if (widget.isCancelled) {
       backgroundColor = ColorManager.white; // Original light red for cancelled
       textColor = Colors.red;
     } else {
       backgroundColor = Colors.white; // Default white for non-cancelled, non-tapped
-      textColor = Colors.black;
+      textColor = ColorManager.blue;
     }
 
     return GestureDetector(
@@ -490,7 +494,7 @@ class _SubscriptionTileState extends State<SubscriptionTile> {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => ActivePrivateCarSubscription(
+              builder: (context) => ActiveUniversityBusSubscription(
                 subscriptionTitle: widget.title,
                 subscriptionId: widget.id,
               ),

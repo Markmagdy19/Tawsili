@@ -5,11 +5,11 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
+// Removed 'package:flutter_hooks/flutter_hooks.dart'; // Removed this import
 import '../../domain/models/user.dart';
 import '../Historical Data & Reports/Historical_data_screen.dart';
 import '../Notifications/Notification_screen.dart';
 import '../School_bus/Active-subscriptions.dart';
-
 import '../base/Navigation_Bottom/navigation_bottom.dart';
 import '../chat/chat_driver/chat_driver_screen.dart';
 import '../privateCar/PrivateCar_subscription/private_car.dart';
@@ -20,7 +20,9 @@ import '../resources/routes_manager.dart';
 import 'package:tawsilii/presentation/profile_setup/welcome_profile/api_service.dart';
 import '../support/support_screen.dart';
 import '../university_bus/university_bus_active_subscription_screen.dart';
+import '../university_bus/university_bus_subscription_screen.dart';
 import 'Api_service.dart';
+import 'card_status_provider.dart'; // Ensure this import is present
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -81,12 +83,14 @@ class _HomeScreenContent extends ConsumerStatefulWidget {
 
 class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
   bool _showTawsiliOffer = true;
+
+  // State variables for card expansion
   bool _isRideSectionExpanded = false;
   bool _isUpcomingSchoolBusExpanded = false;
   bool _isDriverOnWayExpanded = false;
+  bool _isSchoolBusOnWayExpanded = false;
 
-  // New state variable for the School Bus card expansion
-  bool _isSchoolBusOnWayExpanded = false; // Added
+
   final String _driverPhoneNumber = '01207169677';
   String? _selectedRescheduleTimeSlot;
   bool _showRescheduleSuccessMessage = false;
@@ -97,6 +101,22 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
     '10:00 AM',
     '11:00 AM',
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    // Initialize the WebSocket connection when the widget is created
+    // This will start listening for messages and updating the card type
+    ref.read(homeCardProvider.notifier).connectWebSocket();
+
+    // To display a specific card type immediately for testing or initial display,
+    // uncomment one of the lines below. This will override any initial WebSocket
+    // message if called after connectWebSocket().
+    // Example: To show the upcoming private ride card:
+    // ref.read(homeCardProvider.notifier).showUpcomingPrivateRide();
+    // Or to show the driver on way card:
+    // ref.read(homeCardProvider.notifier).showPrivateDriverOnWay();
+  }
 
   void _showRescheduleBottomSheet(BuildContext context) {
     setState(() {
@@ -170,54 +190,54 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                     spacing: 10.0,
                                     runSpacing: 10.0,
                                     children:
-                                        _availableTimeSlots.map((time) {
-                                          bool isFullyBooked =
-                                              time == '8:00 AM';
-                                          return SizedBox(
-                                            width: 85,
-                                            height: 37,
+                                    _availableTimeSlots.map((time) {
+                                      bool isFullyBooked =
+                                          time == '8:00 AM';
+                                      return SizedBox(
+                                        width: 85,
+                                        height: 37,
 
-                                            child: ChoiceChip(
-                                              label: Text(time),
-                                              selected:
-                                                  _selectedRescheduleTimeSlot ==
-                                                  time,
-                                              selectedColor: ColorManager.blue,
-                                              disabledColor: Colors.grey[300],
-                                              labelStyle: TextStyle(
-                                                color:
-                                                    _selectedRescheduleTimeSlot ==
-                                                            time
-                                                        ? Colors.white
-                                                        : isFullyBooked
-                                                        ? Colors.grey
-                                                        : ColorManager.blue,
-                                                fontWeight: FontWeight.bold,
-                                              ),
-                                              backgroundColor: Colors.white,
-                                              side: BorderSide(
-                                                color:
-                                                    isFullyBooked
-                                                        ? Colors.blue
-                                                        : ColorManager.blue,
-                                                width: 1,
-                                              ),
-                                              onSelected:
-                                                  isFullyBooked
-                                                      ? null
-                                                      : (bool selected) {
-                                                        modalSetState(() {
-                                                          _selectedRescheduleTimeSlot =
-                                                              selected
-                                                                  ? time
-                                                                  : null;
-                                                        });
-                                                      },
-                                              showCheckmark:
-                                                  false, // HERE: Set showCheckmark to false
-                                            ),
-                                          );
-                                        }).toList(),
+                                        child: ChoiceChip(
+                                          label: Text(time),
+                                          selected:
+                                          _selectedRescheduleTimeSlot ==
+                                              time,
+                                          selectedColor: ColorManager.blue,
+                                          disabledColor: Colors.grey[300],
+                                          labelStyle: TextStyle(
+                                            color:
+                                            _selectedRescheduleTimeSlot ==
+                                                time
+                                                ? Colors.white
+                                                : isFullyBooked
+                                                ? Colors.grey
+                                                : ColorManager.blue,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                          backgroundColor: Colors.white,
+                                          side: BorderSide(
+                                            color:
+                                            isFullyBooked
+                                                ? Colors.blue
+                                                : ColorManager.blue,
+                                            width: 1,
+                                          ),
+                                          onSelected:
+                                          isFullyBooked
+                                              ? null
+                                              : (bool selected) {
+                                            modalSetState(() {
+                                              _selectedRescheduleTimeSlot =
+                                              selected
+                                                  ? time
+                                                  : null;
+                                            });
+                                          },
+                                          showCheckmark:
+                                          false, // HERE: Set showCheckmark to false
+                                        ),
+                                      );
+                                    }).toList(),
                                   ),
                                   if (_availableTimeSlots.contains(
                                     '8:00 AM',
@@ -238,7 +258,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                   SizedBox(height: 20),
                                   Row(
                                     mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
+                                    MainAxisAlignment.spaceBetween,
                                     children: [
                                       Row(
                                         children: [
@@ -273,20 +293,20 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                   Center(
                                     child: ElevatedButton(
                                       onPressed:
-                                          _selectedRescheduleTimeSlot == null
-                                              ? null
-                                              : () {
-                                                modalSetState(() {
-                                                  _showRescheduleSuccessMessage =
-                                                      true;
-                                                });
-                                                Future.delayed(
-                                                  const Duration(seconds: 2),
-                                                  () {
-                                                    Navigator.pop(context);
-                                                  },
-                                                );
-                                              },
+                                      _selectedRescheduleTimeSlot == null
+                                          ? null
+                                          : () {
+                                        modalSetState(() {
+                                          _showRescheduleSuccessMessage =
+                                          true;
+                                        });
+                                        Future.delayed(
+                                          const Duration(seconds: 2),
+                                              () {
+                                            Navigator.pop(context);
+                                          },
+                                        );
+                                      },
                                       style: ElevatedButton.styleFrom(
                                         backgroundColor: ColorManager.darkGray,
                                         foregroundColor: Colors.white,
@@ -310,7 +330,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                         children: [
                                           Row(
                                             mainAxisAlignment:
-                                                MainAxisAlignment.center,
+                                            MainAxisAlignment.center,
                                             children: [
                                               Icon(
                                                 Icons.check,
@@ -360,8 +380,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
 
   ///////////////////////////////////////////////////////////////////////////////
 
-  void _showCancelRideBottomSheetConfirmation(
-    BuildContext context, {
+  void _showCancelRideBottomSheetConfirmation(BuildContext context, {
     required bool isSchoolBus,
   }) {
     // Modified
@@ -440,7 +459,8 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                               if (isSchoolBus) {
                                                 // Conditional API call
                                                 try {
-                                                  await ApiService.cancelSchoolBusRide();
+                                                  await ApiService
+                                                      .cancelSchoolBusRide();
                                                   // Handle success if needed (e.g., show a toast)
                                                   ScaffoldMessenger.of(
                                                     context,
@@ -475,7 +495,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                               minimumSize: const Size(60, 50),
                                               shape: RoundedRectangleBorder(
                                                 borderRadius:
-                                                    BorderRadius.circular(10),
+                                                BorderRadius.circular(10),
                                               ),
                                             ),
                                             child: const Text(
@@ -521,8 +541,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
   }
 
   //////////////////////////////////////////////////////////////////////////
-  void _showCancelRideBottomSheet(
-    BuildContext context, {
+  void _showCancelRideBottomSheet(BuildContext context, {
     bool isSchoolBus = false,
   }) {
     // Modified
@@ -702,22 +721,22 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                       "Child not attending today's\nPick-Up & Drop-Off",
                       style: TextStyle(
                         color:
-                            _selectedOption == PickDropOption.allNotAttending
-                                ? Colors.blue
-                                : Colors.black,
+                        _selectedOption == PickDropOption.allNotAttending
+                            ? Colors.blue
+                            : Colors.black,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
                     value: PickDropOption.allNotAttending,
                     groupValue: _selectedOption,
                     onChanged:
-                        _isSubmitted
-                            ? null
-                            : (PickDropOption? value) {
-                              setModalState(() {
-                                _selectedOption = value;
-                              });
-                            },
+                    _isSubmitted
+                        ? null
+                        : (PickDropOption? value) {
+                      setModalState(() {
+                        _selectedOption = value;
+                      });
+                    },
                     activeColor: Colors.blue,
                     controlAffinity: ListTileControlAffinity.trailing,
                   ),
@@ -726,22 +745,22 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                       "Child not attending Today's Pick-Up",
                       style: TextStyle(
                         color:
-                            _selectedOption == PickDropOption.pickUpNotAttending
-                                ? Colors.blue
-                                : Colors.black,
+                        _selectedOption == PickDropOption.pickUpNotAttending
+                            ? Colors.blue
+                            : Colors.black,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
                     value: PickDropOption.pickUpNotAttending,
                     groupValue: _selectedOption,
                     onChanged:
-                        _isSubmitted
-                            ? null
-                            : (PickDropOption? value) {
-                              setModalState(() {
-                                _selectedOption = value;
-                              });
-                            },
+                    _isSubmitted
+                        ? null
+                        : (PickDropOption? value) {
+                      setModalState(() {
+                        _selectedOption = value;
+                      });
+                    },
                     activeColor: Colors.blue,
                     controlAffinity: ListTileControlAffinity.trailing,
                   ),
@@ -750,23 +769,23 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                       "Child not attending Today's Drop-Off",
                       style: TextStyle(
                         color:
-                            _selectedOption ==
-                                    PickDropOption.dropOffNotAttending
-                                ? Colors.blue
-                                : Colors.black,
-                        fontWeight: FontWeight.bold,
+                        _selectedOption ==
+                            PickDropOption.dropOffNotAttending
+                            ? Colors.blue
+                            : Colors.black,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                     value: PickDropOption.dropOffNotAttending,
                     groupValue: _selectedOption,
                     onChanged:
-                        _isSubmitted
-                            ? null
-                            : (PickDropOption? value) {
-                              setModalState(() {
-                                _selectedOption = value;
-                              });
-                            },
+                    _isSubmitted
+                        ? null
+                        : (PickDropOption? value) {
+                      setModalState(() {
+                        _selectedOption = value;
+                      });
+                    },
                     activeColor: Colors.blue,
                     controlAffinity: ListTileControlAffinity.trailing,
                   ),
@@ -777,85 +796,85 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                       height: 50,
                       child: ElevatedButton(
                         onPressed:
-                            _isSubmitted
-                                ? null
-                                : () async {
-                                  // Made onPressed async
-                                  setModalState(() {
-                                    _isSubmitted = true;
-                                  });
-                                  print('Submitted option: $_selectedOption');
+                        _isSubmitted
+                            ? null
+                            : () async {
+                          // Made onPressed async
+                          setModalState(() {
+                            _isSubmitted = true;
+                          });
+                          print('Submitted option: $_selectedOption');
 
-                                  String absenceType = '';
-                                  switch (_selectedOption) {
-                                    case PickDropOption.allNotAttending:
-                                      absenceType = 'all';
-                                      break;
-                                    case PickDropOption.pickUpNotAttending:
-                                      absenceType = 'pickup';
-                                      break;
-                                    case PickDropOption.dropOffNotAttending:
-                                      absenceType = 'dropoff';
-                                      break;
-                                    default:
-                                      break;
-                                  }
+                          String absenceType = '';
+                          switch (_selectedOption) {
+                            case PickDropOption.allNotAttending:
+                              absenceType = 'all';
+                              break;
+                            case PickDropOption.pickUpNotAttending:
+                              absenceType = 'pickup';
+                              break;
+                            case PickDropOption.dropOffNotAttending:
+                              absenceType = 'dropoff';
+                              break;
+                            default:
+                              break;
+                          }
 
-                                  if (absenceType.isNotEmpty) {
-                                    try {
-                                      final response =
-                                          await ApiService.recordChildAbsence(
-                                            absenceType,
-                                            _dummyChildId,
-                                          );
-                                      if (response['status'] == true) {
-                                        ScaffoldMessenger.of(
-                                          context,
-                                        ).showSnackBar(
-                                          SnackBar(
-                                            content: Text(
-                                              response['message'] ??
-                                                  'Absence recorded successfully!',
-                                            ),
-                                          ),
-                                        );
-                                      } else {
-                                        ScaffoldMessenger.of(
-                                          context,
-                                        ).showSnackBar(
-                                          SnackBar(
-                                            content: Text(
-                                              response['message'] ??
-                                                  'Failed to record absence.',
-                                            ),
-                                          ),
-                                        );
-                                      }
-                                    } catch (e) {
-                                      ScaffoldMessenger.of(
-                                        context,
-                                      ).showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                            'Error recording absence: $e',
-                                          ),
-                                        ),
-                                      );
-                                    }
-                                  }
+                          if (absenceType.isNotEmpty) {
+                            try {
+                              final response =
+                              await ApiService.recordChildAbsence(
+                                absenceType,
+                                _dummyChildId,
+                              );
+                              if (response['status'] == true) {
+                                ScaffoldMessenger.of(
+                                  context,
+                                ).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      response['message'] ??
+                                          'Absence recorded successfully!',
+                                    ),
+                                  ),
+                                );
+                              } else {
+                                ScaffoldMessenger.of(
+                                  context,
+                                ).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      response['message'] ??
+                                          'Failed to record absence.',
+                                    ),
+                                  ),
+                                );
+                              }
+                            } catch (e) {
+                              ScaffoldMessenger.of(
+                                context,
+                              ).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    'Error recording absence: $e',
+                                  ),
+                                ),
+                              );
+                            }
+                          }
 
-                                  Future.delayed(
-                                    const Duration(seconds: 2),
-                                    () {
-                                      Navigator.pop(context);
-                                    },
-                                  );
-                                },
+                          Future.delayed(
+                            const Duration(seconds: 2),
+                                () {
+                              Navigator.pop(context);
+                            },
+                          );
+                        },
                         style: ElevatedButton.styleFrom(
                           backgroundColor:
-                              _isSubmitted
-                                  ? Colors.grey
-                                  : ColorManager.darkGray,
+                          _isSubmitted
+                              ? Colors.grey
+                              : ColorManager.darkGray,
                           // Conditional background color
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(vertical: 15),
@@ -908,6 +927,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
   @override
   Widget build(BuildContext context) {
     final subscribedPackagesAsyncValue = ref.watch(subscribedPackagesProvider);
+    final homeCardState = ref.watch(homeCardProvider); // Watch the new provider
 
     return SingleChildScrollView(
       child: Column(
@@ -916,12 +936,62 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
           _buildHeader(widget.userProfileAsyncValue),
           const SizedBox(height: 20.0),
 
-          if (_showTawsiliOffer)
+          // Simulate WebSocket events for demonstration
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20.0),
+            child: Column(
+              // children: [
+              //   ElevatedButton(
+              //     onPressed: () {
+              //       ref.read(homeCardProvider.notifier).updateCardType({
+              //         'type': 'UPCOMING_PRIVATE_RIDE',
+              //       });
+              //     },
+              //     child: const Text('Show Upcoming Private Ride'),
+              //   ),
+              //   ElevatedButton(
+              //     onPressed: () {
+              //       ref.read(homeCardProvider.notifier).updateCardType({
+              //         'type': 'UPCOMING_SCHOOL_BUS_RIDE',
+              //       });
+              //     },
+              //     child: const Text('Show Upcoming School Bus Ride'),
+              //   ),
+              //   ElevatedButton(
+              //     onPressed: () {
+              //       ref.read(homeCardProvider.notifier).updateCardType({
+              //         'type': 'PRIVATE_DRIVER_ON_WAY',
+              //       });
+              //     },
+              //     child: const Text('Show Private Driver On Way'),
+              //   ),
+              //   ElevatedButton(
+              //     onPressed: () {
+              //       ref.read(homeCardProvider.notifier).updateCardType({
+              //         'type': 'SCHOOL_BUS_ON_WAY',
+              //       });
+              //     },
+              //     child: const Text('Show School Bus On Way'),
+              //   ),
+              //   ElevatedButton(
+              //     onPressed: () {
+              //       ref.read(homeCardProvider.notifier).updateCardType({
+              //         'type': 'NO_ACTIVE_RIDE',
+              //       });
+              //     },
+              //     child: const Text('Hide All Ride Cards'),
+              //   ),
+              // ],
+            ),
+          ),
+          const SizedBox(height: 15.0),
+
+          if (_showTawsiliOffer) // Tawsili Offer card remains
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 2.0),
               child: SizedBox(
                 width: double.infinity,
-                height: 145,
+                height: 150,
                 child: Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
@@ -944,7 +1014,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                           ),
                           const SizedBox(height: 10),
                           Text(
-                            'You_can_easily_Subscribe_to_a_service_or_two_if_Parent'
+                            'You_can_easily_Subscribe'
                                 .tr(),
                             style: TextStyle(
                               fontSize: 13,
@@ -953,9 +1023,12 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                           ),
                         ],
                       ),
+                      // Modified Positioned widget based on language
                       Positioned(
                         bottom: 70,
-                        right: -6,
+                        // Check if the current locale is Arabic
+                        left: context.locale.languageCode == 'ar' ? -6 : null,
+                        right: context.locale.languageCode == 'ar' ? null : -6,
                         child: IconButton(
                           icon: const Icon(Icons.close, color: Colors.black),
                           onPressed: () {
@@ -971,15 +1044,20 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
               ),
             ),
           const SizedBox(height: 15.0),
+
+          // Conditionally render cards based on homeCardState.activeCard
+          // REMOVE or COMMENT OUT the 'if' conditions here
           _buildRideSection(),
-          const SizedBox(height: 15.0),
+          const SizedBox(height: 10),
+
           _buildSchoolBusRideSection(),
-          const SizedBox(height: 15.0),
+          const SizedBox(height: 10),
 
           _buildDriverOnWaySection(),
-          // New School Bus On Way Card
-          const SizedBox(height: 15.0), // Added
-          _buildSchoolBusOnWaySection(), // Added
+          const SizedBox(height: 10),
+
+          _buildSchoolBusOnWaySection(),
+
           const SizedBox(height: 30),
           _buildServicesSection(subscribedPackagesAsyncValue),
           const SizedBox(height: 200),
@@ -999,13 +1077,15 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
             children: [
               Builder(
                 builder:
-                    (context) => GestureDetector(
+                    (context) =>
+                    GestureDetector(
                       onTap: () => Scaffold.of(context).openDrawer(),
                       child: Row(
                         children: [
                           userProfileAsyncValue.when(
                             data:
-                                (user) => Container(
+                                (user) =>
+                                Container(
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
                                     border: Border.all(
@@ -1016,21 +1096,22 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                   child: CircleAvatar(
                                     radius: 30,
                                     backgroundImage:
-                                        user.profilePictureUrl != null &&
-                                                user
-                                                    .profilePictureUrl!
-                                                    .isNotEmpty
-                                            ? NetworkImage(
-                                              user.profilePictureUrl!,
-                                            )
-                                            : const AssetImage(
-                                                  'assets/images/png/profile_pic.png',
-                                                )
-                                                as ImageProvider,
+                                    user.profilePictureUrl != null &&
+                                        user
+                                            .profilePictureUrl!
+                                            .isNotEmpty
+                                        ? NetworkImage(
+                                      user.profilePictureUrl!,
+                                    )
+                                        : const AssetImage(
+                                      'assets/images/png/profile_pic.png',
+                                    )
+                                    as ImageProvider,
                                   ),
                                 ),
                             loading:
-                                () => Container(
+                                () =>
+                                Container(
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
                                     border: Border.all(
@@ -1044,7 +1125,8 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                   ),
                                 ),
                             error:
-                                (err, stack) => Container(
+                                (err, stack) =>
+                                Container(
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
                                     border: Border.all(
@@ -1073,29 +1155,32 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                               ),
                               userProfileAsyncValue.when(
                                 data:
-                                    (user) => Text(
-                                      user.first_name ?? 'User Name',
+                                    (user) =>
+                                    Text(
+                                      user.first_name ?? 'Mark Magdy',
                                       style: const TextStyle(
                                         fontSize: 25,
                                         fontWeight: FontWeight.bold,
                                       ),
                                     ),
                                 loading:
-                                    () => const Text(
-                                      'Loading...',
-                                      style: TextStyle(
-                                        fontSize: 24,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
+                                    () =>
+                                const Text(
+                                  'Loading...',
+                                  style: TextStyle(
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
                                 error:
-                                    (err, stack) => const Text(
-                                      'User Name',
-                                      style: TextStyle(
-                                        fontSize: 25,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
+                                    (err, stack) =>
+                                const Text(
+                                  'User Name',
+                                  style: TextStyle(
+                                    fontSize: 25,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
                               ),
                               const Text(
                                 'Online',
@@ -1123,9 +1208,12 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
     );
   }
 
+  // To manage the expansion state of each card, we'll introduce local state
+  // for each card within its respective build method.
   Widget _buildSchoolBusRideSection() {
     return GestureDetector(
       onTap: () {
+        // Toggle the local expansion state
         setState(() {
           _isUpcomingSchoolBusExpanded = !_isUpcomingSchoolBusExpanded;
         });
@@ -1201,7 +1289,10 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
               if (_isUpcomingSchoolBusExpanded)
                 ConstrainedBox(
                   constraints: BoxConstraints(
-                    maxHeight: MediaQuery.of(context).size.height * 0.4,
+                    maxHeight: MediaQuery
+                        .of(context)
+                        .size
+                        .height * 0.4,
                   ),
                   child: SingleChildScrollView(
                     child: Column(
@@ -1273,6 +1364,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
   Widget _buildRideSection() {
     return GestureDetector(
       onTap: () {
+        // Toggle the local expansion state
         setState(() {
           _isRideSectionExpanded = !_isRideSectionExpanded;
         });
@@ -1348,7 +1440,10 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
               if (_isRideSectionExpanded)
                 ConstrainedBox(
                   constraints: BoxConstraints(
-                    maxHeight: MediaQuery.of(context).size.height * 0.4,
+                    maxHeight: MediaQuery
+                        .of(context)
+                        .size
+                        .height * 0.4,
                   ),
                   child: SingleChildScrollView(
                     child: Column(
@@ -1419,6 +1514,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
   Widget _buildDriverOnWaySection() {
     return GestureDetector(
       onTap: () {
+        // Toggle the local expansion state
         setState(() {
           _isDriverOnWayExpanded = !_isDriverOnWayExpanded;
         });
@@ -1489,7 +1585,10 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
               if (_isDriverOnWayExpanded)
                 ConstrainedBox(
                   constraints: BoxConstraints(
-                    maxHeight: MediaQuery.of(context).size.height * 0.4,
+                    maxHeight: MediaQuery
+                        .of(context)
+                        .size
+                        .height * 0.4,
                   ),
                   child: SingleChildScrollView(
                     child: Padding(
@@ -1505,7 +1604,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment:
-                                        CrossAxisAlignment.start,
+                                    CrossAxisAlignment.start,
                                     children: [
                                       Row(
                                         children: [
@@ -1518,9 +1617,9 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                             child: Container(
                                               height: 1,
                                               margin:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 4,
-                                                  ),
+                                              const EdgeInsets.symmetric(
+                                                horizontal: 4,
+                                              ),
                                               child: DottedLine(
                                                 dashLength: 4.0,
                                                 dashGapLength: 2.0,
@@ -1543,9 +1642,9 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                             child: Container(
                                               height: 1,
                                               margin:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 4,
-                                                  ),
+                                              const EdgeInsets.symmetric(
+                                                horizontal: 4,
+                                              ),
                                               child: DottedLine(
                                                 dashLength: 4.0,
                                                 dashGapLength: 2.0,
@@ -1568,7 +1667,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                         ),
                                         child: Row(
                                           mainAxisAlignment:
-                                              MainAxisAlignment.spaceBetween,
+                                          MainAxisAlignment.spaceBetween,
                                           children: [
                                             Text(
                                               'Pick-Up',
@@ -1699,7 +1798,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                           MaterialPageRoute(
                                             builder:
                                                 (context) =>
-                                                    const ChatDriverScreen(),
+                                            const ChatDriverScreen(),
                                           ),
                                         );
                                       },
@@ -1817,9 +1916,9 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
   }
 
   Widget _buildSchoolBusOnWaySection() {
-    // Added
     return GestureDetector(
       onTap: () {
+        // Toggle the local expansion state
         setState(() {
           _isSchoolBusOnWayExpanded = !_isSchoolBusOnWayExpanded;
         });
@@ -1853,7 +1952,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                 ),
                               ),
                               TextSpan(
-                                text: 'is on its way',
+                                text: ' is_on_its_way'.tr(),
                                 style: TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.w700,
@@ -1890,7 +1989,10 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
               if (_isSchoolBusOnWayExpanded) // Use the new state variable
                 ConstrainedBox(
                   constraints: BoxConstraints(
-                    maxHeight: MediaQuery.of(context).size.height * 0.4,
+                    maxHeight: MediaQuery
+                        .of(context)
+                        .size
+                        .height * 0.4,
                   ),
                   child: SingleChildScrollView(
                     child: Padding(
@@ -1906,7 +2008,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment:
-                                        CrossAxisAlignment.start,
+                                    CrossAxisAlignment.start,
                                     children: [
                                       Row(
                                         children: [
@@ -1919,9 +2021,9 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                             child: Container(
                                               height: 1,
                                               margin:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 4,
-                                                  ),
+                                              const EdgeInsets.symmetric(
+                                                horizontal: 4,
+                                              ),
                                               child: DottedLine(
                                                 dashLength: 4.0,
                                                 dashGapLength: 2.0,
@@ -1944,9 +2046,9 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                             child: Container(
                                               height: 1,
                                               margin:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 4,
-                                                  ),
+                                              const EdgeInsets.symmetric(
+                                                horizontal: 4,
+                                              ),
                                               child: DottedLine(
                                                 dashLength: 4.0,
                                                 dashGapLength: 2.0,
@@ -1969,7 +2071,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                         ),
                                         child: Row(
                                           mainAxisAlignment:
-                                              MainAxisAlignment.spaceBetween,
+                                          MainAxisAlignment.spaceBetween,
                                           children: [
                                             Text(
                                               'Pick-Up',
@@ -2092,7 +2194,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                           MaterialPageRoute(
                                             builder:
                                                 (context) =>
-                                                    const ChatDriverScreen(),
+                                            const ChatDriverScreen(),
                                           ),
                                         );
                                       },
@@ -2114,7 +2216,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                         final Uri launchUri = Uri(
                                           scheme: 'tel',
                                           path:
-                                              _driverPhoneNumber, // Assuming the bus driver has a number
+                                          _driverPhoneNumber, // Assuming the bus driver has a number
                                         );
                                         if (await canLaunchUrl(launchUri)) {
                                           await launchUrl(launchUri);
@@ -2143,60 +2245,42 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                             color: ColorManager.divider,
                           ),
                           const SizedBox(height: 15),
-                          Text(
-                            'Wish to reschedule or Cancel this upcoming ride?',
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: Colors.grey[700],
-                              fontWeight: FontWeight.w500,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 15),
+                          // Text(
+                          //   'Wish to reschedule or Cancel this upcoming ride?',
+                          //   style: TextStyle(
+                          //     fontSize: 14,
+                          //     color: Colors.grey[700],
+                          //     fontWeight: FontWeight.w500,
+                          //   ),
+                          //   textAlign: TextAlign.center,
+                          // ),
+                          // const SizedBox(height: 15),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              ElevatedButton(
-                                onPressed: () {
-                                  _showRescheduleBottomSheet(context);
-                                },
-                                style: ElevatedButton.styleFrom(
-                                  minimumSize: const Size(126, 45),
-                                  backgroundColor: ColorManager.darkGray,
-                                  foregroundColor: ColorManager.white,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(15),
+                              Center(
+                                child: ElevatedButton(
+                                  onPressed: () {
+                                    _showCancelRideBottomSheet(
+                                      context,
+                                      isSchoolBus: true,
+                                    );
+                                  },
+                                  style: ElevatedButton.styleFrom(
+                                    minimumSize: const Size(126, 45),
+                                    backgroundColor: ColorManager.darkGray,
+                                    foregroundColor: ColorManager.white,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(15),
+                                    ),
                                   ),
-                                ),
-                                child: const Text(
-                                  'Reschedule',
-                                  style: TextStyle(fontSize: 16),
+                                  child: const Text(
+                                    'Cancel',
+                                    style: TextStyle(fontSize: 16),
+                                  ),
                                 ),
                               ),
-                              const SizedBox(width: 10),
-                              OutlinedButton(
-                                onPressed: () {
-                                  _showCancelRideBottomSheet(
-                                    context,
-                                    isSchoolBus: true,
-                                  ); // Pass isSchoolBus: true
-                                },
-                                style: OutlinedButton.styleFrom(
-                                  minimumSize: const Size(126, 45),
-                                  side: const BorderSide(
-                                    color: Color(0xFF9E9E9E),
-                                  ),
-                                  foregroundColor: const Color(0xFF2C3E50),
-                                  backgroundColor: ColorManager.transparent,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(15),
-                                  ),
-                                ),
-                                child: const Text(
-                                  'Cancel',
-                                  style: TextStyle(fontSize: 16),
-                                ),
-                              ),
+
                             ],
                           ),
                         ],
@@ -2222,25 +2306,27 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 15.0),
-          _buildServiceCard(
+          _buildServiceCard(context,
             'Private_Car'.tr(),
             'Employees'.tr(),
             subscribedPackagesAsyncValue,
           ),
           const SizedBox(height: 15.0),
-          _buildServiceCard('University_Bus'.tr(), 'Students'.tr(), null),
+          _buildServiceCard(context, 'University_Bus'.tr(), 'Students'.tr(),
+              subscribedPackagesAsyncValue),
           const SizedBox(height: 15.0),
-          _buildServiceCard('School_Bus'.tr(), 'Students'.tr(), null),
+          _buildServiceCard(context, 'School_Bus'.tr(), 'Students'.tr(),
+              subscribedPackagesAsyncValue),
         ],
       ),
     );
   }
 
-  Widget _buildServiceCard(
-    String title,
-    String subtitle,
-    AsyncValue<int>? subscribedPackagesAsyncValue,
-  ) {
+  Widget _buildServiceCard(BuildContext context,
+      // Added context to the method signature
+      String title,
+      String subtitle,
+      AsyncValue<int>? subscribedPackagesAsyncValue,) {
     return GestureDetector(
       onTap: () {
         if (title == 'Private Car') {
@@ -2257,13 +2343,13 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) => PrivateCarServiceScreen(),
+                    builder: (context) => const PrivateCarServiceScreen(),
                   ),
                 );
               }
             },
-            loading:
-                () => debugPrint('Loading subscription count, tap ignored.'),
+            loading: () =>
+                debugPrint('Loading subscription count, tap ignored.'),
             error: (err, stack) {
               debugPrint(
                 'Error loading subscription count: $err. Redirecting...',
@@ -2276,19 +2362,71 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
               );
             },
           );
-        } else if (title == 'University Bus') {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const UniversitySubscriptionScreen(),
-            ),
+        } else if (title == 'University_Bus'.tr()) {
+          subscribedPackagesAsyncValue?.when(
+            data: (count) {
+              if (count > 0) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const UniversitySubscriptionScreen(),
+                  ),
+                );
+              } else {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const UniversityBusServiceScreen(),
+                  ),
+                );
+              }
+            },
+            loading: () =>
+                debugPrint('Loading subscription count, tap ignored.'),
+            error: (err, stack) {
+              debugPrint(
+                'Error loading subscription count: $err. Redirecting...',
+              );
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const UniversitySubscriptionScreen(),
+                ),
+              );
+            },
           );
         } else if (title == 'School_Bus'.tr()) {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const SchoolBusTrackingScreen(),
-            ),
+          subscribedPackagesAsyncValue?.when(
+            data: (count) {
+              if (count > 0) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const SchoolBusTrackingScreen(),
+                  ),
+                );
+              } else {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const SchoolBusTrackingScreen(),
+                  ),
+                );
+              }
+            },
+            loading: () =>
+                debugPrint('Loading subscription count, tap ignored.'),
+            error: (err, stack) {
+              debugPrint(
+                'Error loading subscription count: $err. Redirecting...',
+              );
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const SchoolBusTrackingScreen(),
+                ),
+              );
+            },
           );
         }
       },
@@ -2311,11 +2449,13 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
             ),
             Row(
               children: [
-                if (title == 'Private Car' &&
+                if ((title == 'Private Car' ||
+                    title == 'University_Bus'.tr() ||
+                    title == 'School_Bus'.tr()) &&
                     subscribedPackagesAsyncValue != null)
                   subscribedPackagesAsyncValue.when(
-                    data:
-                        (count) => Text(
+                    data: (count) =>
+                        Text(
                           '$count Active Subscriptions',
                           style: TextStyle(
                             fontSize: 14,
@@ -2323,24 +2463,24 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                    loading:
-                        () => Text(
+                    loading: () =>
+                        Text(
                           'Loading subscriptions...',
                           style: TextStyle(
                             fontSize: 14,
                             color: Colors.grey[600],
                           ),
                         ),
-                    error:
-                        (err, stack) => Text(
-                          'Error loading subscriptions',
-                          style: const TextStyle(
-                            fontSize: 14,
-                            color: Colors.red,
-                          ),
-                        ),
+                    error: (err, stack) =>
+                    const Text(
+                      'Error loading subscriptions',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Colors.red,
+                      ),
+                    ),
                   )
-                else if (title == 'University Bus' || title == 'School Bus')
+                else
                   Text(
                     subtitle,
                     style: TextStyle(
@@ -2364,7 +2504,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
   }
 }
 
-class DottedLine extends StatelessWidget {
+  class DottedLine extends StatelessWidget {
   final double dashLength;
   final double dashGapLength;
   final double lineThickness;
@@ -2408,10 +2548,10 @@ class _DottedLinePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint =
-        Paint()
-          ..color = dashColor
-          ..strokeWidth = lineThickness
-          ..style = PaintingStyle.stroke;
+    Paint()
+      ..color = dashColor
+      ..strokeWidth = lineThickness
+      ..style = PaintingStyle.stroke;
 
     double startX = 0;
     while (startX < size.width) {

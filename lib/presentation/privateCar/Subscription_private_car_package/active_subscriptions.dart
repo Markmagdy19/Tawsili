@@ -111,7 +111,7 @@ class _ActivePrivateCarSubscriptionState
               iconColor: ColorManager.black,
               darkGrayText: 'Subscription',
               blackText: 'Details & Receipt',
-              onTap: () => Navigator.pushNamed(context, Routes.detailsRoute),
+              onTap: () => Navigator.pushNamed(context, Routes.PrivCardetailsRoute),
             ),
             Divider(
               height: 30,

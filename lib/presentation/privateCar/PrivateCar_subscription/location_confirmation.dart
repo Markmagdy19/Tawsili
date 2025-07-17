@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 import '../../live_tracking/map.dart'; // Assuming DashedLinePainter is here
@@ -26,7 +27,7 @@ class LocationConfirmationContent extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildSectionTitle('Destination'),
+        _buildSectionTitle('Destination'.tr()),
         _buildPickUpDropOffAddresses(),
         Divider(
           height: 23,
