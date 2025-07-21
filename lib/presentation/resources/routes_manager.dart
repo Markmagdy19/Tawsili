@@ -22,7 +22,7 @@ import '../profile_setup/profile_setup/profile_setup_page.dart';
 import '../profile_setup/welcome_profile/welcome_profile_screen.dart';
 import '../settings/settings_page.dart';
 import '../support/support_screen.dart';
-import '../university_bus/active_university_bus_subscription/subscription-details.dart';
+import '../university_bus/active_university_bus_subscription/uni-bus-subscription-details.dart';
 
 
 
@@ -67,7 +67,7 @@ class RouteGenerator {
         return MaterialPageRoute(builder: (_) => OTPPage(phoneNumber: phoneNumber));
     //////////////////////////////////////////////////////////
       case Routes.loginRoute:
-        return MaterialPageRoute(builder: (_) => SignInScreen ());           //SignInScreen());
+        return MaterialPageRoute(builder: (_) => HomeScreen ());           //SignInScreen());
     //////////////////////////////////////////////////////////NavigationBottom
 
 

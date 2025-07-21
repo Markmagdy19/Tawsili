@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:tawsilii/presentation/resources/color_manager.dart';
 import 'package:intl/intl.dart';
-import '../../School_bus/school-bus-tracking.dart';
+import '../../School_bus/school-bus-tracking.dart'; // This import might be specific to your project, ensure it's correct.
 import 'api_service.dart';
 import 'models.dart'; // Import the models file
 
@@ -16,7 +16,6 @@ class UniBusSubscriptionDetailsScreen extends StatefulWidget {
 
 class _UniBusSubscriptionDetailsScreenState
     extends State<UniBusSubscriptionDetailsScreen> {
-  // Corrected type from UniSubscription to Subscription
   Future<UniSubscription>? _subscriptionFuture;
   final FetchUniBusApiServiceDetails _apiService =
   FetchUniBusApiServiceDetails();
@@ -58,12 +57,8 @@ class _UniBusSubscriptionDetailsScreenState
   // Helper function to format time strings
   String _formatTime(String timeString) {
     try {
-      // Assuming timeString is in "HH:mm:ss" format
-      final parts = timeString.split(':');
-      final hour = int.parse(parts[0]);
-      final minute = int.parse(parts[1]);
-      final time = TimeOfDay(hour: hour, minute: minute);
-      return time.format(context);
+      final DateTime dateTime = DateTime.parse(timeString);
+      return DateFormat('hh:mm a').format(dateTime); // Format to "04:00 PM"
     } catch (e) {
       return timeString;
     }
@@ -101,7 +96,6 @@ class _UniBusSubscriptionDetailsScreenState
         ),
       ),
       body: FutureBuilder<UniSubscription>(
-        // Corrected type here
         future: _subscriptionFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
@@ -109,8 +103,7 @@ class _UniBusSubscriptionDetailsScreenState
           } else if (snapshot.hasError) {
             return Center(child: Text('Error: ${snapshot.error}'));
           } else if (snapshot.hasData) {
-            final subscription =
-            snapshot.data!; // Now 'subscription' is of type Subscription
+            final subscription = snapshot.data!;
             return SingleChildScrollView(
               child: Padding(
                 padding: const EdgeInsets.all(16.0),
@@ -132,7 +125,7 @@ class _UniBusSubscriptionDetailsScreenState
                             Text(
                               'Your Subscription',
                               style: TextStyle(
-                                color: ColorManager.black, // Changed to black
+                                color: ColorManager.black,
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -140,7 +133,7 @@ class _UniBusSubscriptionDetailsScreenState
                             Text(
                               'Details & Receipt',
                               style: TextStyle(
-                                color: ColorManager.black, // Changed to black
+                                color: ColorManager.black,
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -180,7 +173,6 @@ class _UniBusSubscriptionDetailsScreenState
                       subscription.code,
                       isHeaderDetail: true,
                     ),
-                    // Updated call
                     const Divider(
                       height: 23,
                       thickness: 1,
@@ -193,10 +185,7 @@ class _UniBusSubscriptionDetailsScreenState
                       _formatDate(subscription.subscriptionDate),
                       isHeaderDetail: true,
                     ),
-                    // Updated call
                     const SizedBox(height: 10),
-
-                    // Corrected call for Renewal Date to match image alignment
                     _buildDetailRow(
                       'Renewal Date',
                       _formatDate(subscription.subscriptionRenewalDate),
@@ -204,10 +193,8 @@ class _UniBusSubscriptionDetailsScreenState
                       alignToEnd: true,
                     ),
                     const SizedBox(height: 20),
-
                     const Divider(color: Colors.grey),
                     const SizedBox(height: 20),
-
                     const Text(
                       'Subscription Plan Details',
                       style: TextStyle(
@@ -217,7 +204,6 @@ class _UniBusSubscriptionDetailsScreenState
                       ),
                     ),
                     const SizedBox(height: 17),
-
                     const Text(
                       'Destination',
                       style: TextStyle(
@@ -227,15 +213,11 @@ class _UniBusSubscriptionDetailsScreenState
                       ),
                     ),
                     const SizedBox(height: 14),
-
-                    // Corrected access to routePoints from the 'subscription' object and dynamic rendering
-                    ...(subscription.routePoints ?? []).asMap().entries.map((
-                        entry,
-                        ) {
+                    // Displaying Departure Route Points
+                    ...subscription.departureRoute.points.asMap().entries.map((entry) {
                       int index = entry.key;
                       RoutePoint point = entry.value;
-                      bool isLastPoint =
-                          index == (subscription.routePoints?.length ?? 0) - 1;
+                      bool isLastPoint = index == subscription.departureRoute.points.length - 1;
 
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -243,18 +225,15 @@ class _UniBusSubscriptionDetailsScreenState
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              // Icon based on whether it's the last point
                               isLastPoint
-                                  ? Icon(Icons.circle, size: 10.0, color: ColorManager.black) // Pin icon for the last point
-                                  :  Icon(Icons.circle_outlined, size: 10.0, color: ColorManager.black),
-                              // Outlined circle for intermediate points
+                                  ? Icon(Icons.circle, size: 10.0, color: ColorManager.black)
+                                  : Icon(Icons.circle_outlined, size: 10.0, color: ColorManager.black),
                               const SizedBox(width: 10),
                               Expanded(
                                 child: Text(
                                   isLastPoint
-                                      ? 'Route 2: ${point.address}' // Label for the last point
+                                      ? 'Route ${subscription.departureRoute.id}: ${point.address}'
                                       : 'Location #${index + 1}: ${point.address}',
-                                  // Label for intermediate points
                                   style: GoogleFonts.poppins(
                                     fontSize: 15.0,
                                     color: ColorManager.black,
@@ -264,20 +243,17 @@ class _UniBusSubscriptionDetailsScreenState
                               ),
                             ],
                           ),
-                          // Dashed line for intermediate points only
                           if (!isLastPoint)
                             Padding(
                               padding: const EdgeInsets.only(left: 4.5),
-                              // Adjust padding to align dashed line under the circle
                               child: SizedBox(
-                                height: 20, // Height of the dashed line
+                                height: 20,
                                 child: CustomPaint(
                                   painter: DashedLinePainter(),
                                 ),
                               ),
                             ),
                           if (!isLastPoint) const SizedBox(height: 10),
-                          // Space between dashed line and next point
                         ],
                       );
                     }).toList(),
@@ -285,14 +261,9 @@ class _UniBusSubscriptionDetailsScreenState
                     Row(
                       children: [
                         Image.asset('assets/images/png/route.png', width: 18, height: 18, color: ColorManager.black),
-                        // Icon(
-                        //   Icons.alt_route, // Icon for route
-                        //   color: ColorManager.black,
-                        //   size: 18,
-                        // ),
                         const SizedBox(width: 8),
                         Text(
-                          'Route 2: lorem ipsum dolor sit amet',
+                          'Route ${subscription.departureRoute.id}: ${subscription.departureRoute.name}',
                           style: const TextStyle(fontSize: 13, color: Colors.black, fontWeight: FontWeight.bold),
                         ),
                         const Divider(
@@ -305,7 +276,6 @@ class _UniBusSubscriptionDetailsScreenState
                       ],
                     ),
                     const SizedBox(height: 20),
-
                     const Text(
                       'Selected Days & Times',
                       style: TextStyle(
@@ -315,17 +285,15 @@ class _UniBusSubscriptionDetailsScreenState
                       ),
                     ),
                     const SizedBox(height: 8),
-
                     // Copied and adapted from final_confirmation_content_university-bus.dart
                     ...subscription.weekdays.expand((day) {
-                      final daySchedule =
-                      subscription.schedule.getDaySchedule(day);
+                      final dayScheduleTime =
+                      subscription.departureRoute.schedule.getDaySchedule(day);
                       final departureTime =
-                      daySchedule != null ? _formatTime(daySchedule.departure) : 'N/A';
+                      dayScheduleTime != null ? _formatTime(dayScheduleTime) : 'N/A';
                       final returnTime =
-                      daySchedule?.returns != null ? _formatTime(daySchedule!.returns!) : 'N/A';
+                      subscription.returnRoute.schedule.getDaySchedule(day) != null ? _formatTime(subscription.returnRoute.schedule.getDaySchedule(day)!) : 'N/A';
 
-                      // Make the day name plural if it's not already
                       String formattedDay =
                           day.substring(0, 1).toUpperCase() + day.substring(1);
                       if (!formattedDay.endsWith('s')) {
@@ -336,13 +304,10 @@ class _UniBusSubscriptionDetailsScreenState
                         _buildWeekDayItem(formattedDay, departureTime, returnTime)
                       ];
                     }).toList(),
-
                     const SizedBox(height: 20),
-
-                    // Updated calls to _buildDetailRow for Subscription Paid Amount and Payment Method
                     _buildDetailRow(
                       'Subscription Paid Amount',
-                      '${subscription.total.toStringAsFixed(2)} SR',
+                      '${subscription.total?.toStringAsFixed(2) ?? '0.00'} SR',
                       isHeaderDetail: true,
                       alignToEnd: true,
                     ),
@@ -388,7 +353,6 @@ class _UniBusSubscriptionDetailsScreenState
     );
   }
 
-  // Modified _buildDetailRow to handle various styling and alignment needs
   Widget _buildDetailRow(
       String label,
       String value, {
@@ -398,7 +362,6 @@ class _UniBusSubscriptionDetailsScreenState
       }) {
     return Padding(
       padding: const EdgeInsets.only(left: 0.0),
-      // No left padding here, controlled by parent
       child: Row(
         mainAxisAlignment:
         alignToEnd ? MainAxisAlignment.end : MainAxisAlignment.spaceBetween,
@@ -425,7 +388,6 @@ class _UniBusSubscriptionDetailsScreenState
     );
   }
 
-  // Modified widget to display each weekday with check icon and times
   Widget _buildWeekDayItem(String day, String departureTime, String returnTime) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4.0),
@@ -433,7 +395,7 @@ class _UniBusSubscriptionDetailsScreenState
         children: [
           Row(
             children: [
-              Icon(Icons.check, size: 18, color: ColorManager.black), // Check icon
+              Icon(Icons.check, size: 18, color: ColorManager.black),
               const SizedBox(width: 8),
               Text(
                 day,
@@ -446,7 +408,6 @@ class _UniBusSubscriptionDetailsScreenState
           ),
           Padding(
             padding: const EdgeInsets.only(left: 26.0),
-            // Align times with the text above
             child: Column(
               children: [
                 _buildTimeDetailRow(
@@ -456,25 +417,22 @@ class _UniBusSubscriptionDetailsScreenState
               ],
             ),
           ),
-          const SizedBox(height: 10), // Spacing between days
+          const SizedBox(height: 10),
         ],
       ),
     );
   }
 
-  // Modified _buildTimeDetailRow to use Image.asset
   Widget _buildTimeDetailRow(String label, String value, String imagePath) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4.0),
       child: Row(
         children: [
           Image.asset(
-            // Replaced Icon with Image.asset
             imagePath,
-            width: 10, // Set desired width
-            height: 10, // Set desired height
-            color: ColorManager
-                .black, // Apply color if your image is a monochrome icon
+            width: 10,
+            height: 10,
+            color: ColorManager.black,
           ),
           const SizedBox(width: 8),
           Text(
@@ -499,4 +457,3 @@ class _UniBusSubscriptionDetailsScreenState
     );
   }
 }
-

@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:tawsilii/presentation/complaint/test.dart';
-import '../privateCar/Subscription_private_car_package/cancelled_subscription/cancelled_subscription_details.dart';
-import '../resources/color_manager.dart';
+// import 'package:tawsilii/presentation/complaint/test.dart'; // Uncomment if needed
+import 'package:tawsilii/presentation/privateCar/Subscription_private_car_package/cancelled_subscription/cancelled_subscription_details.dart';
+import 'package:tawsilii/presentation/resources/color_manager.dart';
+
+import '../chat/chat_Response/chat_Screen_History.dart';
 import 'complaint_details/complain_details.dart';
-// Remove the import for chat_history_screen.dart as its content will be merged
+
 
 class ComplaintFormSupportScreenHistory extends StatefulWidget {
   const ComplaintFormSupportScreenHistory({super.key});
@@ -79,11 +82,13 @@ class _ComplaintFormSupportScreenHistoryState extends State<ComplaintFormSupport
                           title: "Private Car Plan # 1",
                           id: "12KH769U",
                           isCancelled: false,
+                          selectedIndex: _selectedIndex, // Pass selectedIndex
                         ),
                         SubscriptionTile(
                           title: "Private Car Plan # 2",
                           id: "04BK0768U",
                           isCancelled: false,
+                          selectedIndex: _selectedIndex, // Pass selectedIndex
                         ),
                       ],
                     ),
@@ -99,6 +104,7 @@ class _ComplaintFormSupportScreenHistoryState extends State<ComplaintFormSupport
                               title: "Private Car Plan # ${index + 1}",
                               id: "04BK0768U",
                               isCancelled: true,
+                              selectedIndex: _selectedIndex, // Pass selectedIndex
                             )
                         ),
                       ],
@@ -186,7 +192,7 @@ class HeaderSection extends StatelessWidget {
                 children: [
                   if (selectedIndex == 0)
                     SizedBox(
-                      width: MediaQuery.of(context).size.width * 0.5,
+                      width: MediaQuery.of(context).size.width  * 0.5,
                       child: _buildTab(
                         isSelected: true,
                         onTap: () => onTabTapped(0),
@@ -326,12 +332,14 @@ class SubscriptionTile extends StatefulWidget {
   final String title;
   final String id;
   final bool isCancelled;
+  final int selectedIndex; // Added this line
 
   const SubscriptionTile({
     super.key,
     required this.title,
     required this.id,
     this.isCancelled = false,
+    required this.selectedIndex, // Added this line
   });
 
   @override
@@ -371,12 +379,23 @@ class _SubscriptionTileState extends State<SubscriptionTile> {
         setState(() {
           _isTapped = false;
         });
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => const CancelledSubscriptionDetailsScreen(),
-          ),
-        );
+
+        // Conditional navigation based on selectedIndex
+        if (widget.selectedIndex == 1) { // If 'Chat' tab is selected
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const ChatScreen(), // Navigate to ChatScreen
+            ),
+          );
+        } else { // Otherwise, navigate to CancelledSubscriptionDetailsScreen
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const CancelledSubscriptionDetailsScreen(),
+            ),
+          );
+        }
       },
       onTapCancel: () {
         setState(() {
@@ -412,3 +431,8 @@ class _SubscriptionTileState extends State<SubscriptionTile> {
     );
   }
 }
+
+
+
+
+

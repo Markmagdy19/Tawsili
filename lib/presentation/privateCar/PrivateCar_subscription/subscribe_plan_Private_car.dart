@@ -1,9 +1,16 @@
+// subscribe_plan_Private_car.dart
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart'; // Import Riverpod
 import '../../map/search_location_screen.dart';
 import '../../resources/color_manager.dart';
+import 'location-provider.dart'; // Import your LocationProvider
 
-class SubscriptionPlanPrivateCarContent extends StatefulWidget {
+// Define an enum to differentiate between pick-up and drop-off locations
+enum LocationType { pickUp, dropOff }
+
+// Change to ConsumerStatefulWidget
+class SubscriptionPlanPrivateCarContent extends ConsumerStatefulWidget {
   final Function({
   required String pickUpAddress,
   required String dropOffAddress,
@@ -12,22 +19,22 @@ class SubscriptionPlanPrivateCarContent extends StatefulWidget {
   required List<Map<String, String>> selectedDaysPerWeek,
   })? onNext;
 
-
   const SubscriptionPlanPrivateCarContent({super.key, this.onNext});
 
   @override
-  State<SubscriptionPlanPrivateCarContent> createState() =>
+  ConsumerState<SubscriptionPlanPrivateCarContent> createState() =>
       _SubscriptionPlanPrivateCarContentState();
 }
 
-class _SubscriptionPlanPrivateCarContentState extends State<SubscriptionPlanPrivateCarContent> {
+// Change to ConsumerState
+class _SubscriptionPlanPrivateCarContentState extends ConsumerState<SubscriptionPlanPrivateCarContent> {
   final Set<String> _selectedDaysOfWeek = {};
   final TextEditingController _homeAddressController = TextEditingController(
     text: '',
   );
 
-  TimeOfDay _pickUpTime = TimeOfDay(hour: 0, minute: 0); // Changed from 1:00
-  TimeOfDay _dropOffTime = TimeOfDay(hour: 0, minute: 0); // Changed from 1:00
+  TimeOfDay _pickUpTime = TimeOfDay(hour: 0, minute: 0);
+  TimeOfDay _dropOffTime = TimeOfDay(hour: 0, minute: 0);
 
   bool _showPickUpTimePicker = false;
   bool _showDropOffTimePicker = false;
@@ -41,8 +48,6 @@ class _SubscriptionPlanPrivateCarContentState extends State<SubscriptionPlanPriv
     super.initState();
     _homeAddressController.addListener(_validateInputs);
     _dropOffLocationController.addListener(_validateInputs);
-    // Add listeners for time changes if you want real-time validation based on time picker interaction
-    // However, _validateInputs is called in onTimeChanged for the inline pickers, which is sufficient.
   }
 
   @override
@@ -53,6 +58,22 @@ class _SubscriptionPlanPrivateCarContentState extends State<SubscriptionPlanPriv
     _dropOffLocationController.dispose();
     super.dispose();
   }
+
+  // This method will now be called implicitly by Riverpod's reactivity
+  // No need for explicit listener setup/teardown
+  void _updateAddressFromProvider(LocationState locationState) {
+    // Update controllers based on the current state from the provider
+    if (locationState.selectedPickUpAddress != null &&
+        _homeAddressController.text != locationState.selectedPickUpAddress) {
+      _homeAddressController.text = locationState.selectedPickUpAddress!;
+    }
+    if (locationState.selectedDropOffAddress != null &&
+        _dropOffLocationController.text != locationState.selectedDropOffAddress) {
+      _dropOffLocationController.text = locationState.selectedDropOffAddress!;
+    }
+    _validateInputs(); // Re-validate inputs after updating address
+  }
+
 
   DateTime _normalizeDate(DateTime date) {
     return DateTime(date.year, date.month, date.day);
@@ -82,9 +103,6 @@ class _SubscriptionPlanPrivateCarContentState extends State<SubscriptionPlanPriv
   }
 
   bool _areAllFieldsValid() {
-    // Check if both pick-up and drop-off times have been explicitly set (not 0:00)
-    // You might need a more sophisticated check if 0:00 is a valid selectable time.
-    // A simple way is to ensure they are not the initial unset value.
     final bool isPickUpTimeSet = !(_pickUpTime.hour == 0 && _pickUpTime.minute == 0 && !_showPickUpTimePicker);
     final bool isDropOffTimeSet = !(_dropOffTime.hour == 0 && _dropOffTime.minute == 0 && !_showDropOffTimePicker);
 
@@ -103,15 +121,6 @@ class _SubscriptionPlanPrivateCarContentState extends State<SubscriptionPlanPriv
     if (_selectedDaysOfWeek.isEmpty) {
       return [];
     }
-    // final Map<String, String> dayAbbreviationsMap = {
-    //   'SUN': 'Sunday',
-    //   'MON': 'Monday',
-    //   'TUE': 'Tuesday',
-    //   'WED': 'Wednesday',
-    //   'THU': 'Thursday',
-    //   'FRI': 'Friday',
-    //   'SAT': 'Saturday',
-    // };
     final List<String> orderedDays = ['Sunday'.tr(), 'Monday'.tr(), 'Tuesday'.tr(), 'Wednesday'.tr(), 'Thursday'.tr(), 'Friday'.tr(),'Saturday'.tr()];
     final List<String> sortedSelectedDays = orderedDays
         .where((day) => _selectedDaysOfWeek.contains(day.substring(0, 3).toUpperCase()))
@@ -124,6 +133,19 @@ class _SubscriptionPlanPrivateCarContentState extends State<SubscriptionPlanPriv
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
     final bool isSmallScreen = screenWidth < _smallScreenBreakpoint;
+
+    // Watch the location state from the provider
+    final locationState = ref.watch(locationProvider);
+    // Access the notifier to call methods
+    final locationNotifier = ref.read(locationProvider.notifier);
+
+    // Update text controllers when the provider's state changes
+    // This is a common pattern in Riverpod for keeping TextEditingControllers in sync
+    // with provider state. Ensure this runs only when the value actually changes
+    // to prevent infinite loops or unnecessary rebuilds.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _updateAddressFromProvider(locationState);
+    });
 
     final double horizontalPadding = 0;
     final double verticalPadding = isSmallScreen ? 12.0 : 20.0;
@@ -147,7 +169,7 @@ class _SubscriptionPlanPrivateCarContentState extends State<SubscriptionPlanPriv
               endIndent: 20,
               color: ColorManager.divider,
             ),
-            _buildDestinationSection(isSmallScreen),
+            _buildDestinationSection(isSmallScreen, locationNotifier), // Pass notifier
             const Divider(
               height: 23,
               thickness: 1,
@@ -231,8 +253,7 @@ class _SubscriptionPlanPrivateCarContentState extends State<SubscriptionPlanPriv
     );
   }
 
-  Widget _buildDestinationSection(bool isSmallScreen) {
-    final double titleFontSize = isSmallScreen ? 15 : 18;
+  Widget _buildDestinationSection(bool isSmallScreen, LocationNotifier locationNotifier) { // Accept notifier
     final double fieldSpacing = isSmallScreen ? 12 : 15;
 
     return Column(
@@ -252,16 +273,16 @@ class _SubscriptionPlanPrivateCarContentState extends State<SubscriptionPlanPriv
           hintText: 'Enter_Pick_up_Location'.tr(),
           readOnly: false,
           isSmallScreen: isSmallScreen,
-          onLocationIconTap: () async {
-            final String? selectedAddress = await Navigator.push(
+          locationType: LocationType.pickUp,
+          onLocationIconTap: (type) async {
+            // Set the location type in the notifier before navigating
+            locationNotifier.setCurrentLocationTypeBeingSet(type);
+            await Navigator.push(
               context,
               MaterialPageRoute(
                 builder: (context) => const SearchLocationScreen(),
               ),
             );
-            if (selectedAddress != null) {
-              _homeAddressController.text = selectedAddress;
-            }
           },
         ),
         SizedBox(height: fieldSpacing),
@@ -270,16 +291,16 @@ class _SubscriptionPlanPrivateCarContentState extends State<SubscriptionPlanPriv
           hintText: 'Drop_off_Location'.tr(),
           readOnly: false,
           isSmallScreen: isSmallScreen,
-          onLocationIconTap: () async {
-            final String? selectedAddress = await Navigator.push(
+          locationType: LocationType.dropOff,
+          onLocationIconTap: (type) async {
+            // Set the location type in the notifier before navigating
+            locationNotifier.setCurrentLocationTypeBeingSet(type);
+            await Navigator.push(
               context,
               MaterialPageRoute(
                 builder: (context) => const SearchLocationScreen(),
               ),
             );
-            if (selectedAddress != null) {
-              _dropOffLocationController.text = selectedAddress;
-            }
           },
         ),
         SizedBox(height: isSmallScreen ? 8 : 10),
@@ -292,7 +313,8 @@ class _SubscriptionPlanPrivateCarContentState extends State<SubscriptionPlanPriv
     required String hintText,
     bool readOnly = false,
     String? initialValue,
-    VoidCallback? onLocationIconTap,
+    required Function(LocationType) onLocationIconTap,
+    required LocationType locationType,
     required bool isSmallScreen,
   }) {
     if (initialValue != null && controller.text.isEmpty) {
@@ -310,31 +332,30 @@ class _SubscriptionPlanPrivateCarContentState extends State<SubscriptionPlanPriv
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: ColorManager.blue),
-        // boxShadow: [
-        //   BoxShadow(
-        //     color: Colors.grey.withOpacity(isSmallScreen ? 0.03 : 0.05),
-        //     spreadRadius: 1,
-        //     blurRadius: isSmallScreen ? 2 : 3,
-        //     offset: const Offset(0, 2),
-        //   ),
-        // ],
       ),
-      child: TextField(
-        controller: controller,
-        readOnly: readOnly,
-        decoration: InputDecoration(
-          hintText: hintText,
-          border: InputBorder.none,
-          suffixIcon: IconButton(
-            icon: Icon(Icons.location_on_outlined,
-                color: Colors.black, size: iconSize),
-            onPressed: onLocationIconTap,
+      child: SizedBox(
+        height: 66,
+
+        child: TextField(
+          controller: controller,
+          readOnly: readOnly,
+          decoration: InputDecoration(
+            hintText: hintText,
+            border: InputBorder.none,
+            suffixIcon: IconButton(
+              icon: Icon(Icons.location_on_outlined,
+                  color: Colors.black, size: iconSize),
+              onPressed: () async {
+                // Call the onTap function to set the location type in the notifier
+                onLocationIconTap(locationType);
+              },
+            ),
+            contentPadding:
+            EdgeInsets.symmetric(vertical: contentVerticalPadding),
           ),
-          contentPadding:
-          EdgeInsets.symmetric(vertical: contentVerticalPadding),
+          style: TextStyle(fontSize: fontSize),
+          cursorColor: Colors.blue,
         ),
-        style: TextStyle(fontSize: fontSize),
-        cursorColor: Colors.blue,
       ),
     );
   }
@@ -483,10 +504,10 @@ class _SubscriptionPlanPrivateCarContentState extends State<SubscriptionPlanPriv
                 onTap: () {
                   setState(() {
                     _showPickUpTimePicker = true;
-                    _showDropOffTimePicker = false; // Hide other picker
+                    _showDropOffTimePicker = false;
                   });
                 },
-                isSelected: _showPickUpTimePicker, // Pass selection status
+                isSelected: _showPickUpTimePicker,
                 isSmallScreen: isSmallScreen,
               ),
             ),
@@ -498,17 +519,16 @@ class _SubscriptionPlanPrivateCarContentState extends State<SubscriptionPlanPriv
                 onTap: () {
                   setState(() {
                     _showDropOffTimePicker = true;
-                    _showPickUpTimePicker = false; // Hide other picker
+                    _showPickUpTimePicker = false;
                   });
                 },
-                isSelected: _showDropOffTimePicker, // Pass selection status
+                isSelected: _showDropOffTimePicker,
                 isSmallScreen: isSmallScreen,
               ),
             ),
           ],
         ),
         SizedBox(height: isSmallScreen ? 8 : 10),
-        // Conditionally render the time picker
         if (_showPickUpTimePicker)
           _buildInlineTimePicker(
             initialTime: _pickUpTime,
@@ -540,8 +560,8 @@ class _SubscriptionPlanPrivateCarContentState extends State<SubscriptionPlanPriv
   Widget _buildTimePickerCardSelection({
     required String title,
     required TimeOfDay time,
-    required VoidCallback onTap, // Changed from onTimeChanged
-    required bool isSelected, // New parameter
+    required VoidCallback onTap,
+    required bool isSelected,
     required bool isSmallScreen,
   }) {
     final double verticalPadding = isSmallScreen ? 10 : 12;
@@ -558,7 +578,6 @@ class _SubscriptionPlanPrivateCarContentState extends State<SubscriptionPlanPriv
             horizontal: horizontalPadding,
           ),
           decoration: BoxDecoration(
-            // Apply gradient if selected, otherwise use solid color
             gradient: isSelected
                 ? LinearGradient(
               begin: Alignment.bottomCenter,
@@ -567,12 +586,10 @@ class _SubscriptionPlanPrivateCarContentState extends State<SubscriptionPlanPriv
                 Color(0xFF4285F4),
                 Color(0xFFEEF6FF),
               ],
-              stops: const [0.0, 0.9], // Fixed: Changed from 10 to 1.0
+              stops: const [0.0, 0.9],
             )
                 : null,
-            // No gradient if not selected
             color: isSelected ? null : Colors.blue.shade50,
-            // Solid color if not selected
             borderRadius: BorderRadius.circular(borderRadius),
             border: Border.all(color: Colors.grey),
           ),
@@ -598,7 +615,7 @@ class _SubscriptionPlanPrivateCarContentState extends State<SubscriptionPlanPriv
       {required TimeOfDay initialTime,
         required Function(TimeOfDay) onTimeChanged,
         required bool isSmallScreen}) {
-    TimeOfDay tempTime = initialTime; // Manage internal state for the picker
+    TimeOfDay tempTime = initialTime;
 
     final double itemExtent = isSmallScreen ? 40 : 50;
     final double fontSize = 20;
@@ -620,14 +637,13 @@ class _SubscriptionPlanPrivateCarContentState extends State<SubscriptionPlanPriv
                     onSelected: (index) {
                       int selectedHour = index + 1;
                       setInternalState(() {
-                        // Use setInternalState for this builder
                         tempTime = TimeOfDay(
                           hour: tempTime.period == DayPeriod.am
                               ? (selectedHour == 12 ? 0 : selectedHour)
                               : (selectedHour == 12 ? 12 : selectedHour + 12),
                           minute: tempTime.minute,
                         );
-                        onTimeChanged(tempTime); // Update parent state immediately
+                        onTimeChanged(tempTime);
                       });
                     },
                     itemExtent: itemExtent,
@@ -645,7 +661,7 @@ class _SubscriptionPlanPrivateCarContentState extends State<SubscriptionPlanPriv
                       setInternalState(() {
                         tempTime =
                             TimeOfDay(hour: tempTime.hour, minute: index);
-                        onTimeChanged(tempTime); // Update parent state immediately
+                        onTimeChanged(tempTime);
                       });
                     },
                     itemExtent: itemExtent,
@@ -665,7 +681,7 @@ class _SubscriptionPlanPrivateCarContentState extends State<SubscriptionPlanPriv
                                   : (index == 1 && tempTime.hour < 12 ? 12 : 0)),
                           minute: tempTime.minute,
                         );
-                        onTimeChanged(tempTime); // Update parent state immediately
+                        onTimeChanged(tempTime);
                       });
                     },
                     itemExtent: itemExtent,
@@ -696,7 +712,6 @@ class _SubscriptionPlanPrivateCarContentState extends State<SubscriptionPlanPriv
 
     return Center(
       child: StatefulBuilder(
-        // Use StatefulBuilder to manage dialog's internal state
         builder: (context, setDialogState) {
           return Material(
             color: Colors.white,

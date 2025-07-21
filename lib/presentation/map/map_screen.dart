@@ -57,9 +57,7 @@ class _MapScreenState extends State<MapScreen> {
     }
 
     // Only fetch current location if it hasn't been set by initialLocation from constructor
-    if (currentLocation == null) {
-      currentLocation = await location.getLocation();
-    }
+    currentLocation ??= await location.getLocation();
 
 
     location.onLocationChanged.listen((LocationData newLoc) {

@@ -1,11 +1,8 @@
-// Path: Home_screen.dart
 import 'dart:ui';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
-// Removed 'package:flutter_hooks/flutter_hooks.dart'; // Removed this import
 import '../../domain/models/user.dart';
 import '../Historical Data & Reports/Historical_data_screen.dart';
 import '../Notifications/Notification_screen.dart';
@@ -433,7 +430,9 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                   ),
                                   const SizedBox(height: 10),
                                   Text(
-                                    'Your Upcoming Ride is now \n Cancelled!',
+                                    isSchoolBus
+                                        ? 'child Upcoming Pick-up is now \n Cancelled!'
+                                        : 'Your Upcoming Ride is now \n Cancelled!',
                                     style: TextStyle(
                                       fontSize: 16,
                                       fontWeight: FontWeight.w600,
@@ -603,7 +602,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                     textAlign: TextAlign.center,
                                   ),
                                   Text(
-                                    'Upcoming Ride?',
+                                    isSchoolBus ? 'child Upcoming pick-up' : 'Upcoming Ride?',
                                     style: TextStyle(
                                       fontSize: 16,
                                       fontWeight: FontWeight.w600,
@@ -716,30 +715,30 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                       ),
                     ),
                   ),
-                  RadioListTile<PickDropOption>(
-                    title: Text(
-                      "Child not attending today's\nPick-Up & Drop-Off",
-                      style: TextStyle(
-                        color:
-                        _selectedOption == PickDropOption.allNotAttending
-                            ? Colors.blue
-                            : Colors.black,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    value: PickDropOption.allNotAttending,
-                    groupValue: _selectedOption,
-                    onChanged:
-                    _isSubmitted
-                        ? null
-                        : (PickDropOption? value) {
-                      setModalState(() {
-                        _selectedOption = value;
-                      });
-                    },
-                    activeColor: Colors.blue,
-                    controlAffinity: ListTileControlAffinity.trailing,
-                  ),
+                  // RadioListTile<PickDropOption>(
+                  //   title: Text(
+                  //     "Child not attending today's\nPick-Up & Drop-Off",
+                  //     style: TextStyle(
+                  //       color:
+                  //       _selectedOption == PickDropOption.allNotAttending
+                  //           ? Colors.blue
+                  //           : Colors.black,
+                  //       fontWeight: FontWeight.w500,
+                  //     ),
+                  //   ),
+                  //   value: PickDropOption.allNotAttending,
+                  //   groupValue: _selectedOption,
+                  //   onChanged:
+                  //   _isSubmitted
+                  //       ? null
+                  //       : (PickDropOption? value) {
+                  //     setModalState(() {
+                  //       _selectedOption = value;
+                  //     });
+                  //   },
+                  //   activeColor: Colors.blue,
+                  //   controlAffinity: ListTileControlAffinity.trailing,
+                  // ),
                   RadioListTile<PickDropOption>(
                     title: Text(
                       "Child not attending Today's Pick-Up",
@@ -1244,7 +1243,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                           TextSpan(
                             children: [
                               TextSpan(
-                                text: 'Upcoming Bus ',
+                                text: 'Upcoming_Bus'.tr(),
                                 style: TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.bold,
@@ -1395,7 +1394,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                           TextSpan(
                             children: [
                               TextSpan(
-                                text: 'Your Upcoming ',
+                                text: 'Your_Upcoming'.tr(),
                                 style: TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.bold,
@@ -1403,7 +1402,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                 ),
                               ),
                               TextSpan(
-                                text: 'Ride',
+                                text: 'Ride'.tr(),
                                 style: TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.normal,
@@ -1418,7 +1417,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                     Row(
                       children: [
                         Text(
-                          '8:00 AM',
+                          '8:00_AM'.tr(),
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
@@ -1470,8 +1469,8 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                   borderRadius: BorderRadius.circular(15),
                                 ),
                               ),
-                              child: const Text(
-                                'Reschedule',
+                              child:  Text(
+                                'Reschedule'.tr(),
                                 style: TextStyle(fontSize: 16),
                               ),
                             ),
@@ -1493,8 +1492,8 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                   borderRadius: BorderRadius.circular(15),
                                 ),
                               ),
-                              child: const Text(
-                                'Cancel',
+                              child:  Text(
+                                'Cancel'.tr(),
                                 style: TextStyle(fontSize: 16),
                               ),
                             ),
@@ -1540,7 +1539,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                           TextSpan(
                             children: [
                               TextSpan(
-                                text: 'Your Driver ',
+                                text: 'Your_Driver'.tr(),
                                 style: TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.w400,
@@ -1548,7 +1547,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                 ),
                               ),
                               TextSpan(
-                                text: 'is on his way',
+                                text: 'is_on_his_way'.tr(),
                                 style: TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.w700,
@@ -1563,7 +1562,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                     Row(
                       children: [
                         Text(
-                          '4 mins',
+                          '4_mins'.tr(),
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
@@ -1660,7 +1659,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                           ),
                                         ],
                                       ),
-                                      const Padding(
+                                      Padding(
                                         padding: EdgeInsets.only(
                                           left: 160.0,
                                           right: 20.0,
@@ -1670,14 +1669,14 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                           MainAxisAlignment.spaceBetween,
                                           children: [
                                             Text(
-                                              'Pick-Up',
+                                              'Pick-Up'.tr(),
                                               style: TextStyle(
                                                 fontSize: 12,
                                                 color: ColorManager.darkGray,
                                               ),
                                             ),
                                             Text(
-                                              'Drop-Off',
+                                              'Drop_Off'.tr(),
                                               style: TextStyle(
                                                 fontSize: 12,
                                                 color: ColorManager.darkGray,
@@ -1700,7 +1699,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'Mohamed Rezk',
+                                    'Mohamed_Rezk'.tr(),
                                     style: TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w600,
@@ -1765,7 +1764,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                           ),
                                         ),
                                         child: Text(
-                                          'Track Vehicle',
+                                          'Track_Vehicle'.tr(),
                                           style: TextStyle(
                                             color: ColorManager.blue,
                                             fontSize: 14,
@@ -2103,7 +2102,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  // Removed "Mohamed Rezk" and "Silver BYD SUV" as they are specific to a driver, not the bus itself
+
                                   Text(
                                     'Silver BYD SUV', // Vehicle type
                                     style: TextStyle(
@@ -2504,7 +2503,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
   }
 }
 
-  class DottedLine extends StatelessWidget {
+class DottedLine extends StatelessWidget {
   final double dashLength;
   final double dashGapLength;
   final double lineThickness;

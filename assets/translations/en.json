@@ -71,16 +71,100 @@
   "Active": "Active",
   "Cancelled": "Cancelled",
   "Here_you_can_view_Your_subscription_details_Manage_your_Rides":"Here you can view\nYour subscription details & Manage your Rides.",
+ "Here_you_can_view_Your_canceled_subscriptions_details": "Here you can view\nYour canceled subscriptions details.",
 
          "Add_another":"Add another",
 
-  "plan_subscription":"plan subscription"
+  "plan_subscription":"plan subscription",
+
+  "Selected_Days":"Selected Days",
+
+  "No_days_selected":"No days selected",
+
+  "Scheduled_Ride" :"Scheduled Ride",
+
+  "Pick_up_Time":"Pick up Time:",
+
+  "Drop_Off_Time": "Drop off Time:",
+
+"Note": "Note!",
+
+  "The_driver_will_arrive_after_15_mins":"The driver will arrive after 15 mins",
+
+  "Total_Subscription_Fees":"Total Subscription Fees",
+
+  "Confirm": "Confirm",
+
+  "Pick_Up": "Pick Up:",
+
+  "Drop_off": "Drop off:",
+
+  "All_transactions_are_secure_and_encrypted":"All transactions are secure and encrypted.",
+
+  "Choose_your_payment_method": "Choose Your Payment Method",
+
+  "Online_Payment": "Online Payment",
+
+  "Wire_Transfer":"Wire Transfer",
 
 
+  "First_name": "First Name",
+
+"Surname": "Surname",
+"Name_on_card": "Name on Card",
+  "Card_Number": "Card Number",
+  "Surname_on_card": "Surname on Card",
+  "YY": "YY",
+  "MM": "MM",
+  "Bank_Name":"Bank Name",
+  "Account_No": "Account No",
+  "IBAN_No":"IBAN No",
+"Swift_Code": "Swift Code",
+
+  "Upload": "Upload ",
+  "Cancel": "Cancel",
+  "Leave_Comment":"Leave Comment",
+  "Voucher_Code":"Voucher Code",
+"submit_Code": "Submit Code",
+  "Monthly_Subscription_Fees":"Monthly Subscription Fees",
+  "Voucher_Discount":"Voucher Discount",
+  "Subscribe": "Subscribe",
+
+  "Your_Payment_for_Private_Car_Monthly_Subscription_is_now_still_Pending": "Your Payment for Private Car Monthly Subscription is now still Pending.",
+  "Your_Subscription":"Your Subscription",
+  "Details_Receipt" :"Details & Receipt",
+  "Subscription_ID_No": "Subscription ID Number",
+  "Renewal_Date":"Renewal Date",
+"Subscription_Date": "Subscription Date",
+  "Subscription_Plan_Details":"Subscription Plan Details",
+  "Subscription_Paid_Amount":"Subscription Paid Amount",
+"Payment_Method": "Payment Method",
+"Done" : "Done",
+  "Your_Upcoming": "Your Upcoming ",
+  "Ride": " Ride",
+  "8:00_AM":"8:00 AM",
+
+  "Reschedule": "Reschedule",
+ "Your_Driver": "Your Driver ",
+  "is_on_his_way": "is on his way",
+"4_mins": "4 mins",
+  "Mohamed_Rezk": "Mohamed Rezk",
+  "Track_Vehicle":"Track Vehicle",
+  "Reschedule_Your_Upcoming_Ride": "Reschedule Your Upcoming Ride",
+"Adjusted_Ride_Time_Request": "Adjusted Ride Time Request",
+"Request_Time_Change": "Request Time Change",
+"Cancel_Your_Upcoming_Ride": "Cancel Your Upcoming Ride",
+  "Yes": "Yes",
+  "No": "No",
+  "Are_you_sure_you_wish_to_cancel_your": "Are you sure you wish to cancel your",
+  "Cancel_My_Subscription":"Cancel My Subscription",
+
+  "Upcoming_Ride": "Upcoming Ride?",
+
+  "Upcoming_Bus": "Upcoming Bus ",
 
 
-
-
+  "University_Bus_Service": "University Bus Service"
 
 
 }

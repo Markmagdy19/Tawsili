@@ -65,60 +65,64 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
   }
 
   Widget _buildNextButton(bool isSmallScreen) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 0.0, vertical: 10.0),
-      child: Row(
-        children: [
+    return Center(
+      child: Padding(
 
-          SizedBox(
-            width: 160,
-            height: 60,
-            child: ElevatedButton(
-              onPressed: () {
-                widget.onCustomize(_selectedRoute, widget.pickUpAddress, widget.selectedDaysPerWeek); // Pass data here
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: ColorManager.BlueNotification,
-                padding: EdgeInsets.symmetric(horizontal: 0, vertical: 15),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
+        // padding: const EdgeInsets.symmetric(horizontal: 0.0, vertical: 10.0),
+        padding: const EdgeInsets.only(left: 15.0,top: 10.0,right: 10.0),
+        child: Row(
+          children: [
 
+            SizedBox(
+              width: 160,
+              height: 60,
+              child: ElevatedButton(
+                onPressed: () {
+                  widget.onCustomize(_selectedRoute, widget.pickUpAddress, widget.selectedDaysPerWeek); // Pass data here
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: ColorManager.BlueNotification,
+                  padding: EdgeInsets.symmetric(horizontal: 0, vertical: 15),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+
+                  ),
                 ),
-              ),
-              child: Text(
-                'Customize',
-                style: TextStyle(
-                    fontSize: isSmallScreen ? 16 : 18,
-                    color: ColorManager.blue
-                ),
-              ),
-            ),
-          ),
-
-          SizedBox(width: 10),
-
-          SizedBox(
-            width: 160,
-            height: 60,
-            child: ElevatedButton(
-              onPressed: widget.onNext,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: ColorManager.blue,
-                padding: EdgeInsets.symmetric(horizontal: 0, vertical: 15),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-              child: Text(
-                'Next',
-                style: TextStyle(
-                    fontSize: isSmallScreen ? 16 : 18,
-                    color: Colors.white
+                child: Text(
+                  'Customize',
+                  style: TextStyle(
+                      fontSize: isSmallScreen ? 16 : 18,
+                      color: ColorManager.blue
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+
+            SizedBox(width: 10),
+
+            SizedBox(
+              width: 160,
+              height: 60,
+              child: ElevatedButton(
+                onPressed: widget.onNext,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: ColorManager.blue,
+                  padding: EdgeInsets.symmetric(horizontal: 0, vertical: 15),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                child: Text(
+                  'Next',
+                  style: TextStyle(
+                      fontSize: isSmallScreen ? 16 : 18,
+                      color: Colors.white
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

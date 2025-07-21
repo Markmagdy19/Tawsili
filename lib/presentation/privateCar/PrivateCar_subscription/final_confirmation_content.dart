@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../live_tracking/map.dart';
 import '../../resources/color_manager.dart';
@@ -155,7 +156,7 @@ class FinalConfirmationContent extends StatelessWidget {
               ),
               children: [
                 TextSpan(
-                  text: 'Your Payment for Private Car Monthly Subscription is now still Pending.',
+                  text: 'Your_Payment_for_Private_Car_Monthly_Subscription_is_now_still_Pending'.tr(),
                   style: TextStyle(fontWeight: FontWeight.w700,fontSize: 16,color: ColorManager.blue,fontFamily: 'Poppins'),
                 ),
 
@@ -185,7 +186,7 @@ class FinalConfirmationContent extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Your Subscription',
+                  'Your_Subscription'.tr(),
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w500,
@@ -193,7 +194,7 @@ class FinalConfirmationContent extends StatelessWidget {
                   ),
                 ),
                 Text( // Moved this text inside the Column
-                  'Details & Receipt',
+                  'Details_Receipt'.tr(),
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
@@ -211,7 +212,7 @@ class FinalConfirmationContent extends StatelessWidget {
           endIndent: 20,
           color: ColorManager.divider,
         ),
-        Text('Private Car Service',style: TextStyle(color: ColorManager.darkGray,fontSize: 16,fontWeight: FontWeight.w700),),
+        Text('Private_Car_Service'.tr(),style: TextStyle(color: ColorManager.darkGray,fontSize: 16,fontWeight: FontWeight.w700),),
         const Divider(
           height: 35,
           thickness: 1,
@@ -219,16 +220,16 @@ class FinalConfirmationContent extends StatelessWidget {
           endIndent: 20,
           color: ColorManager.divider,
         ),
-        _buildDetailRow('Subscription ID No.', subscriptionId, Colors.black, isBold: true),
+        _buildDetailRow('Subscription_ID_No'.tr(), subscriptionId, Colors.black, isBold: true),
         const Divider(
           height: 35,
           thickness: 1,
           indent: 0,
           endIndent: 20,
           color: ColorManager.divider,
-        ),        _buildDetailRow('Subscription Date', subscriptionDate, Colors.black, isBold: true),
+        ),        _buildDetailRow('Subscription_Date'.tr(), subscriptionDate, Colors.black, isBold: true),
         SizedBox(height: 8,),
-        _buildDetailRow('Renewal Date', renewalDate, Colors.grey,),
+        _buildDetailRow('Renewal_Date'.tr(), renewalDate, Colors.grey,),
       ],
     );
   }
@@ -240,8 +241,8 @@ class FinalConfirmationContent extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Subscription Plan Details',
+         Text(
+          'Subscription_Plan_Details'.tr(),
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.bold,
@@ -249,8 +250,8 @@ class FinalConfirmationContent extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 15),
-        _buildSectionTitle('Destination'),
-        _buildDashedText('Pick-Up: $pickUpAddress'),
+        _buildSectionTitle('Destination'.tr()),
+        _buildDashedText('Pick_Up $pickUpAddress'.tr()),
         // _buildBulletText('Drop-Off: $dropOffAddress'),
         const Divider(
           height: 35,
@@ -259,8 +260,8 @@ class FinalConfirmationContent extends StatelessWidget {
           endIndent: 20,
           color: ColorManager.divider,
         ),
-        _buildSectionTitle('Selected Days'),
-        // Use a loop to call _buildWeekDayItem for each day
+        _buildSectionTitle('Selected_Days'.tr()),
+
         ...selectedDays.map((day) => _buildWeekDayItem(day)),
       ],
     );
@@ -270,9 +271,9 @@ class FinalConfirmationContent extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildSectionTitle('Scheduled Ride'),
-        _buildTimeDetailRow('Pick-Up Time:', pickUpTime, Icons.circle_outlined),
-        _buildTimeDetailRow('Drop-Off Time:', dropOffTime, Icons.circle),
+        _buildSectionTitle('Scheduled_Ride'.tr()),
+        _buildTimeDetailRow('Pick_Up_Time'.tr(), pickUpTime, Icons.circle_outlined),
+        _buildTimeDetailRow('Drop_Off_Time'.tr(), dropOffTime, Icons.circle),
       ],
     );
   }
@@ -281,9 +282,9 @@ class FinalConfirmationContent extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildDetailRow('Subscription Paid Amount', paidAmount, Colors.blue, isBold: true),
+        _buildDetailRow('Subscription_Paid_Amount'.tr(), paidAmount, Colors.blue, isBold: true),
         const SizedBox(height: 5),
-        _buildDetailRow('Payment Method', paymentMethod, ColorManager.darkGray),
+        _buildDetailRow('Payment_Method'.tr(), paymentMethod, ColorManager.darkGray),
       ],
     );
   }
@@ -369,7 +370,7 @@ class FinalConfirmationContent extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Pick-Up Location',
+                  'Pick_Up'.tr(),
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
@@ -379,7 +380,7 @@ class FinalConfirmationContent extends StatelessWidget {
 
                 const SizedBox(height: 25),
                 Text(
-                  'Drop_off Location',
+                  'Drop_off'.tr(),
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
@@ -457,8 +458,8 @@ class FinalConfirmationContent extends StatelessWidget {
           ),
           padding: const EdgeInsets.symmetric(horizontal: 100, vertical: 15),
         ),
-        child: const Text(
-          'Done',
+        child:  Text(
+          'Done'.tr(),
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.bold,

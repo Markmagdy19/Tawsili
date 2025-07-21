@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart'; // Import flutter_river
 import 'package:google_fonts/google_fonts.dart';
 import 'package:tawsilii/presentation/Home/Home_screen.dart';
 import '../../domain/models/route_point/route_point.dart';
-import '../live_tracking/map.dart';
 import '../resources/color_manager.dart';
 import 'package:tawsilii/presentation/School_bus/suscription_code_notifier.dart'; // Import your notifier
 
@@ -70,6 +69,43 @@ class SchoolBusSubscriptionDetailsScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Row(
+                children: [
+                  Image.asset('assets/images/png/Shape.png',width:25.6 ,height: 33,color: ColorManager.black,)    ,                    const SizedBox(width: 8),
+
+                  const SizedBox(width: 10),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Subscription',
+                        style: TextStyle(
+                          color: ColorManager.black,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      SizedBox(width: 5),
+                      Text(
+                        'Details',
+                        style: TextStyle(
+                          color: ColorManager.black,
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10.0),
+              const Divider(
+                height: 23,
+                thickness: 1,
+                indent: 20,
+                endIndent: 20,
+                color: ColorManager.divider,
+              ),
 
               Row(
                 children: [
@@ -160,6 +196,7 @@ class SchoolBusSubscriptionDetailsScreen extends ConsumerWidget {
                     children: [
                       Column(
                         children: [
+                          SizedBox(height: 5),
                           Icon(
                             index == (subscriptionDetails.routePoints?.length ?? 0) - 1
                                 ? Icons.circle
@@ -169,7 +206,7 @@ class SchoolBusSubscriptionDetailsScreen extends ConsumerWidget {
                           ),
                           if (index < (subscriptionDetails.routePoints?.length ?? 0) - 1)
                             SizedBox(
-                              height: 40,
+                              height: 50,
                               child: CustomPaint(
                                 painter: DashedLinePainter(),
                               ),
@@ -269,15 +306,16 @@ class SchoolBusSubscriptionDetailsScreen extends ConsumerWidget {
                       children: [
                         // Safely access plateLetter and plateNumber
                         Text(
-                          '${subscriptionDetails.bus?.plateLetter ?? ''} ${subscriptionDetails.bus?.plateNumber ?? ''}',
+                          '${subscriptionDetails.bus?.plateLetter ?? 'ق ب ع'}   ${subscriptionDetails.bus?.plateNumber ?? '2847'}',
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
                             color: ColorManager.black,
                           ),
-                          textDirection: TextDirection.rtl,
+                          // Removed textDirection: TextDirection.rtl,
                         ),
                         // Safely access color, make, and model
+                        SizedBox(height: 4,),
                         Text(
                           '${subscriptionDetails.bus?.color ?? ''} ${subscriptionDetails.bus?.make ?? ''} ${subscriptionDetails.bus?.model ?? ''}',
                           style: TextStyle(
@@ -301,7 +339,6 @@ class SchoolBusSubscriptionDetailsScreen extends ConsumerWidget {
     );
   }
 
-  // Your _formatTime function seems fine, as it catches parsing errors.
   String _formatTime(String dateTimeString) {
     try {
       final DateTime dateTime = DateTime.parse(dateTimeString);
@@ -318,4 +355,27 @@ class SchoolBusSubscriptionDetailsScreen extends ConsumerWidget {
       return dateTimeString;
     }
   }
+
+
+
+
+
+}
+
+
+class DashedLinePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    double dashWidth = 5, dashSpace = 3, startY = 1;
+    final paint = Paint()
+      ..color = Colors.black
+      ..strokeWidth = 2;
+    while (startY < size.height+3) {
+      canvas.drawLine(Offset(0, startY), Offset(0, startY + dashWidth), paint);
+      startY += dashWidth + dashSpace;
+    }
+  }
+
+  @override
+  bool shouldRepaint(CustomPainter oldDelegate) => false;
 }

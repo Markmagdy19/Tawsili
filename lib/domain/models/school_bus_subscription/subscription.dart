@@ -9,12 +9,17 @@ part 'subscription.g.dart';
 class Subscription {
   final int id;
   final String? code;
+  @JsonKey(name: 'subscription_date') // Add this annotation
   final String? subscriptionDate;
   final Child? child;
+  @JsonKey(name: 'route_points') // Add this annotation
   final List<RoutePoint>? routePoints;
+  @JsonKey(name: 'departure_time') // Add this annotation
   final String? departureTime;
+  @JsonKey(name: 'return_time') // Add this annotation
   final String? returnTime;
   final Bus? bus;
+  @JsonKey(name: 'invoice_url') // Add this annotation
   final String? invoiceUrl;
 
   Subscription({
@@ -26,7 +31,7 @@ class Subscription {
     required this.departureTime,
     required this.returnTime,
     required this.bus,
-     this.invoiceUrl,
+    this.invoiceUrl,
   });
 
   factory Subscription.fromJson(Map<String, dynamic> json) =>

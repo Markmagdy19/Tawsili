@@ -37,7 +37,7 @@ class LocationConfirmationContent extends StatelessWidget {
           color: ColorManager.BlueNotification,
         ),
 
-        _buildSectionTitle('Selected Days'),
+        _buildSectionTitle('Selected_Days'.tr()),
         if (selectedDaysPerWeek.isNotEmpty)
           ...selectedDaysPerWeek.map((data) {
             final String? day = data['day'];
@@ -47,28 +47,33 @@ class LocationConfirmationContent extends StatelessWidget {
             return const SizedBox.shrink(); // Return an empty widget if 'day' is null
           }).toList()
         else
-          _buildBulletText('No days selected.'), // Using a more appropriate bullet for this
+          _buildBulletText('No_days_selected'.tr()), // Using a more appropriate bullet for this
         const SizedBox(height: 20),
 
-        _buildSectionTitle('Scheduled Ride'),
-        _buildInfoText('Pick-Up Time: $pickUpTime'), // Using a new generic info text widget
-        _buildInfoText('Drop-Off Time: $dropOffTime', icon: Icons.circle,), // Using a new generic info text widget
+        _buildSectionTitle('Scheduled_Ride'.tr()),
+        _buildInfoText('Pick_Up_Time $pickUpTime'.tr()), // Using a new generic info text widget
+        _buildInfoText('Drop_Off_Time $dropOffTime'.tr(), icon: Icons.circle,), // Using a new generic info text widget
         Divider( // Consider if this divider is still needed after the combined address widget
           height: 23,
           thickness: 1,
           indent: 20,
           endIndent: 20,
           color: ColorManager.BlueNotification,
-        ),        const Text(
-          'Note!',
+        ),
+
+         Text(
+          'Note'.tr(),
           style: TextStyle(
             fontSize: 14,
             color: ColorManager.darkGray,
           ),
         ),
+
+
+
         const SizedBox(height: 5),
         Text(
-          'The driver will arrive after 15 mins',
+          'The_driver_will_arrive_after_15_mins'.tr(),
           style: TextStyle(fontSize: 13,   color: ColorManager.darkGray,),
         ),
 
@@ -80,7 +85,7 @@ class LocationConfirmationContent extends StatelessWidget {
           color: ColorManager.BlueNotification,
         ),
 
-        _buildSummaryRow('Total Subscription Fees', '400 SAR', Colors.black, isBold: true),
+        _buildSummaryRow('Total Subscription Fees'.tr(), '400 SAR', Colors.black, isBold: true),
 
         Divider( // Consider if this divider is still needed after the combined address widget
           height: 40,
@@ -136,7 +141,7 @@ class LocationConfirmationContent extends StatelessWidget {
               children: [
                 // Pick-Up Section
                 Text(
-                  'Pick-Up:',
+                  'Pick_Up'.tr(),
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
@@ -152,7 +157,7 @@ class LocationConfirmationContent extends StatelessWidget {
 
                 // Drop-Off Section
                 Text(
-                  'Drop-off:',
+                  'Drop_off'.tr(),
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
@@ -260,8 +265,8 @@ class LocationConfirmationContent extends StatelessWidget {
             ),
             padding: const EdgeInsets.symmetric(horizontal: 50, vertical: 15),
           ),
-          child: const Text(
-            'Confirm',
+          child:  Text(
+            'Confirm'.tr(),
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w500,

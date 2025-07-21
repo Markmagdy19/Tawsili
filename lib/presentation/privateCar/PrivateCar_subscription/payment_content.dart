@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart'; // Import file_picker
 
@@ -23,7 +24,7 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'All transactions are secure and encrypted.',
+          'All_transactions_are_secure_and_encrypted'.tr(),
           style: TextStyle(color: ColorManager.darkGray, fontSize: 12),
         ),
         const SizedBox(height: 30),
@@ -51,8 +52,8 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Choose your payment method',
+         Text(
+          'Choose_your_payment_method'.tr(),
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.bold,
@@ -66,7 +67,7 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Online Payment',
+                  'Online_Payment'.tr(),
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
@@ -95,7 +96,7 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Wire Transfer',
+                  'Wire_Transfer'.tr(),
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
@@ -133,11 +134,11 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'First name',
+                    'First_name',
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Colors.black87),
                   ),
                   const SizedBox(height: 5),
-                  _buildInputField(hintText: 'Name on card'),
+                  _buildInputField(hintText: 'Name_on_card'.tr()),
                 ],
               ),
             ),
@@ -146,20 +147,20 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Surname',
+                   Text(
+                    'Surname'.tr(),
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Colors.black87),
                   ),
                   const SizedBox(height: 5),
-                  _buildInputField(hintText: 'Surname on card'),
+                  _buildInputField(hintText: 'Surname_on_card'.tr()),
                 ],
               ),
             ),
           ],
         ),
         const SizedBox(height: 15),
-        const Text(
-          'Card Number',
+         Text(
+          'Card_Number'.tr(),
           style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Colors.black87),
         ),
         const SizedBox(height: 5),
@@ -174,8 +175,8 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'MM',
+                   Text(
+                    'MM'.tr(),
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Colors.black87),
                   ),
                   const SizedBox(height: 5),
@@ -188,8 +189,8 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'YY',
+                   Text(
+                    'YY'.tr(),
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Colors.black87),
                   ),
                   const SizedBox(height: 5),
@@ -222,16 +223,16 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Bank Name
-        _buildInfoRow('Bank Name', 'Bank QNB'),
+        _buildInfoRow('Bank_Name'.tr(), 'Bank QNB'),
         const SizedBox(height: 15),
         // Account No.
-        _buildInfoRow('Account No.', '0123456789012345'),
+        _buildInfoRow('Account_No'.tr(), '0123456789012345'),
         const SizedBox(height: 15),
         // IBAN No.
-        _buildInfoRow('IBAN No.', '0123456789012345'),
+        _buildInfoRow('IBAN_No', '0123456789012345'),
         const SizedBox(height: 15),
         // Swift Code
-        _buildInfoRow('Swift Code', '0123456789012345'),
+        _buildInfoRow('Swift_Code', '0123456789012345'),
         const SizedBox(height: 20), // Space before upload
         // Upload Section
         const Text(
@@ -262,8 +263,8 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
         ),
         const SizedBox(height: 20), // Space before Leave Comment
         // Leave Comment Section
-        const Text(
-          'Leave Comment',
+         Text(
+          'Leave_Comment'.tr(),
           style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Colors.black87),
         ),
         const SizedBox(height: 5),
@@ -358,7 +359,7 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'Voucher Code',
+              'Voucher_Code'.tr(),
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
@@ -374,8 +375,8 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
                   const SnackBar(content: Text('Voucher input cleared.')),
                 );
               },
-              child: const Text(
-                'Cancel',
+              child:  Text(
+                'Cancel'.tr(),
                 style: TextStyle(
                   fontSize: 14,
                   color: Colors.black,
@@ -403,8 +404,8 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
                   // When submit Code is pressed, call the API function
                   applyVoucher(context, _voucherCodeController.text);
                 },
-                child: const Text(
-                  'submit Code',
+                child:  Text(
+                  'submit_Code'.tr(),
                   style: TextStyle(color: Colors.blue, fontWeight: FontWeight.bold),
                 ),
               ),
@@ -419,11 +420,11 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
   Widget _buildPaymentSummary() {
     return Column(
       children: [
-        _buildSummaryRow('Monthly Subscription Fees', '500 SAR', Colors.black87),
+        _buildSummaryRow('Monthly_Subscription_Fees'.tr(), '500 SAR', Colors.black87),
         const SizedBox(height: 10),
-        _buildSummaryRow('Voucher Discount', '-100 SAR', Colors.black),
+        _buildSummaryRow('Voucher_Discount'.tr(), '-100 SAR', Colors.black),
         Divider(height: 30, thickness: 0.7, color: ColorManager.darkGray),
-        _buildSummaryRow('Total Subscription Fees', '400 SAR', Colors.black, isBold: true),
+        _buildSummaryRow('Total_Subscription_Fees'.tr(), '400 SAR', Colors.black, isBold: true),
       ],
     );
   }
@@ -463,8 +464,8 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
           ),
           padding: const EdgeInsets.symmetric(horizontal: 100, vertical: 15),
         ),
-        child: const Text(
-          'Pay now',
+        child:  Text(
+          'Subscribe'.tr(),
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.bold,

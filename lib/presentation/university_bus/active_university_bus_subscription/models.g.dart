@@ -32,44 +32,60 @@ SubscriptionData _$SubscriptionDataFromJson(Map<String, dynamic> json) =>
 Map<String, dynamic> _$SubscriptionDataToJson(SubscriptionData instance) =>
     <String, dynamic>{'subscription': instance.subscription};
 
-UniSubscription _$SubscriptionFromJson(Map<String, dynamic> json) => UniSubscription(
-  id: (json['id'] as num).toInt(),
-  code: json['code'] as String,
-  subscriptionDate: json['subscription_date'] as String,
-  subscriptionRenewalDate: json['subscription_renewal_date'] as String,
-  routeId: (json['route_id'] as num).toInt(),
-  routeName: json['route_name'] as String,
-  routePoints:
-      (json['route_points'] as List<dynamic>)
-          .map((e) => RoutePoint.fromJson(e as Map<String, dynamic>))
-          .toList(),
-  schedule: Schedule.fromJson(json['schedule'] as Map<String, dynamic>),
-  subscriptionFees: (json['subscription_fees'] as num).toDouble(),
-  discount: (json['discount'] as num).toDouble(),
-  total: (json['total'] as num).toDouble(),
-  invoiceUrl: json['invoice_url'] as String,
-);
+UniSubscription _$UniSubscriptionFromJson(Map<String, dynamic> json) =>
+    UniSubscription(
+      id: (json['id'] as num).toInt(),
+      code: json['code'] as String,
+      subscriptionDate: json['subscription_date'] as String,
+      subscriptionRenewalDate: json['subscription_renewal_date'] as String,
+      departureRoute: RouteDetails.fromJson(
+        json['departure_route'] as Map<String, dynamic>,
+      ),
+      returnRoute: RouteDetails.fromJson(
+        json['return_route'] as Map<String, dynamic>,
+      ),
+      subscriptionFees: (json['subscription_fees'] as num).toDouble(),
+      discount: (json['discount'] as num).toDouble(),
+      total: (json['total'] as num?)?.toDouble(),
+      invoiceUrl: json['invoice_url'] as String?,
+    );
 
-Map<String, dynamic> _$SubscriptionToJson(UniSubscription instance) =>
+Map<String, dynamic> _$UniSubscriptionToJson(UniSubscription instance) =>
     <String, dynamic>{
       'id': instance.id,
       'code': instance.code,
       'subscription_date': instance.subscriptionDate,
       'subscription_renewal_date': instance.subscriptionRenewalDate,
-      'route_id': instance.routeId,
-      'route_name': instance.routeName,
-      'route_points': instance.routePoints,
-      'schedule': instance.schedule,
+      'departure_route': instance.departureRoute,
+      'return_route': instance.returnRoute,
       'subscription_fees': instance.subscriptionFees,
       'discount': instance.discount,
       'total': instance.total,
       'invoice_url': instance.invoiceUrl,
     };
 
+RouteDetails _$RouteDetailsFromJson(Map<String, dynamic> json) => RouteDetails(
+  id: (json['id'] as num).toInt(),
+  name: json['name'] as String,
+  points:
+      (json['points'] as List<dynamic>)
+          .map((e) => RoutePoint.fromJson(e as Map<String, dynamic>))
+          .toList(),
+  schedule: Schedule.fromJson(json['schedule'] as Map<String, dynamic>),
+);
+
+Map<String, dynamic> _$RouteDetailsToJson(RouteDetails instance) =>
+    <String, dynamic>{
+      'id': instance.id,
+      'name': instance.name,
+      'points': instance.points,
+      'schedule': instance.schedule,
+    };
+
 RoutePoint _$RoutePointFromJson(Map<String, dynamic> json) => RoutePoint(
   id: (json['id'] as num).toInt(),
   address: json['address'] as String,
-  lng: (json['lng'] as num).toDouble(),
+  lng: (json['lng'] as num?)?.toDouble(),
   lat: (json['lat'] as num).toDouble(),
 );
 
@@ -82,34 +98,13 @@ Map<String, dynamic> _$RoutePointToJson(RoutePoint instance) =>
     };
 
 Schedule _$ScheduleFromJson(Map<String, dynamic> json) => Schedule(
-  sunday:
-      json['sunday'] == null
-          ? null
-          : DaySchedule.fromJson(json['sunday'] as Map<String, dynamic>),
-  monday:
-      json['monday'] == null
-          ? null
-          : DaySchedule.fromJson(json['monday'] as Map<String, dynamic>),
-  tuesday:
-      json['tuesday'] == null
-          ? null
-          : DaySchedule.fromJson(json['tuesday'] as Map<String, dynamic>),
-  wednesday:
-      json['wednesday'] == null
-          ? null
-          : DaySchedule.fromJson(json['wednesday'] as Map<String, dynamic>),
-  thursday:
-      json['thursday'] == null
-          ? null
-          : DaySchedule.fromJson(json['thursday'] as Map<String, dynamic>),
-  friday:
-      json['friday'] == null
-          ? null
-          : DaySchedule.fromJson(json['friday'] as Map<String, dynamic>),
-  saturday:
-      json['saturday'] == null
-          ? null
-          : DaySchedule.fromJson(json['saturday'] as Map<String, dynamic>),
+  sunday: json['sunday'] as String?,
+  monday: json['monday'] as String?,
+  tuesday: json['tuesday'] as String?,
+  wednesday: json['wednesday'] as String?,
+  thursday: json['thursday'] as String?,
+  friday: json['friday'] as String?,
+  saturday: json['saturday'] as String?,
 );
 
 Map<String, dynamic> _$ScheduleToJson(Schedule instance) => <String, dynamic>{

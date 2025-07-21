@@ -1,5 +1,6 @@
 // Ride_logs_history_screen.dart
 import 'package:flutter/material.dart';
+import 'package:tawsilii/presentation/Historical%20Data%20&%20Reports/subscription-details.dart';
 import '../resources/color_manager.dart';
 import '../resources/routes_manager.dart';
 import 'dart:developer' as developer;
@@ -160,13 +161,13 @@ class _SubscriptionLogsHistoryScreenState extends State<SubscriptionLogsHistoryS
     return InkWell( // Wrap the container with InkWell for tap detection
       onTap: () {
         // Navigate to the RideDetailsScreen when the item is tapped
-        // Navigator.push(
-        //
-        //   // context,
-        //   // MaterialPageRoute(
-        //   //   // builder: (context) => RideDetailsScreen(rideLog: log), // Pass the RideLog object to the details screen
-        //   // ),
-        // );
+        Navigator.push(
+
+          context,
+          MaterialPageRoute(
+            builder: (context) => SubscriptionDetailsScreen(subscriptionLog: log), // Pass the 'log' object here
+          ),
+        );
       },
       child: Container(
         padding: const EdgeInsets.all(16.0),

@@ -1,26 +1,141 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart'; // IMPORTANT: Re-add this import
-import 'package:google_maps_place_picker_mb/google_maps_place_picker.dart'; // IMPORTANT: Re-add this import
-import 'package:tawsilii/presentation/map/autocomplete_prediction.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:google_maps_place_picker_mb/google_maps_place_picker.dart';
 import 'package:tawsilii/presentation/map/network_utility.dart';
 import 'package:tawsilii/presentation/map/place_auto_complete_response.dart';
 import '../../app/constants.dart';
-import 'map_screen.dart';
-// import 'map_screen.dart'; // Import the MapScreen
+import '../privateCar/PrivateCar_subscription/location-provider.dart';
+import 'autocomplete_prediction.dart';
+import 'package:geolocator/geolocator.dart';
+import 'dart:convert';
+import 'package:flutter_riverpod/flutter_riverpod.dart'; // Import Riverpod
 
-class SearchLocationScreen extends StatefulWidget {
+// Define PlaceDetailsResponse and its nested classes here or import from a separate file
+class PlaceDetailsResponse {
+  final PlaceResult? result;
+  final String? status;
+
+  PlaceDetailsResponse({this.result, this.status});
+
+  factory PlaceDetailsResponse.fromJson(Map<String, dynamic> json) {
+    return PlaceDetailsResponse(
+      result: json['result'] != null
+          ? PlaceResult.fromJson(json['result'])
+          : null,
+      status: json['status'],
+    );
+  }
+}
+
+class PlaceResult {
+  final Geometry? geometry;
+
+  PlaceResult({this.geometry});
+
+  factory PlaceResult.fromJson(Map<String, dynamic> json) {
+    return PlaceResult(
+      geometry: json['geometry'] != null
+          ? Geometry.fromJson(json['geometry'])
+          : null,
+    );
+  }
+}
+
+class Geometry {
+  final Location? location;
+
+  Geometry({this.location});
+
+  factory Geometry.fromJson(Map<String, dynamic> json) {
+    return Geometry(
+      location: json['location'] != null
+          ? Location.fromJson(json['location'])
+          : null,
+    );
+  }
+}
+
+class Location {
+  final double? lat;
+  final double? lng;
+
+  Location({this.lat, this.lng});
+
+  factory Location.fromJson(Map<String, dynamic> json) {
+    return Location(
+      lat: json['lat'],
+      lng: json['lng'],
+    );
+  }
+
+  LatLng toLatLng() {
+    return LatLng(lat!, lng!);
+  }
+}
+// End of PlaceDetailsResponse definitions
+
+// Change to ConsumerStatefulWidget
+class SearchLocationScreen extends ConsumerStatefulWidget {
   const SearchLocationScreen({super.key});
 
   @override
-  State<SearchLocationScreen> createState() => _SearchLocationScreenState();
+  ConsumerState<SearchLocationScreen> createState() => _SearchLocationScreenState();
 }
 
-class _SearchLocationScreenState extends State<SearchLocationScreen> {
+// Change to ConsumerState
+class _SearchLocationScreenState extends ConsumerState<SearchLocationScreen> {
   final TextEditingController _searchController = TextEditingController();
   List<AutocompletePrediction> placePrediction = [];
-  // Define an initial camera position for the PlacePicker
-  static const LatLng _initialPosition = LatLng(30.110221200000012,  31.377427471164843); // Example: Cairo coordinates
+
+  LatLng? _currentPosition;
+
+  @override
+  void initState() {
+    super.initState();
+    _determinePosition();
+  }
+
+  Future<void> _determinePosition() async {
+    bool serviceEnabled;
+    LocationPermission permission;
+
+    serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Location services are disabled.')));
+      }
+      return;
+    }
+
+    permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Location permissions are denied')));
+        }
+        return;
+      }
+    }
+
+    if (permission == LocationPermission.deniedForever) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text(
+                'Location permissions are permanently denied, we cannot request permissions.')));
+      }
+      return;
+    }
+
+    Position position = await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.high);
+    setState(() {
+      _currentPosition = LatLng(position.latitude, position.longitude);
+    });
+  }
 
   void _placeAutocomplete(String query) async {
     if (query.isEmpty) {
@@ -51,6 +166,30 @@ class _SearchLocationScreenState extends State<SearchLocationScreen> {
     }
   }
 
+  Future<LatLng?> _getPlaceDetails(String placeId) async {
+    Uri uri = Uri.https(
+      "maps.googleapis.com",
+      'maps/api/place/details/json',
+      {
+        "place_id": placeId,
+        "key": Constants.GOOGLE_MAPS_API_KEY,
+        "fields": "geometry",
+      },
+    );
+
+    String? response = await NetworkUtility.fetchUrl(uri);
+    if (response != null) {
+      final jsonResponse = json.decode(response);
+      PlaceDetailsResponse placeDetails =
+      PlaceDetailsResponse.fromJson(jsonResponse);
+      if (placeDetails.status == "OK" &&
+          placeDetails.result?.geometry?.location != null) {
+        return placeDetails.result!.geometry!.location!.toLatLng();
+      }
+    }
+    return null;
+  }
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -59,6 +198,9 @@ class _SearchLocationScreenState extends State<SearchLocationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Access the notifier using ref.read
+    final locationNotifier = ref.read(locationProvider.notifier);
+
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -75,10 +217,8 @@ class _SearchLocationScreenState extends State<SearchLocationScreen> {
                 ),
               ],
             ),
-            child: SvgPicture.asset(
-              "assets/images/svg/location.svg",
-              height: 20,
-              width: 20,
+            child: const Icon(
+              Icons.arrow_back,
               color: Colors.blueGrey,
             ),
           ),
@@ -88,21 +228,11 @@ class _SearchLocationScreenState extends State<SearchLocationScreen> {
           'Set Destination Location',
           style: TextStyle(color: Colors.blueGrey, fontWeight: FontWeight.w600),
         ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: CircleAvatar(
-              backgroundColor: Colors.grey[200],
-              child: const Icon(Icons.person, color: Colors.blueGrey),
-            ),
-          ),
-        ],
         elevation: 0,
         backgroundColor: Colors.transparent,
       ),
       body: Column(
         children: [
-          // Search Section
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: Material(
@@ -132,7 +262,7 @@ class _SearchLocationScreenState extends State<SearchLocationScreen> {
                     ),
                     onPressed: () {
                       _searchController.clear();
-                      _placeAutocomplete(''); // Clear predictions when clearing search text
+                      _placeAutocomplete('');
                     },
                   )
                       : null,
@@ -141,7 +271,6 @@ class _SearchLocationScreenState extends State<SearchLocationScreen> {
             ),
           ),
 
-          // Current Location Button
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: Material(
@@ -150,40 +279,36 @@ class _SearchLocationScreenState extends State<SearchLocationScreen> {
               child: InkWell(
                 borderRadius: BorderRadius.circular(10),
                 onTap: () {
-                  // Use PlacePicker for current location
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => PlacePicker(
-                        apiKey: Constants.GOOGLE_MAPS_API_KEY,
-                        initialPosition: _initialPosition, // You can set a default initial position
-                        useCurrentLocation: true, // This will try to get the device's current location
-                        selectInitialPosition: true,
-                        resizeToAvoidBottomInset: false,
-                        onPlacePicked: (result) {
-                          if (result != null) {
-                            debugPrint("Place picked: ${result.formattedAddress}");
-                            Navigator.pop(context); // Pop the PlacePicker screen
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => MapScreen(
-                                  // Pass the picked location to MapScreen
-                                  initialLocation: LatLng( // Changed to initialLocation
-                                    result.geometry!.location.lat,
-                                    result.geometry!.location.lng,
-                                  ),
-                                ),
-                              ),
-                            );
-                          }
-                        },
-                        hintText: "Pick your current location",
-                        searchingText: "Searching...",
-                        selectText: "Select this location",
+                  if (_currentPosition != null) {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => PlacePicker(
+                          apiKey: Constants.GOOGLE_MAPS_API_KEY,
+                          initialPosition: _currentPosition!,
+                          useCurrentLocation: true,
+                          selectInitialPosition: true,
+                          resizeToAvoidBottomInset: false,
+                          onPlacePicked: (result) {
+                            if (result != null) {
+                              debugPrint("Place picked: ${result.formattedAddress}");
+                              // Update notifier and then pop
+                              locationNotifier.setSelectedAddress(result.formattedAddress!);
+                              Navigator.pop(context);
+                            }
+                          },
+                          hintText: "Pick your current location",
+                          searchingText: "Searching...",
+                          selectText: "Select this location",
+                        ),
                       ),
-                    ),
-                  );
+                    );
+                  } else {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                          content: Text('Fetching current location...')),
+                    );
+                  }
                 },
                 child: Container(
                   padding: const EdgeInsets.all(12),
@@ -214,12 +339,11 @@ class _SearchLocationScreenState extends State<SearchLocationScreen> {
             ),
           ),
 
-          // Search Results / Recent/Common Locations
           Expanded(
             child: ListView.builder(
               itemCount: placePrediction.length,
               itemBuilder: (context, index) =>
-                  _buildLocationTile(placePrediction[index]), // Pass the full AutocompletePrediction object
+                  _buildLocationTile(placePrediction[index]),
               padding: const EdgeInsets.only(top: 8),
             ),
           ),
@@ -228,8 +352,10 @@ class _SearchLocationScreenState extends State<SearchLocationScreen> {
     );
   }
 
-  // Modified _buildLocationTile to accept AutocompletePrediction object
   Widget _buildLocationTile(AutocompletePrediction prediction) {
+    // Access the notifier using ref.read
+    final locationNotifier = ref.read(locationProvider.notifier);
+
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
       leading: const Icon(Icons.history, color: Colors.blueGrey),
@@ -245,42 +371,40 @@ class _SearchLocationScreenState extends State<SearchLocationScreen> {
         size: 16,
         color: Colors.grey,
       ),
-      onTap: () {
-        // When a search result is tapped, use PlacePicker
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => PlacePicker(
-              apiKey: Constants.GOOGLE_MAPS_API_KEY,
-              initialPosition: _initialPosition, // You can refine this to the prediction's location if you fetch place details
-              useCurrentLocation: false, // Don't use current location if picking from search result
-              selectInitialPosition: true,
-              resizeToAvoidBottomInset: false,
-            //  autocompleteText: prediction.description, // This correctly passes a String?
-              usePlaceDetailSearch: true,
-              onPlacePicked: (result) {
-                if (result != null) {
-                  debugPrint("Place picked: ${result.formattedAddress}");
-                  Navigator.pop(context); // Pop the PlacePicker screen
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => MapScreen(
-                        initialLocation: LatLng( // Changed to initialLocation
-                          result.geometry!.location.lat,
-                          result.geometry!.location.lng,
-                        ),
-                      ),
-                    ),
-                  );
-                }
-              },
-              hintText: "Confirm location",
-              searchingText: "Loading location...",
-              selectText: "Select this place",
-            ),
-          ),
-        );
+      onTap: () async {
+        if (prediction.placeId != null) {
+          LatLng? predictedLatLng = await _getPlaceDetails(prediction.placeId!);
+          if (mounted && predictedLatLng != null) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => PlacePicker(
+                  apiKey: Constants.GOOGLE_MAPS_API_KEY,
+                  initialPosition: predictedLatLng,
+                  useCurrentLocation: false,
+                  selectInitialPosition: true,
+                  resizeToAvoidBottomInset: false,
+                  usePlaceDetailSearch: true,
+                  onPlacePicked: (result) {
+                    if (result != null) {
+                      debugPrint("Place picked: ${result.formattedAddress}");
+                      // Update notifier and then pop
+                      locationNotifier.setSelectedAddress(result.formattedAddress!);
+                      Navigator.pop(context);
+                    }
+                  },
+                  hintText: "Confirm location",
+                  searchingText: "Loading location...",
+                  selectText: "Select this place",
+                ),
+              ),
+            );
+          } else if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Could not load details for this location.')),
+            );
+          }
+        }
       },
     );
   }

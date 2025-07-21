@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../resources/color_manager.dart';
@@ -153,7 +154,7 @@ class _ActivePrivateCarSubscriptionState
                       text: TextSpan(
                         children: [
                           TextSpan(
-                            text: 'Your Upcoming ',
+                            text: 'Your_Upcoming'.tr(),
                             style: TextStyle(
                               fontFamily: 'Poppins',
                               fontSize: 18,
@@ -162,7 +163,7 @@ class _ActivePrivateCarSubscriptionState
                             ),
                           ),
                           TextSpan(
-                            text: 'Ride',
+                            text: 'Ride'.tr(),
                             style: TextStyle(
                               fontFamily: 'Poppins',
                               fontSize: 18,
@@ -188,7 +189,7 @@ class _ActivePrivateCarSubscriptionState
             const SizedBox(height: 16),
             ExpansionTile(
               leading: const Icon(Icons.access_time),
-              title: const Text('Reschedule Your Upcoming Ride'),
+              title:  Text('Reschedule_Your_Upcoming_Ride'.tr()),
               children: [
                 buildCupertinoDatePickerSection(
                   scheduledDate: _rescheduleDate,
@@ -206,7 +207,7 @@ class _ActivePrivateCarSubscriptionState
                       Icon(Icons.circle_outlined, size: 10, color: ColorManager.blue),
                       const SizedBox(width: 8),
                       Text(
-                        "Adjusted Ride Time Request",
+                        "Adjusted_Ride_Time_Request".tr(),
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
@@ -244,8 +245,8 @@ class _ActivePrivateCarSubscriptionState
                           borderRadius: BorderRadius.circular(15),
                         ),
                       ),
-                      child: const Text(
-                        'Request Time Change',
+                      child:  Text(
+                        'Request_Time_Change'.tr(),
                         style: TextStyle(fontSize: 18),
                       ),
                     ),
@@ -256,14 +257,14 @@ class _ActivePrivateCarSubscriptionState
             const SizedBox(height: 16),
             ExpansionTile(
               leading: const Icon(Icons.remove_circle_outline,color: Colors.black),
-              title: const Text('Cancel Your Upcoming Ride'),
+              title:  Text('Cancel_Your_Upcoming_Ride'.tr()),
               children: [
                 Column(
                   children: [
                   Image.asset('assets/images/png/cancel.png',width: 35,height: 24),
                     const SizedBox(height: 10),
                     Text(
-                      'Are you sure you wish to cancel your',
+                      'Are_you_sure_you_wish_to_cancel_your'.tr(),
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
@@ -297,7 +298,7 @@ class _ActivePrivateCarSubscriptionState
                               borderRadius: BorderRadius.circular(10),
                             ),
                           ),
-                          child: const Text('Yes', style: TextStyle(fontSize: 16)),
+                          child:  Text('Yes'.tr(), style: TextStyle(fontSize: 16)),
                         ),
                         const SizedBox(width: 20),
                         OutlinedButton(
@@ -347,8 +348,8 @@ class _ActivePrivateCarSubscriptionState
                       borderRadius: BorderRadius.circular(15),
                     ),
                   ),
-                  child: const Text(
-                    'Cancel My Subscription',
+                  child:  Text(
+                    'Cancel_My_Subscription'.tr(),
                     style: TextStyle(fontSize: 18),
                   ),
                 ),
@@ -411,7 +412,8 @@ class _ActivePrivateCarSubscriptionState
   Widget buildCupertinoDatePickerSection({
     required DateTime scheduledDate,
     required Function(DateTime) onDateChanged,
-  }) {
+  })
+  {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0),
       child: SizedBox(

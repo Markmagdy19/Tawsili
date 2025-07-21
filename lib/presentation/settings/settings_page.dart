@@ -4,6 +4,7 @@ import '../Authentication/Login/auth_service-login.dart';
 import '../Authentication/Login/login_page.dart';
 import '../School_bus/subscription_code_entry.dart';
 import '../complaint/complaint.dart';
+import '../live_tracking/live_tracking_page.dart';
 import '../live_tracking/map.dart';
 import '../map/map_page.dart';
 import '../map/search_location_screen.dart';
@@ -16,7 +17,7 @@ class SettingsScreen extends ConsumerWidget {
   final List<_SettingsItem> settingsItems = [
     _SettingsItem(title: 'complain', destination: ComplaintSupportScreen()),
     _SettingsItem(title: 'Maps Again', destination: MapSscreen()),
-    _SettingsItem(title: 'maps', destination: MapPage()),
+    _SettingsItem(title: 'maps', destination: LiveTrackingPage()),
     _SettingsItem(title: 'location search', destination: SearchLocationScreen()),
     _SettingsItem(title: 'enter School Bus Service code', destination: SubscriptionCodeScreen()),
     _SettingsItem(title: 'Logout', isLogout: true),

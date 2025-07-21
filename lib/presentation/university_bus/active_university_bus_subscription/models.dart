@@ -40,59 +40,79 @@ class UniSubscription {
   final String subscriptionDate;
   @JsonKey(name: 'subscription_renewal_date')
   final String subscriptionRenewalDate;
-  @JsonKey(name: 'route_id')
-  final int routeId;
-  @JsonKey(name: 'route_name')
-  final String routeName;
-  @JsonKey(name: 'route_points')
-  final List<RoutePoint> routePoints;
-  final Schedule schedule;
+  // Removed routeId, routeName, routePoints, and schedule from here
+  // because they are now nested within departure_route and return_route
+
+  @JsonKey(name: 'departure_route')
+  final RouteDetails departureRoute; // New field for departure route
+  @JsonKey(name: 'return_route')
+  final RouteDetails returnRoute; // New field for return route
+
   @JsonKey(name: 'subscription_fees')
   final double subscriptionFees;
   final double discount;
-  final double total;
+  final double? total;
   @JsonKey(name: 'invoice_url')
-  final String invoiceUrl;
+  final String? invoiceUrl;
 
   UniSubscription({
     required this.id,
     required this.code,
     required this.subscriptionDate,
     required this.subscriptionRenewalDate,
-    required this.routeId,
-    required this.routeName,
-    required this.routePoints,
-    required this.schedule,
+    required this.departureRoute, // Make required
+    required this.returnRoute, // Make required
     required this.subscriptionFees,
     required this.discount,
-    required this.total,
-    required this.invoiceUrl,
+    this.total,
+    this.invoiceUrl,
   });
 
   factory UniSubscription.fromJson(Map<String, dynamic> json) =>
-      _$SubscriptionFromJson(json);
+      _$UniSubscriptionFromJson(json);
 
-  Map<String, dynamic> toJson() => _$SubscriptionToJson(this);
+  Map<String, dynamic> toJson() => _$UniSubscriptionToJson(this);
 
-  // Helper to get weekdays from schedule for UI
+  // Helper to get weekdays from schedule for UI (now using departureRoute's schedule)
   List<String> get weekdays {
     List<String> days = [];
-    if (schedule.sunday != null) days.add('sunday');
-    if (schedule.monday != null) days.add('monday');
-    if (schedule.tuesday != null) days.add('tuesday');
-    if (schedule.wednesday != null) days.add('wednesday');
-    if (schedule.thursday != null) days.add('thursday');
-    if (schedule.friday != null) days.add('friday');
-    if (schedule.saturday != null) days.add('saturday');
+    if (departureRoute.schedule.sunday != null) days.add('sunday');
+    if (departureRoute.schedule.monday != null) days.add('monday');
+    if (departureRoute.schedule.tuesday != null) days.add('tuesday');
+    if (departureRoute.schedule.wednesday != null) days.add('wednesday');
+    if (departureRoute.schedule.thursday != null) days.add('thursday');
+    if (departureRoute.schedule.friday != null) days.add('friday');
+    if (departureRoute.schedule.saturday != null) days.add('saturday');
     return days;
   }
+}
+
+// New class to represent the structure of 'departure_route' and 'return_route'
+@JsonSerializable()
+class RouteDetails {
+  final int id;
+  final String name;
+  final List<RoutePoint> points;
+  final Schedule schedule;
+
+  RouteDetails({
+    required this.id,
+    required this.name,
+    required this.points,
+    required this.schedule,
+  });
+
+  factory RouteDetails.fromJson(Map<String, dynamic> json) =>
+      _$RouteDetailsFromJson(json);
+
+  Map<String, dynamic> toJson() => _$RouteDetailsToJson(this);
 }
 
 @JsonSerializable()
 class RoutePoint {
   final int id;
   final String address;
-  final double lng;
+  final double? lng;
   final double lat;
 
   RoutePoint({
@@ -111,19 +131,19 @@ class RoutePoint {
 @JsonSerializable()
 class Schedule {
   @JsonKey(name: 'sunday')
-  final DaySchedule? sunday;
+  final String? sunday; // Changed to String?
   @JsonKey(name: 'monday')
-  final DaySchedule? monday;
+  final String? monday; // Changed to String?
   @JsonKey(name: 'tuesday')
-  final DaySchedule? tuesday;
+  final String? tuesday; // Changed to String?
   @JsonKey(name: 'wednesday')
-  final DaySchedule? wednesday;
+  final String? wednesday; // Changed to String?
   @JsonKey(name: 'thursday')
-  final DaySchedule? thursday;
+  final String? thursday; // Changed to String?
   @JsonKey(name: 'friday')
-  final DaySchedule? friday;
+  final String? friday; // Changed to String?
   @JsonKey(name: 'saturday')
-  final DaySchedule? saturday;
+  final String? saturday; // Changed to String?
 
   Schedule({
     this.sunday,
@@ -140,7 +160,7 @@ class Schedule {
 
   Map<String, dynamic> toJson() => _$ScheduleToJson(this);
 
-  DaySchedule? getDaySchedule(String day) {
+  String? getDaySchedule(String day) { // Changed return type to String?
     switch (day.toLowerCase()) {
       case 'sunday': return sunday;
       case 'monday': return monday;
@@ -154,10 +174,16 @@ class Schedule {
   }
 }
 
+// DaySchedule is no longer directly used within Schedule for parsing the top-level
+// "schedule" object in the JSON, but might be used elsewhere or for different
+// nested structures if needed. Given the provided JSON, it's not directly applicable
+// to the schedule within departure_route or return_route.
+// If DaySchedule is still needed for other parts of your app that use 'departure'
+// and 'returns' as sub-fields, keep it. Otherwise, it can be removed if not used.
 @JsonSerializable()
 class DaySchedule {
   final String departure;
-  final String? returns; // Changed to 'returns' as 'return' is a reserved keyword
+  final String? returns;
 
   DaySchedule({required this.departure, this.returns});
 

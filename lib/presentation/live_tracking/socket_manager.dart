@@ -10,7 +10,7 @@ class SocketManager {
   static SocketManager get shared => _singleton;
 
   WebSocketChannel? _channel;
-  final String _socketUrl = 'ws://your-websocket-server-url'; //i will Replace with Actual Socket URL
+  final String _socketUrl = 'wss://ws.postman-echo.com/raw';
 
   void connect() {
     try {

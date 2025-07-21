@@ -72,5 +72,94 @@
 
   "Add_another":"إضافة خطة",
 
-"plan_subscription":"اشتراك أخرى"
+"plan_subscription":"اشتراك أخرى",
+
+  "Selected_Days": "الأيام المحددة",
+"No_days_selected": "ليس هناك أيام محددة",
+"Scheduled_Ride" : " الرحلة المجدولة",
+
+  "Pick_up_Time": "وقت الالتقاط:",
+
+"Drop_Off_Time": "وقت المغادرة: ",
+  "Note": "ملحوظة!",
+
+  "The_driver_will_arrive_after_15_mins": "السائق سوف يصل بعد ١٥ دقيقة ",
+
+  "Total_Subscription_Fees":"إجمالي رسوم الاشتراك ",
+
+
+  "Pick_Up": "موقع الالتقاط:",
+  "Drop_off": "موقع التوصيل:",
+"Confirm": " التأكيد",
+"Done": "تم ",
+  "All_transactions_are_secure_and_encrypted":"جميع المعاملات آمنة ومشفرة.",
+
+  "Choose_your_payment_method": " اختر طريقة الدفع الخاصة بك ",
+"Online_Payment": "الدفع عبر الإنترنت ",
+
+  "Wire_Transfer": "التحويل البنكي",
+
+"First_name": "اسمك الأول",
+
+  "Name_on_card": "الاسم على البطاقة",
+
+  "Surname": "اسم العائلة",
+
+  "Surname_on_card": "اللقب على البطاقة",
+
+"Card_Number": "رقم البطاقة",
+"YY": "السنه",
+  "MM": "الشهر",
+  "Bank_Name": " الاسم المصرفي ",
+
+"Account_No": "رقم الحساب",
+
+"IBAN_No": "رقم الآيبان",
+
+  "Swift_Code":" رمز السويفت ",
+"Upload": "التحميل ",
+"Leave_Comment": "اترك تعليقا ",
+"Voucher_Code": "رمز القسيمة",
+"Cancel": " الإلغاء",
+
+  "submit_Code": " إرسال الرمز",
+  "Monthly_Subscription_Fees": "رسوم الاشتراك الشهري ",
+  "Voucher_Discount": "خصم القسيمة",
+"Subscribe": "الاشتراك",
+  "Your_Payment_for_Private_Car_Monthly_Subscription_is_now_still_Pending": "لا يزال الدفع مقابل الاشتراك الشهري للسيارة الخاصة معلقا الآن.",
+"Your_Subscription": "اشتراكك",
+ "Details_Receipt" :"التفاصيل والإيصال",
+  "Subscription_Date": " تاريخ الاشتراك ",
+  "Subscription_ID_No": "رقم معرف الاشتراك",
+  "Renewal_Date": " تاريخ التجديد ",
+"Subscription_Paid_Amount": "إجمالي رسوم الاشتراك ",
+  "Subscription_Plan_Details": "تفاصيل خطة الاشتراك",
+  "Payment_Method":"طريقة الدفع",
+  "Ride": "رحــلتك",
+  "Your_Upcoming": "القــادمة",
+  "8:00_AM": "8:00 صياحا",
+  "Reschedule": "أعد جدولة",
+  "Your_Driver": "السائق ",
+  "is_on_his_way": "فى الطريق إليك",
+  "4_mins": "٤ دقائق",
+  "Mohamed_Rezk":"محمد رزق",
+  "Track_Vehicle": "تعقب المركبه",
+  "Reschedule_Your_Upcoming_Ride": "أعد جدولة رحلتك القادمة",
+  "Adjusted_Ride_Time_Request" : "طلب وقت الرحلة المعدل",
+  "Request_Time_Change": "طلب تغيير الوقت",
+"Cancel_Your_Upcoming_Ride": "إلغاء الرحله القادمة",
+"Are_you_sure_you_wish_to_cancel_your": "هل أنت متأكد من رغبتك في إلغاء",
+  "Upcoming_Ride": "جولتك القادمة؟",
+"Yes": "نعم",
+  "No": "لأ",
+  "Cancel_My_Subscription": "إلغاء الاشتراك",
+  "Upcoming_Bus": "الباص القادم",
+
+  "Here_you_can_view_Your_canceled_subscriptions_details": "هنا يمكنك عرض \nتفاصيل اشتراكاتك الملغاة.",
+
+
+  "University_Bus_Service": "خدمة باص الجامعة"
+
+
+
 }

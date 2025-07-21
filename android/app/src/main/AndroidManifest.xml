@@ -31,7 +31,7 @@
         <!-- Correct Google Maps API Key Configuration -->
         <meta-data
             android:name="com.google.android.geo.API_KEY"
-            android:value="AIzaSyAOVYRIgupAurZup5y1PRh8Ismb1A3lLao"/>
+            android:value="AIzaSyC_17IyKIbfdW6_DEc4gwWyJYz9rGM3XiE"/>
     </application>
 
     <!-- Required for text processing -->

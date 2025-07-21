@@ -9,7 +9,9 @@ import '../chat/chat_driver/chat_driver_screen.dart';
 import '../resources/color_manager.dart';
 import 'firebase_manager.dart';
 import 'location_manager.dart';
-import 'socket_manager.dart'; // Import the new SocketManager
+import 'socket_manager.dart';
+
+
 
 class MapSscreen extends StatefulWidget {
   const MapSscreen({super.key});
@@ -22,9 +24,9 @@ class _MapSscreenState extends State<MapSscreen> {
   final Completer<GoogleMapController> _controller =
   Completer<GoogleMapController>();
 
-  // Make _kGooglePlex non-static so it can be reassigned
+
   CameraPosition _kGooglePlex = CameraPosition(
-    target: LatLng(37.42796133580664, -122.085749655962),
+    target: LatLng(37.42796133580664, -122.085749655962), // Default Fallback
     zoom: 14.4746,
   );
 
@@ -40,18 +42,19 @@ class _MapSscreenState extends State<MapSscreen> {
 
     getIcon();
 
-    // Get the current position from LocationManager and set initial camera position
-    currentPosition = LatLng(
-      LocationManager.shared.currentPos?.latitude ?? 0.0,
-      LocationManager.shared.currentPos?.longitude ?? 0.0,
-    );
 
-    // Update _kGooglePlex with the actual current position if available
-    if (LocationManager.shared.currentPos != null) {
+
+    Position? initialPos = LocationManager.shared.currentPos;
+    if (initialPos != null) {
+      currentPosition = LatLng(initialPos.latitude, initialPos.longitude);
       _kGooglePlex = CameraPosition(
-        target: LatLng(LocationManager.shared.currentPos!.latitude, LocationManager.shared.currentPos!.longitude),
+        target: currentPosition,
         zoom: 14.4746,
       );
+    } else {
+      // If initialPos is null, set currentPosition to the default _kGooglePlex target
+      // This ensures currentPosition is always initialized.
+      currentPosition = _kGooglePlex.target;
     }
 
 
@@ -72,17 +75,23 @@ class _MapSscreenState extends State<MapSscreen> {
     });
 
     // Listen for location updates from the LocationManager (for the current user's car)
+    // This is the continuous update for the current user's car.
     FBroadcast.instance().register("update_location", (newLocation, callback) {
       if (newLocation is Position) {
         currentPosition = LatLng(newLocation.latitude, newLocation.longitude);
-        // Animate camera to current user's car location only if it's the tracked car
-        if (ServiceCall.userUUID != null) { // Assuming current user's car is identified by ServiceCall.userUUID
-          _animateCameraToCar(currentPosition);
-        }
+        // Animate camera to current user's car location.
+        // This makes sure the map follows the user's car.
+        _animateCameraToCar(currentPosition);
+
+        // Also update the current user's car marker if you are tracking it as a marker
+        // Although the current logic updates it via Firebase/Socket, if you want
+        // immediate local visual feedback for the user's own car, you could add:
+        // updateCarMarker(ServiceCall.userUUID, {'latitude': newLocation.latitude, 'longitude': newLocation.longitude, 'degree': 0.0});
       }
     });
 
     // Register to receive car location updates from the WebSocket
+    // This is for other cars or specifically for the car being tracked via WebSocket.
     FBroadcast.instance().register("update_car_location_socket", (carData, callback) {
       if (carData is Map<dynamic, dynamic>) {
         final String carUuid = carData['carUuid'] as String;
@@ -93,8 +102,10 @@ class _MapSscreenState extends State<MapSscreen> {
         // Update the marker for the car that sent the WebSocket update
         updateCarMarker(carUuid, {'latitude': latitude, 'longitude': longitude, 'degree': degree});
 
-        // If this is the car being tracked, animate the camera
-        if (carUuid == ServiceCall.userUUID) { // Assuming ServiceCall.userUUID is the ID of the car being tracked
+        // If this is the car being tracked (e.g., the user's ride), animate the camera
+        // This will animate to the driver's car if ServiceCall.userUUID refers to the driver being tracked
+        // and if their location is coming via WebSocket.
+        if (carUuid == ServiceCall.userUUID) {
           _animateCameraToCar(LatLng(latitude, longitude));
         }
       }
@@ -127,14 +138,20 @@ class _MapSscreenState extends State<MapSscreen> {
         children: [
           GoogleMap(
             mapType: MapType.normal,
-            initialCameraPosition: _kGooglePlex,
+            initialCameraPosition: _kGooglePlex, // Uses the updated _kGooglePlex
             onMapCreated: (GoogleMapController controller) async {
               _controller.complete(controller);
               updateUserPresenceOnMapLoad(); // Call this when map is created
 
-              // Animate to current user's location on map load
+              // Animate to current user's location again on map load.
+              // This is a safety net in case currentPos was null during initState
+              // but becomes available shortly after.
               if (LocationManager.shared.currentPos != null) {
                 _animateCameraToCar(LatLng(LocationManager.shared.currentPos!.latitude, LocationManager.shared.currentPos!.longitude));
+              } else {
+                // If currentPos is still null, you might want to wait for the first update
+                // or animate to a default known location.
+                // For now, it will stay at _kGooglePlex default if no location is available.
               }
             },
             markers: usersCarArr.values.toSet(),
@@ -298,7 +315,7 @@ class _MapSscreenState extends State<MapSscreen> {
                                     'Pick-Up Location',
                                     style: TextStyle(
                                       fontSize: 13,
-                                      fontWeight: FontWeight.bold,
+                                      fontWeight: FontWeight.w700,
                                       color:ColorManager.black,
                                     ),
                                   ),
@@ -308,14 +325,10 @@ class _MapSscreenState extends State<MapSscreen> {
                                     'Drop_off Location',
                                     style: TextStyle(
                                       fontSize: 13,
-                                      fontWeight: FontWeight.bold,
+                                      fontWeight: FontWeight.w700,
                                       color:ColorManager.black,
                                     ),
                                   ),
-
-
-
-
                                 ],
                               ),
                             ),

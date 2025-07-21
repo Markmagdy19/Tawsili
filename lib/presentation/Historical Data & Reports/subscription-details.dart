@@ -214,36 +214,57 @@ class SubscriptionDetailsScreen extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 20),
-
+              const Divider(
+                height: 23,
+                thickness: 1,
+                indent: 20,
+                endIndent: 20,
+                color: ColorManager.divider,
+              ),
+              const SizedBox(width: 10),
               Text("Private Car Service", style: TextStyle(
                 color: ColorManager.darkGray,
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
               )),
               const SizedBox(height: 10),
-
-              _buildDetailRow('Subscription ID No.', subscriptionLog.planId),
-              const SizedBox(height: 5),
-
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Subscription Date',
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: ColorManager.darkGray,
-                    ),
-                  ),
-                  Text(
-                    _formatDate(subscriptionLog.date),
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: ColorManager.darkGray,
-                    ),
-                  ),
-                ],
+              const Divider(
+                height: 23,
+                thickness: 1,
+                indent: 20,
+                endIndent: 20,
+                color: ColorManager.divider,
               ),
+
+              _buildDetailRow('Subscription ID No.', subscriptionLog.planId, isMainDetail: true),
+              const SizedBox(height: 10),
+              const Divider(
+                height: 23,
+                thickness: 1,
+                indent: 20,
+                endIndent: 20,
+                color: ColorManager.divider,
+              ),              _buildDetailRow('Subscription Date', _formatDate(subscriptionLog.date), isMainDetail: true),
+
+              // Row(
+              //   mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              //   children: [
+              //     Text(
+              //       'Subscription Date',
+              //       style: TextStyle(
+              //         fontSize: 16,
+              //         color: ColorManager.darkGray,
+              //       ),
+              //     ),
+              //     Text(
+              //       _formatDate(subscriptionLog.date),
+              //       style: TextStyle(
+              //         fontSize: 14,
+              //         color: ColorManager.darkGray,
+              //       ),
+              //     ),
+              //   ],
+              // ),
               const SizedBox(height: 5),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -277,12 +298,19 @@ class SubscriptionDetailsScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 17),
-
-              _buildLocationPoint(subscriptionLog.pickupLocation),
+              const Text(
+                'Destination',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.black,
+                ),
+              ),
               const SizedBox(height: 10),
 
+              _buildLocationPoint(subscriptionLog.pickupLocation, isFirst: true, hasDropOff: subscriptionLog.dropOffLocation != null && subscriptionLog.dropOffLocation!.isNotEmpty),
               if (subscriptionLog.dropOffLocation != null && subscriptionLog.dropOffLocation!.isNotEmpty)
-                _buildLocationPoint(subscriptionLog.dropOffLocation!),
+                _buildLocationPoint(subscriptionLog.dropOffLocation!, isFirst: false),
               const SizedBox(height: 20),
 
               const Text(
@@ -325,9 +353,9 @@ class SubscriptionDetailsScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 10),
-              _buildDetailRow('Pick-Up Time', _formatTime(subscriptionLog.pickUpTime ?? 'N/A')),
+              _buildDetailRow('Pick-Up Time',isMainDetail: true, _formatTime(subscriptionLog.pickUpTime ?? 'N/A')),
               const SizedBox(height: 5),
-              _buildDetailRow('Drop-Off Time', _formatTime(subscriptionLog.dropOffTime ?? 'N/A')),
+              _buildDetailRow('Drop-Off Time',isMainDetail: true, _formatTime(subscriptionLog.dropOffTime ?? 'N/A')),
               const SizedBox(height: 20),
 
               const Divider(color: Colors.grey),
@@ -339,25 +367,28 @@ class SubscriptionDetailsScreen extends StatelessWidget {
               const SizedBox(height: 40),
 
               // Cancel My Subscription Button
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () {
-                    // Handle cancel subscription action
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.red, // Button color
-                    padding: const EdgeInsets.symmetric(vertical: 15),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+              Center(
+                child: SizedBox(
+                  width:283,
+                  height: 60,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      // Handle cancel subscription action
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.red, // Button color
+                      padding: const EdgeInsets.symmetric(vertical: 15),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(13),
+                      ),
                     ),
-                  ),
-                  child: const Text(
-                    'Cancel My Subscription',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                    child: const Text(
+                      'Cancel My Subscription',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
                 ),
@@ -394,13 +425,31 @@ class SubscriptionDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildLocationPoint(String text) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 0.0, bottom: 4.0),
+  Widget _buildLocationPoint(String text, {required bool isFirst, bool hasDropOff = false}) {
+    return IntrinsicHeight(
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Icon(Icons.location_on, size: 16.0, color: ColorManager.blue),
+          SizedBox(
+            width: 24, // Adjust based on your icon size
+            child: Column(
+              children: [
+                if (isFirst)
+                  Icon(Icons.radio_button_off, size: 10.0, color: ColorManager.black), // Hollow circle for first location
+                if (isFirst && hasDropOff)
+                  Expanded(
+                    child: SizedBox(
+                      height: 30,
+                      child: CustomPaint(
+                        painter: DashedLinePainter(),
+                      ),
+                    ),
+                  ),
+                if (!isFirst)
+                  Icon(Icons.fiber_manual_record, size: 16.0, color: ColorManager.black), // Filled circle for second
+              ],
+            ),
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -415,4 +464,22 @@ class SubscriptionDetailsScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+
+class DashedLinePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    double dashWidth = 5, dashSpace = 3, startY = 1;
+    final paint = Paint()
+      ..color = Colors.black
+      ..strokeWidth = 2;
+    while (startY < size.height+3) {
+      canvas.drawLine(Offset(0, startY), Offset(0, startY + dashWidth), paint);
+      startY += dashWidth + dashSpace;
+    }
+  }
+
+  @override
+  bool shouldRepaint(CustomPainter oldDelegate) => false;
 }

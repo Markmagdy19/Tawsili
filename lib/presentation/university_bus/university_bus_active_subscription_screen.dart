@@ -4,6 +4,7 @@ import '../privateCar/Subscription_private_car_package/cancelled_subscription/ca
 import '../resources/color_manager.dart';
 import 'active_university_bus_subscription/active-subscription.dart';
 import 'university_bus_subscription_screen.dart';
+import 'package:easy_localization/easy_localization.dart';
 
 
 
@@ -108,8 +109,8 @@ class _UniversitySubscriptionScreenState extends State<UniversitySubscriptionScr
 
                               Text(
                                 index == 0
-                                    ? "Here you can view\nYour subscription details & Manage your Rides."
-                                    : "Here you can view\nYour canceled subscriptions details.",
+                                    ? "Here_you_can_view_Your_subscription_details_Manage_your_Rides".tr()
+                                    : "Here_you_can_view_Your_canceled_subscriptions_details".tr(),
                                 style: const TextStyle(fontWeight: FontWeight.w500),
                               ),
 
@@ -135,7 +136,7 @@ class _UniversitySubscriptionScreenState extends State<UniversitySubscriptionScr
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        'Add another',
+                                        'Add_another'.tr(),
                                         style: TextStyle(
                                           color: ColorManager.black,
                                           fontSize: 16,
@@ -144,7 +145,7 @@ class _UniversitySubscriptionScreenState extends State<UniversitySubscriptionScr
                                       ),
                                       const SizedBox(width: 3),
                                       Text(
-                                        'plan subscription',
+                                        'plan_subscription'.tr(),
                                         style: TextStyle(
                                           color: ColorManager.black,
                                           fontSize: 16,
@@ -158,20 +159,20 @@ class _UniversitySubscriptionScreenState extends State<UniversitySubscriptionScr
                             ),
                             const SizedBox(height: 20),
                             SubscriptionTile(
-                              title: "University Bus Plan # 1",
-                              id: "12KH769U",
+                              title: "University Bus Plan # 1",    ///Must be Retrieved from the API
+                              id: "12KH769U",                         ///Must be Retrieved from the API
                               isCancelled: false, // Ensure this is false for active
                             ),
                             SubscriptionTile(
-                              title: "University Bus Plan # 2",
-                              id: "04BK0768U",
+                              title: "University Bus Plan # 2",                ///Must be Retrieved from the API
+                              id: "04BK0768U",                                    ///Must be Retrieved from the API
                               isCancelled: false, // Ensure this is false for active
                             ),
                           ] else ...[ // Cancelled Subscriptions content
                             ...List.generate(7, (i) =>
                                 SubscriptionTile(
                                   title: "University Bus Plan # ${i + 1}",
-                                  id: "04BK0768U",
+                                  id: "04BK0768U",                ///Must be Retrieved from the API
                                   isCancelled: true, // Ensure this is true for cancelled
                                 )
                             ),
@@ -228,7 +229,7 @@ class HeaderSection extends StatelessWidget {
                       ),
                       const SizedBox(width: 10),
                       Text(
-                        'University Bus Service',
+                        'University_Bus_Service'.tr(),
                         style: TextStyle(
                           fontWeight: FontWeight.w600,
                           fontSize: 25,
@@ -258,7 +259,7 @@ class HeaderSection extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    "You're currently subscribed to 2 monthly Plans.",
+                                    "You_currently_subscribed_to_2_monthly_Plans".tr(),
                                     style: TextStyle(
                                       fontWeight: FontWeight.w600,
                                       color: ColorManager.blue,
@@ -267,7 +268,7 @@ class HeaderSection extends StatelessWidget {
                                   ),
                                   SizedBox(height: 4),
                                   Text(
-                                    "You'll be notified on the upcoming renewal date for each subscription.",
+                                    "You_be_notified_on_the_upcoming_renewal_date_for_each_subscription".tr(),
                                     style: TextStyle(
                                       fontSize: 12,
                                       color: ColorManager.darkGray,
@@ -305,7 +306,7 @@ class HeaderSection extends StatelessWidget {
                       isSelected: true,
                       onTap: () => onTabTapped(0),
                       iconPath: 'assets/images/png/recycle.png',
-                      boldLabel: 'Active',
+                      boldLabel: 'Active'.tr(),
                       label: ' ',
                       selectedColor: ColorManager.blue,
                     ),
@@ -316,7 +317,7 @@ class HeaderSection extends StatelessWidget {
                       isSelected: false,
                       onTap: () => onTabTapped(0),
                       iconPath: 'assets/images/png/recycle.png',
-                      boldLabel: 'Active',
+                      boldLabel: 'Active'.tr(),
                       selectedColor: ColorManager.blue,
                     ),
                   ),
@@ -330,7 +331,7 @@ class HeaderSection extends StatelessWidget {
                       onTap: () => onTabTapped(1),
                       iconPath: 'assets/images/png/cancelled.png',
                       label: ' ',
-                      boldLabel: 'Cancelled',
+                      boldLabel: 'Cancelled'.tr(),
                       selectedColor: ColorManager.red,
                     ),
                   )
@@ -341,7 +342,7 @@ class HeaderSection extends StatelessWidget {
                       onTap: () => onTabTapped(1),
                       iconPath: 'assets/images/png/cancelled.png',
                       label: ' ',
-                      boldLabel: 'Cancelled',
+                      boldLabel: 'Cancelled'.tr(),
                       selectedColor: ColorManager.red,
                     ),
                   ),
@@ -521,7 +522,7 @@ class _SubscriptionTileState extends State<SubscriptionTile> {
           subtitle: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text("Subscription ID Number"),
+               Text("Subscription_ID_No".tr()),
               Text(
                 widget.id,
                 style: TextStyle(color: ColorManager.darkGray, fontWeight: FontWeight.bold),
