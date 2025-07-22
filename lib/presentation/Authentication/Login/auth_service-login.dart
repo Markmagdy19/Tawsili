@@ -6,6 +6,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+// Note: firebase_messaging and device_info_plus imports are not directly needed here,
+// as the values will be passed as parameters. They are typically used in the UI layer.
 
 
 import '../../../app/constants.dart';
@@ -15,7 +17,21 @@ import '../../profile_setup/welcome_profile/welcome_profile_screen.dart';
 
 class APIs {
   static FirebaseAuth auth = FirebaseAuth.instance;
-  static final Dio _dio = Dio(); // Use a Dio instance for API calls
+  // Common headers for _dio in APIs class
+  static final Dio _dio = Dio(BaseOptions(
+    followRedirects: true,
+    maxRedirects: 5,
+    headers: {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+      // 'Host' and 'Content-Length' are handled automatically by Dio/HttpClient
+      // 'User-Agent' is often set automatically, but can be customized if needed
+      // 'Accept-Encoding' is typically handled automatically for compression
+      // 'Connection' is typically handled automatically for keep-alive
+      // 'Accept-Language' can be added if localization is relevant for API responses
+      // 'Accept-Language': Platform.localeName.replaceAll('_', '-'), // Example
+    },
+  ));
 
   Stream<User?> authStateChanges() => auth.authStateChanges();
   String getUserEmail() => auth.currentUser?.email ??"User";
@@ -63,7 +79,18 @@ class APIs {
 }
 
 
-final dioProvider = Provider((ref) => Dio());
+final dioProvider = Provider((ref) => Dio(BaseOptions(
+  followRedirects: true,
+  maxRedirects: 5,
+  // Common headers for dioProvider
+  headers: {
+    'Content-Type': 'application/json',
+    'Accept': 'application/json',
+    // 'Host', 'Content-Length', 'User-Agent', 'Accept-Encoding', 'Connection'
+    // are largely handled automatically by Dio/HttpClient or are best left as defaults.
+    // 'Accept-Language': Platform.localeName.replaceAll('_', '-'), // Example, if needed
+  },
+)));
 
 class AuthService {
   final Dio _dio;
@@ -146,20 +173,25 @@ class AuthService {
     }
   }
 
-  // This method is now part of AuthService
-  Future<void> login(String phoneNumber, String password) async {
+// Inside AuthService.login method
+  Future<void> login(String phoneNumber, String password, {String? fcmToken, String? deviceName}) async {
     try {
       log('⏳ Attempting login with phone: $phoneNumber');
 
-      final url = '${Constants.baseUrl}/v1/auth/client/login';
+      final url = '${Constants.baseUrl1}/client/auth/login';
       log('🌐 Sending request to: $url');
       log(
-        '📦 Request payload: {phone_number: $phoneNumber, password: ******}',
+        '📦 Request payload: {phone: $phoneNumber, password: ******, fcm_token: $fcmToken, device_name: $deviceName}', // Corrected log for phone field
       );
 
       final response = await _dio.post(
         url,
-        data: {'phone_number': phoneNumber, 'password': password},
+        data: {
+          'phone': phoneNumber, // <<<<----- CHANGE MADE HERE: Changed 'phone_number' to 'phone'
+          'password': password,
+          'fcm_token': fcmToken,
+          'device_name': deviceName,
+        },
       );
 
       log('✅ Response received - Status Code: ${response.statusCode}');
@@ -196,21 +228,25 @@ class AuthService {
   }
 
   Future<void> signUp({
-    required String name,
+    required String name, // Changed to name
     required String phone,
     required String password,
+    String? fcmToken, // Add fcmToken here too if needed for signup
+    String? deviceName, // Add deviceName here too if needed for signup
   }) async {
     // Simulate an API call
     await Future.delayed(const Duration(seconds: 2));
     log(
-        'Signing up with: Name: $name, Email/Phone: $phone, Password: $password');
+        'Signing up with: Name: $name, Phone: $phone, Password: $password, FCM Token: $fcmToken, Device Name: $deviceName');
     try {
       final response = await _dio.post(
-          '${Constants.baseUrl}/v1/auth/client/register',
+          '${Constants.baseUrl1}/client/auth/register',
           data: {
             'name': name,
             'phone': phone,
             'password': password,
+            'fcm_token': fcmToken, // Pass fcm_token for signup
+            'device_name': deviceName, // Pass device_name for signup
           });
       if (response.statusCode == 200) {
         log('Signup successful!');

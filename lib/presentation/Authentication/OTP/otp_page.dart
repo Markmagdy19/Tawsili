@@ -7,8 +7,9 @@ import 'otp_service.dart';
 
 class OTPPage extends StatefulWidget {
   final String phoneNumber;
+  final String? fcmToken; // Added this line for the optional FCM token
 
-  const OTPPage({super.key, required this.phoneNumber});
+  const OTPPage({super.key, required this.phoneNumber, this.fcmToken}); // Updated constructor
 
   @override
   State<OTPPage> createState() => _OTPPageState();
@@ -30,6 +31,7 @@ class _OTPPageState extends State<OTPPage> {
       otpControllers: _otpControllers,
       otpFocusNodes: _otpFocusNodes,
       phoneNumber: widget.phoneNumber,
+      fcmToken: widget.fcmToken, // Pass the FCM token here
     );
   }
 
@@ -56,10 +58,6 @@ class _OTPPageState extends State<OTPPage> {
     );
   }
 }
-
-
-
-
 
 
 class OTPUI extends StatelessWidget {
@@ -92,182 +90,182 @@ class OTPUI extends StatelessWidget {
         }
       },
       child: Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
         backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black),
-          onPressed: () {
-            Navigator.of(context).pop();
-          },
+        appBar: AppBar(
+          backgroundColor: Colors.white,
+          elevation: 0,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back, color: Colors.black),
+            onPressed: () {
+              Navigator.of(context).pop();
+            },
+          ),
         ),
-      ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              const SizedBox(height: 20.0),
-              // Title
-              Text(
-                AppStrings.enterOTP,
-                style: TextStyle(
-                  fontSize: 32.0,
-                  fontWeight: FontWeight.bold,
-                  color: ColorManager.blue,
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                const SizedBox(height: 20.0),
+                // Title
+                Text(
+                  AppStrings.enterOTP,
+                  style: TextStyle(
+                    fontSize: 32.0,
+                    fontWeight: FontWeight.bold,
+                    color: ColorManager.blue,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8.0),
-              // Instructions
-              Text(
-                AppStrings.otpInstructions,
-                style: TextStyle(
-                  fontSize: 16.0,
-                  color: ColorManager.darkGreyBlue,
+                const SizedBox(height: 8.0),
+                // Instructions
+                Text(
+                  AppStrings.otpInstructions,
+                  style: TextStyle(
+                    fontSize: 16.0,
+                    color: ColorManager.darkGreyBlue,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 60.0),
+                const SizedBox(height: 60.0),
 
-              // OTP Input Fields
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(6, (index) {
-                  return Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                      child: SizedBox(
-                        height: 60,
-                        child: TextFormField(
-                          controller: otpControllers[index],
-                          focusNode: otpFocusNodes[index],
-                          keyboardType: TextInputType.number,
-                          textAlign: TextAlign.center,
-                          inputFormatters: [
-                            LengthLimitingTextInputFormatter(1),
-                            FilteringTextInputFormatter.digitsOnly,
-                          ],
-                          decoration: InputDecoration(
-                            filled: true,
-                            fillColor: ColorManager.lightBlueBackground,
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10.0),
-                              borderSide: BorderSide.none,
+                // OTP Input Fields
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(6, (index) {
+                    return Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                        child: SizedBox(
+                          height: 60,
+                          child: TextFormField(
+                            controller: otpControllers[index],
+                            focusNode: otpFocusNodes[index],
+                            keyboardType: TextInputType.number,
+                            textAlign: TextAlign.center,
+                            inputFormatters: [
+                              LengthLimitingTextInputFormatter(1),
+                              FilteringTextInputFormatter.digitsOnly,
+                            ],
+                            decoration: InputDecoration(
+                              filled: true,
+                              fillColor: ColorManager.lightBlueBackground,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10.0),
+                                borderSide: BorderSide.none,
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10.0),
+                                borderSide: BorderSide.none,
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10.0),
+                                borderSide: BorderSide(color: ColorManager.blue, width: 2.0),
+                              ),
+                              contentPadding: EdgeInsets.zero,
                             ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10.0),
-                              borderSide: BorderSide.none,
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10.0),
-                              borderSide: BorderSide(color: ColorManager.blue, width: 2.0),
-                            ),
-                            contentPadding: EdgeInsets.zero,
+                            onChanged: (value) => onOTPChanged(value, index),
                           ),
-                          onChanged: (value) => onOTPChanged(value, index),
                         ),
                       ),
-                    ),
-                  );
-                }),
-              ),
-              const SizedBox(height: 24.0),
-
-              // Reset Password Button
-              SizedBox(
-                width: double.infinity,
-                height: 60.0,
-                child: ElevatedButton(
-                  onPressed: onResetPasswordPressed,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: ColorManager.blue,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10.0),
-                    ),
-                    elevation: 0,
-                  ),
-                  child: Text(
-                    AppStrings.resetPassword,
-                    style: TextStyle(
-                      fontSize: 16.0,
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+                    );
+                  }),
                 ),
-              ),
-              const SizedBox(height: 20.0),
+                const SizedBox(height: 24.0),
 
-              // OTP Sent Confirmation
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.check_circle_rounded, color: ColorManager.blue, size: 20),
-                  const SizedBox(width: 8.0),
-                  Flexible(
-                    child: Text(
-                      AppStrings.otpSentConfirmation,
-                      style: TextStyle(
-                        fontSize: 16.0,
-                        color: ColorManager.darkGreyBlue,
+                // Reset Password Button
+                SizedBox(
+                  width: double.infinity,
+                  height: 60.0,
+                  child: ElevatedButton(
+                    onPressed: onResetPasswordPressed,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: ColorManager.blue,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10.0),
                       ),
-                      textAlign: TextAlign.center,
+                      elevation: 0,
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8.0),
-
-
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    AppStrings.didnTGetOTP,
-                    style: TextStyle(
-                      fontSize: 16.0,
-                      color: ColorManager.darkGreyBlue,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  GestureDetector(
-                    onTap: onResendOTPTapped,
                     child: Text(
-                      AppStrings.resendOTP,
+                      AppStrings.resetPassword,
                       style: TextStyle(
                         fontSize: 16.0,
-                        color: ColorManager.blue,
+                        color: Colors.white,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(height: 20.0),
 
-              const Spacer(),
-
-              Center(
-                child: Row(
+                // OTP Sent Confirmation
+                Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    _buildDot(isActive: false),
-                    const SizedBox(width: 12),
-                    _buildDot(isActive: true),
-                    const SizedBox(width: 12),
-                    _buildDot(isActive: false),
-
+                    Icon(Icons.check_circle_rounded, color: ColorManager.blue, size: 20),
+                    const SizedBox(width: 8.0),
+                    Flexible(
+                      child: Text(
+                        AppStrings.otpSentConfirmation,
+                        style: TextStyle(
+                          fontSize: 16.0,
+                          color: ColorManager.darkGreyBlue,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
                   ],
                 ),
-              ),
-              const SizedBox(height: 24.0),
-            ],
-          ),
-        ),
+                const SizedBox(height: 8.0),
 
-      ),      ),
+
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      AppStrings.didnTGetOTP,
+                      style: TextStyle(
+                        fontSize: 16.0,
+                        color: ColorManager.darkGreyBlue,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    GestureDetector(
+                      onTap: onResendOTPTapped,
+                      child: Text(
+                        AppStrings.resendOTP,
+                        style: TextStyle(
+                          fontSize: 16.0,
+                          color: ColorManager.blue,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+
+                const Spacer(),
+
+                Center(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _buildDot(isActive: false),
+                      const SizedBox(width: 12),
+                      _buildDot(isActive: true),
+                      const SizedBox(width: 12),
+                      _buildDot(isActive: false),
+
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24.0),
+              ],
+            ),
+          ),
+
+        ),      ),
     );
   }
 
@@ -282,15 +280,3 @@ class OTPUI extends StatelessWidget {
     );
   }
 }
-
-
-
-
-
-
-
-
-
-
-
-

@@ -36,31 +36,53 @@ class _ForgetPasswordPageState extends State<ForgetPasswordPage> {
       });
 
       final String phoneNumber = _PhoneController.text.trim();
-      const String apiUrl ='${Constants.baseUrl}/v1/auth/client/forget_password';
+      // The apiUrl variable here is not used in AuthServiceForget and can be removed if not needed elsewhere.
+      // const String apiUrl ='${Constants.baseUrl}/v1/auth/client/forget_password';
+
+      // Define your 12 headers here. Replace placeholder values with actual ones.
+      final Map<String, dynamic> customHeaders = {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+        'Authorization': 'Bearer YOUR_AUTH_TOKEN', // IMPORTANT: Replace with your actual token
+        'Custom-Header-1': 'Value1',
+        'Custom-Header-2': 'Value2',
+        'Custom-Header-3': 'Value3',
+        'Custom-Header-4': 'Value4',
+        'Custom-Header-5': 'Value5',
+        'Custom-Header-6': 'Value6',
+        'Custom-Header-7': 'Value7',
+        'Custom-Header-8': 'Value8',
+        'Custom-Header-9': 'Value9',
+        'Custom-Header-10': 'Value10',
+        'Custom-Header-11': 'Value11',
+        'Custom-Header-12': 'Value12',
+      };
 
       try {
-        Map<String, dynamic> apiResponse = await _authService.sendOtpAndCheckNumber(phoneNumber, apiUrl);
+        // Pass the phoneNumber and customHeaders to the service
+        Map<String, dynamic> apiResponse = await _authService.sendOtpAndCheckNumber(phoneNumber, customHeaders);
 
         print('\n--- API Response Details ---');
         print('Message: ${apiResponse['message']}');
         print('Status: ${apiResponse['status']}');
         print('--------------------------\n');
 
-        if (apiResponse['status'] == true /*&& apiResponse['data'] != null*/) {
-
+        if (apiResponse['status'] == true) { // Check for status true for success
+          // Navigate to OTP screen only on successful OTP send
           Navigator.pushNamed(context, Routes.OTP);
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('OTP sent successfully to: $phoneNumber')),
           );
-        }
-        else {
+        } else {
+          // Handle cases where status is false but no DioException was thrown
           String message = apiResponse['message'] ?? 'Phone number not found or OTP could not be sent.';
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(message)),
           );
         }
       } on DioException catch (e) {
-        // Handle Dio errors (network issues, API-specific errors)
+        // Handle Dio errors (network issues, API-specific errors like 4xx, 5xx)
         String errorMessage = 'Failed to connect to the server. Please check your internet connection.';
         if (e.response != null) {
           // Try to parse error message from API response if available
@@ -82,7 +104,7 @@ class _ForgetPasswordPageState extends State<ForgetPasswordPage> {
         print('Unexpected error: $e');
       } finally {
         setState(() {
-          _isLoading = false;
+          _isLoading = false; // Hide loading indicator
         });
       }
     }
@@ -144,9 +166,11 @@ class _ForgetPasswordPageState extends State<ForgetPasswordPage> {
                   ),
                   validator: (value) {
                     if (value == null || value.isEmpty) {
-                      return 'Please enter your phone number';
+                      return 'Please enter your phone number'; // Field is required
                     }
 
+                    // You might want to add more robust phone number validation here
+                    // based on your backend's expected format (e.g., regex for international numbers)
                     if (value.length < 7) {
                       return 'Phone number must be at least 7 digits long';
                     }
@@ -159,7 +183,7 @@ class _ForgetPasswordPageState extends State<ForgetPasswordPage> {
                   width: double.infinity,
                   height: AppSize.s60,
                   child: ElevatedButton(
-                    onPressed: _isLoading ? null : _onContinuePressed, 
+                    onPressed: _isLoading ? null : _onContinuePressed,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: ColorManager.blue,
                       shape: RoundedRectangleBorder(

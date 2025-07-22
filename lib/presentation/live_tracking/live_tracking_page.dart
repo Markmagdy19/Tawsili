@@ -44,7 +44,7 @@ class _LiveTrackingPageState extends State<LiveTrackingPage> {
   void setCustomIcon() async {
     try {
       final iconsResult = await Future.wait([
-        BitmapDescriptor.asset(const ImageConfiguration(size: Size(38, 44)),
+        BitmapDescriptor.asset(const ImageConfiguration(size: Size(20, 33)),
             "assets/images/png/current_loc.png"), // User current location
         BitmapDescriptor.asset(const ImageConfiguration(size: Size(15, 18)),
             "assets/images/current_loc.png"), // Final Destination (can be a different icon)

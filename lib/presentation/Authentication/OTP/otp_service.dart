@@ -8,13 +8,15 @@ class OTPLogic {
   final BuildContext context;
   final List<TextEditingController> otpControllers;
   final List<FocusNode> otpFocusNodes;
-  final String phoneNumber; // Added this line
+  final String phoneNumber; // <<< IMPORTANT: This MUST be 'String'
+  final String? fcmToken;
 
   OTPLogic({
     required this.context,
     required this.otpControllers,
     required this.otpFocusNodes,
-    required this.phoneNumber, // Added this line
+    required this.phoneNumber,
+    this.fcmToken,
   });
 
   void onOTPChanged(String value, int index) {
@@ -39,12 +41,30 @@ class OTPLogic {
       return;
     }
 
+    final int? otpAsInt = int.tryParse(fullOtp);
+
+    if (otpAsInt == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Invalid OTP format. Please enter digits only.')),
+      );
+      return;
+    }
+
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text('Verifying OTP: $fullOtp...')));
 
     try {
-      final Dio dio = Dio(); // Create a Dio instance
+      final Dio dio = Dio();
+
+      // <<< IMPORTANT: This Map MUST be 'Map<String, dynamic>'
+      final Map<String, dynamic> data = {
+        'otp': otpAsInt,
+        'phoneNumber': phoneNumber,
+      };
+      if (fcmToken != null) {
+        data['FCM_token'] = fcmToken!;
+      }
 
       final response = await dio.post(
         '${Constants.baseUrl}/v1/auth/client/forget_password',
@@ -53,7 +73,7 @@ class OTPLogic {
             'Content-Type': 'application/json; charset=UTF-8',
           },
         ),
-        data: <String, String>{'otp': fullOtp, 'phoneNumber': phoneNumber}, // Modified this line
+        data: data,
       );
 
       if (response.statusCode == 200) {
@@ -79,9 +99,8 @@ class OTPLogic {
     } on DioException catch (e) {
       String errorMessage = 'An error occurred';
       if (e.response != null) {
-        errorMessage =
-            e.response?.data['message'] ??
-                'Server error: ${e.response?.statusCode}';
+        errorMessage = e.response?.data['message'] ??
+            'Server error: ${e.response?.statusCode}';
       } else {
         errorMessage = 'Network error: ${e.message}';
       }
@@ -101,16 +120,24 @@ class OTPLogic {
     ).showSnackBar(const SnackBar(content: Text('Resending OTP...')));
 
     try {
-      final Dio dio = Dio(); // Create a Dio instance
+      final Dio dio = Dio();
+
+      // This Map can be 'Map<String, String>' as all values are strings
+      final Map<String, String> data = {
+        'phoneNumber': phoneNumber,
+      };
+      if (fcmToken != null) {
+        data['FCM_token'] = fcmToken!;
+      }
 
       final response = await dio.post(
-        '${Constants.baseUrl}/v1/auth/client/resend_otp',
+        '${Constants.baseUrl1}/client/auth/resendOtp',
         options: Options(
           headers: <String, String>{
             'Content-Type': 'application/json; charset=UTF-8',
           },
         ),
-        data: <String, String>{'phoneNumber': phoneNumber}, // Modified this line
+        data: data,
       );
 
       if (response.statusCode == 200) {
@@ -137,9 +164,8 @@ class OTPLogic {
     } on DioException catch (e) {
       String errorMessage = 'An error occurred';
       if (e.response != null) {
-        errorMessage =
-            e.response?.data['message'] ??
-                'Server error: ${e.response?.statusCode}';
+        errorMessage = e.response?.data['message'] ??
+            'Server error: ${e.response?.statusCode}';
       } else {
         errorMessage = 'Network error: ${e.message}';
       }
@@ -160,7 +186,15 @@ class OTPLogic {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please enter the complete 6-digit OTP')),
       );
+      return;
+    }
 
+    final int? otpAsInt = int.tryParse(fullOtp);
+
+    if (otpAsInt == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Invalid OTP format. Please enter digits only.')),
+      );
       return;
     }
 
@@ -169,32 +203,37 @@ class OTPLogic {
     ).showSnackBar(SnackBar(content: Text('Verifying OTP: $fullOtp...')));
 
     try {
-      final Dio dio = Dio(); // Create a Dio instance
+      final Dio dio = Dio();
+
+      // <<< IMPORTANT: This Map MUST be 'Map<String, dynamic>'
+      final Map<String, dynamic> data = {
+        'otp': otpAsInt,
+        'phoneNumber': phoneNumber, // This is line 258 or close to it.
+      };
+      if (fcmToken != null) {
+        data['FCM_token'] = fcmToken!;
+      }
 
       final response = await dio.post(
-        '${Constants.baseUrl}/v1/auth/client/register_otp',
+        '${Constants.baseUrl1}/client/auth/register/validate-otp',
         options: Options(
           headers: <String, String>{
             'Content-Type': 'application/json; charset=UTF-8',
           },
         ),
-        data: <String, String>{'otp': fullOtp, 'phoneNumber': phoneNumber}, // Modified this line
+        data: data,
       );
 
       if (response.statusCode == 200) {
         final String message =
             response.data['message'] ?? 'OTP verified successfully!';
-
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Success: ${response.statusCode} - $message')),
         );
-
         Navigator.pushReplacementNamed(context, Routes.WelcomeRoute);
-
       } else {
         final String errorMessage =
             response.data['message'] ?? 'OTP verification failed.';
-
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -205,15 +244,12 @@ class OTPLogic {
       }
     } on DioException catch (e) {
       String errorMessage = 'An error occurred';
-
       if (e.response != null) {
-        errorMessage =
-            e.response?.data['message'] ??
-                'Server error: ${e.response?.statusCode}';
+        errorMessage = e.response?.data['message'] ??
+            'Server error: ${e.response?.statusCode}';
       } else {
         errorMessage = 'Network error: ${e.message}';
       }
-
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(errorMessage)));

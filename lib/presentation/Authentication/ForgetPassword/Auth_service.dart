@@ -5,14 +5,20 @@ import '../../../app/constants.dart';
 class AuthServiceForget {
   final Dio _dio;
 
-  AuthServiceForget({Dio? dio}) : _dio = dio ?? Dio();
+  AuthServiceForget({Dio? dio}) : _dio = dio ?? Dio(
+    BaseOptions(
+      followRedirects: true, // Enable following redirects
+      maxRedirects: 5,       // Set a maximum number of redirects to follow (e.g., 5)
+    ),
+  );
 
 
-  Future<Map<String, dynamic>> sendOtpAndCheckNumber(String phoneNumber, String apiUrl) async {
+  Future<Map<String, dynamic>> sendOtpAndCheckNumber(String phoneNumber, Map<String, dynamic> headers) async {
     try {
       final response = await _dio.post(
-        '${Constants.baseUrl}/v1/auth/client/forget_password',
-        data: {'phoneNumber': phoneNumber}, // Send phone number in the request body
+        '${Constants.baseUrl1}/client/auth/forgot-password',
+        data: {'phone': phoneNumber}, // <--- CORRECTED: Changed from 'phoneNumber' to 'phone'
+        options: Options(headers: headers), // Add headers to the request
       );
 
       // Check if the response data is a Map
@@ -27,7 +33,8 @@ class AuthServiceForget {
       if (e.response != null) {
         print('Dio Error - Status Code: ${e.response?.statusCode}');
         print('Dio Error - Message: ${e.message}');
-        // You can re-throw a more specific exception or just the original DioException
+
+        // Re-throw DioException to be caught by the calling widget for specific error handling
         throw DioException(
           requestOptions: e.requestOptions,
           response: e.response,

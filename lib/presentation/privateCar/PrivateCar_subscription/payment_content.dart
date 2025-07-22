@@ -17,6 +17,62 @@ class PrivateCarPaymentContent extends StatefulWidget {
 class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
   bool? _isOnlinePaymentSelected;
   String _uploadedFileName = '';
+  final TextEditingController _voucherCodeController = TextEditingController();
+
+  // State variables for voucher discount
+  double _voucherDiscountAmount = 0.0;
+  String _voucherDiscountType = '';
+
+  // Placeholder for monthly subscription fees
+  final double _monthlySubscriptionFees = 500.0;
+
+  @override
+  void dispose() {
+    _voucherCodeController.dispose();
+    super.dispose();
+  }
+
+  // Method to update voucher discount (called after API success)
+  void _updateVoucherDiscount(double amount, String type) {
+    setState(() {
+      _voucherDiscountAmount = amount;
+      _voucherDiscountType = type;
+    });
+  }
+
+  // Method to clear voucher discount
+  void _clearVoucherDiscount() {
+    setState(() {
+      _voucherDiscountAmount = 0.0;
+      _voucherDiscountType = '';
+    });
+  }
+
+  // New method to handle subscribe button press and API call
+  void _handleSubscribePressed() async {
+    // You can gather necessary data here before making the API call
+    final double totalAmount = _monthlySubscriptionFees - _voucherDiscountAmount;
+    // Determine payment method based on selection
+    final String paymentMethod;
+    if (_isOnlinePaymentSelected == true) {
+      paymentMethod = 'online';
+    } else if (_isOnlinePaymentSelected == false) {
+      paymentMethod = 'wire_transfer';
+    } else {
+      // Handle case where no payment method is selected (e.g., show an error)
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please select a payment method.')),
+      );
+      return;
+    }
+
+
+    // Call the subscribe API from api_service.dart
+    await subscribeToService(context, totalAmount, paymentMethod);
+
+    // Optionally call the widget's onPayNow callback if needed after API call
+    widget.onPayNow();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +108,7 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-         Text(
+        Text(
           'Choose_your_payment_method'.tr(),
           style: TextStyle(
             fontSize: 16,
@@ -147,7 +203,7 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                   Text(
+                  Text(
                     'Surname'.tr(),
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Colors.black87),
                   ),
@@ -159,7 +215,7 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
           ],
         ),
         const SizedBox(height: 15),
-         Text(
+        Text(
           'Card_Number'.tr(),
           style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Colors.black87),
         ),
@@ -175,7 +231,7 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                   Text(
+                  Text(
                     'MM'.tr(),
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Colors.black87),
                   ),
@@ -189,7 +245,7 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                   Text(
+                  Text(
                     'YY'.tr(),
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Colors.black87),
                   ),
@@ -263,7 +319,7 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
         ),
         const SizedBox(height: 20), // Space before Leave Comment
         // Leave Comment Section
-         Text(
+        Text(
           'Leave_Comment'.tr(),
           style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Colors.black87),
         ),
@@ -349,9 +405,8 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
       ),
     );
   }
-  final TextEditingController _voucherCodeController = TextEditingController();
 
-  Widget _buildVoucherSection(BuildContext context) { // Added BuildContext for showing SnackBar
+  Widget _buildVoucherSection(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -368,14 +423,13 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
             ),
             GestureDetector(
               onTap: () {
-                // Handle Cancel: clear the text field and potentially remove any applied voucher state
                 _voucherCodeController.clear();
-                // You might want to update your UI state to reflect that the voucher is removed.
+                _clearVoucherDiscount(); // Clear applied voucher discount
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Voucher input cleared.')),
+                  const SnackBar(content: Text('Voucher input cleared and discount removed.')),
                 );
               },
-              child:  Text(
+              child: Text(
                 'Cancel'.tr(),
                 style: TextStyle(
                   fontSize: 14,
@@ -394,17 +448,16 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
             border: Border.all(color: Colors.grey.shade300),
           ),
           child: TextField(
-            controller: _voucherCodeController, // Assign the controller here
+            controller: _voucherCodeController,
             decoration: InputDecoration(
               hintText: '---',
               contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
               border: InputBorder.none,
               suffixIcon: TextButton(
-                onPressed: () {
-                  // When submit Code is pressed, call the API function
-                  applyVoucher(context, _voucherCodeController.text);
+                onPressed: () async {
+                  await applyVoucher(context, _voucherCodeController.text, _updateVoucherDiscount);
                 },
-                child:  Text(
+                child: Text(
                   'submit_Code'.tr(),
                   style: TextStyle(color: Colors.blue, fontWeight: FontWeight.bold),
                 ),
@@ -418,13 +471,15 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
   }
 
   Widget _buildPaymentSummary() {
+    double totalSubscriptionFees = _monthlySubscriptionFees - _voucherDiscountAmount;
+
     return Column(
       children: [
-        _buildSummaryRow('Monthly_Subscription_Fees'.tr(), '500 SAR', Colors.black87),
+        _buildSummaryRow('Monthly_Subscription_Fees'.tr(), '${_monthlySubscriptionFees.toStringAsFixed(2)} SAR', Colors.black87),
         const SizedBox(height: 10),
-        _buildSummaryRow('Voucher_Discount'.tr(), '-100 SAR', Colors.black),
+        _buildSummaryRow('Voucher_Discount'.tr(), '-${_voucherDiscountAmount.toStringAsFixed(2)} SAR', Colors.black),
         Divider(height: 30, thickness: 0.7, color: ColorManager.darkGray),
-        _buildSummaryRow('Total_Subscription_Fees'.tr(), '400 SAR', Colors.black, isBold: true),
+        _buildSummaryRow('Total_Subscription_Fees'.tr(), '${totalSubscriptionFees.toStringAsFixed(2)} SAR', Colors.black, isBold: true),
       ],
     );
   }
@@ -456,7 +511,7 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
   Widget _buildPayNowButton() {
     return Center(
       child: ElevatedButton(
-        onPressed: widget.onPayNow, // Use the provided callback
+        onPressed: _handleSubscribePressed, // Call the new handler method
         style: ElevatedButton.styleFrom(
           backgroundColor: Colors.blue,
           shape: RoundedRectangleBorder(
@@ -464,7 +519,7 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
           ),
           padding: const EdgeInsets.symmetric(horizontal: 100, vertical: 15),
         ),
-        child:  Text(
+        child: Text(
           'Subscribe'.tr(),
           style: TextStyle(
             fontSize: 18,

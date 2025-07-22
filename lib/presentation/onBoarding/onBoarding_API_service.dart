@@ -24,7 +24,7 @@ class OnBoardingApiServiceImpl implements OnBoardingApiService {
   @override
   Future<OnBoardingApiResponse> fetchOnBoardingData() async {
     try {
-      final response = await _dio.get('${Constants.baseUrl}/v1/onboarding');
+      final response = await _dio.get('${Constants.baseUrl1}/client/onboarding');
 
       if (response.statusCode == 200) {
         final Map<String, dynamic> responseBody = response.data as Map<String, dynamic>;

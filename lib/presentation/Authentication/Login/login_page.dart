@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart'; // Import for FilteringTextInputFormatter
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:tawsilii/presentation/resources/values_manager.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart'; // Import for FontAwesomeIcons
+
+// New imports for FCM and Device Info
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:device_info_plus/device_info_plus.dart';
+import 'dart:io'; // Required for Platform check
+
 import '../../Home/Home_screen.dart';
 import '../../resources/assets_manager.dart';
 import '../../resources/color_manager.dart';
@@ -11,6 +16,7 @@ import '../ForgetPassword/forget_password_page.dart';
 import '../Register/SignUp/sign_up.dart';
 import 'auth_service-login.dart';
 import 'login_auth.dart';
+import 'package:tawsilii/presentation/resources/values_manager.dart'; // Assuming this import is correct
 
 class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({super.key});
@@ -24,7 +30,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
-  String _countryCode = '+966';
+  // String _countryCode = '+966';
 
   @override
   void dispose() {
@@ -33,14 +39,52 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     super.dispose();
   }
 
+  // Helper function to get FCM Token
+  Future<String?> _getFcmToken() async {
+    try {
+      String? fcmToken = await FirebaseMessaging.instance.getToken();
+      print("FCM Token: $fcmToken");
+      return fcmToken;
+    } catch (e) {
+      print("Error getting FCM token: $e");
+      return null;
+    }
+  }
+
+  // Helper function to get Device Name
+  Future<String?> _getDeviceName() async {
+    DeviceInfoPlugin deviceInfo = DeviceInfoPlugin();
+    try {
+      if (Platform.isAndroid) {
+        AndroidDeviceInfo androidInfo = await deviceInfo.androidInfo;
+        return androidInfo.model; // Or androidInfo.device, androidInfo.brand, etc.
+      } else if (Platform.isIOS) {
+        IosDeviceInfo iosInfo = await deviceInfo.iosInfo;
+        return iosInfo.name;
+      } else {
+        // Handle other platforms if necessary
+        return null;
+      }
+    } catch (e) {
+      print("Error getting device name: $e");
+      return null;
+    }
+  }
+
   Future<void> _login() async {
     if (_formKey.currentState!.validate()) {
-      String fullPhoneNumber = _countryCode + _phoneController.text;
+      String fullPhoneNumber = _phoneController.text;
+
+      // Fetch FCM Token and Device Name
+      final String? fcmToken = await _getFcmToken();
+      final String? deviceName = await _getDeviceName();
 
       try {
         await ref.read(authProvider.notifier).login(
           fullPhoneNumber,
           _passwordController.text,
+          fcmToken: fcmToken, // Pass fcmToken
+          deviceName: deviceName, // Pass deviceName
         );
 
         final state = ref.read(authProvider);

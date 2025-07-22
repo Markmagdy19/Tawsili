@@ -156,7 +156,8 @@ class OTPUI extends StatelessWidget {
                               ),
                               focusedBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(10.0),
-                                borderSide: BorderSide(color: ColorManager.blue, width: 2.0),
+                                borderSide:
+                                BorderSide(color: ColorManager.blue, width: 2.0),
                               ),
                               contentPadding: EdgeInsets.zero,
                             ),
@@ -196,7 +197,8 @@ class OTPUI extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.check_circle_rounded, color: ColorManager.blue, size: 20),
+                    Icon(Icons.check_circle_rounded,
+                        color: ColorManager.blue, size: 20),
                     const SizedBox(width: 8.0),
                     Flexible(
                       child: Text(
@@ -236,7 +238,6 @@ class OTPUI extends StatelessWidget {
                     ),
                   ],
                 ),
-
               ],
             ),
           ),

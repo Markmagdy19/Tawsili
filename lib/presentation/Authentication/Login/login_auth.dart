@@ -31,15 +31,16 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   AuthNotifier(this.ref) : super(AuthState());
 
-  Future<void> login(String phoneNumber, String password) async {
+  // Modified login method to accept fcmToken and deviceName
+  Future<void> login(String phoneNumber, String password, {String? fcmToken, String? deviceName}) async {
     state = state.copyWith(isLoading: true, error: null);
 
     try {
       // Get the AuthService instance from the provider
       final authService = ref.read(authServiceProvider);
 
-      // Call the login method from AuthService
-      await authService.login(phoneNumber, password);
+      // Call the login method from AuthService with fcmToken and deviceName
+      await authService.login(phoneNumber, password, fcmToken: fcmToken, deviceName: deviceName);
 
       state = state.copyWith(
         isLoading: false,

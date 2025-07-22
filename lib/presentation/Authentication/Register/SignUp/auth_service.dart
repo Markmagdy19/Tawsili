@@ -1,3 +1,5 @@
+// lib/presentation/sign_up/auth_service.dart
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/constants.dart';
@@ -41,17 +43,22 @@ class AuthServiceRegistration {
     required String phone,
     required String email,
     required String password,
+    required String confirmPassword, // Add confirmPassword parameter
+    String? fcmToken,
+    String? deviceName,
   }) async {
     try {
       final response = await _dio.post(
-          '${Constants.baseUrl}/v1/auth/client/register',
-
-    data: {
+        '${Constants.baseUrl1}/client/auth/register',
+        data: {
           'first_name': firstName,
           'last_name': lastName,
           'phone': phone,
           'email': email,
           'password': password,
+          'confirm_password': confirmPassword, // Changed key to 'confirm_password'
+          'fcm_token': fcmToken,
+          'device_name': deviceName,
         },
       );
 
@@ -92,10 +99,52 @@ class AuthServiceRegistration {
       };
     }
   }
+
+  Future<Map<String, dynamic>> requestOtp(String phoneNumber) async {
+    try {
+      final response = await _dio.post(
+        '${Constants.baseUrl1}/client/auth/resendOtp',
+        data: {
+          'phone': phoneNumber, // Changed key from 'phone_number' to 'phone'
+        },
+      );
+
+      print('OTP API Response Status Code: ${response.statusCode}');
+      print('OTP API Response Data: ${response.data}');
+
+      if (response.statusCode == 200) {
+        return {
+          'success': true,
+          'message': response.data['message'] ?? 'OTP sent successfully',
+        };
+      } else {
+        return {
+          'success': false,
+          'message': response.data['message'] ?? 'Failed to send OTP - Server error: ${response.statusCode}',
+        };
+      }
+    } on DioException catch (e) {
+      print('OTP DioException: ${e.message}');
+      print('OTP DioException Response: ${e.response?.data}');
+      String errorMessage = 'Network error occurred during OTP request';
+      if (e.response != null) {
+        errorMessage = e.response!.data['message'] ?? 'Error: ${e.response!.statusCode}';
+      } else {
+        errorMessage = e.message ?? 'Unknown network error';
+      }
+      return {
+        'success': false,
+        'message': errorMessage,
+      };
+    } catch (e) {
+      print('OTP Unexpected Error: ${e.toString()}');
+      return {
+        'success': false,
+        'message': 'An unexpected error occurred during OTP request: ${e.toString()}',
+      };
+    }
+  }
 }
-
-
-
 
 
 final AuthServiceProvider = Provider((ref) => AuthServiceRegistration(ref.read(dioProvider)));
@@ -112,8 +161,11 @@ class SignUpNotifier extends StateNotifier<SignUpState> {
     required String phone,
     required String email,
     required String password,
+    required String confirmPassword,
+    String? fcmToken,
+    String? deviceName,
   }) async {
-    state = state.copyWith(isLoading: true, error: null); // Reset error
+    state = state.copyWith(isLoading: true, error: null);
     try {
       final result = await _signUpAuthService.registerUser(
         firstName: firstName,
@@ -121,6 +173,9 @@ class SignUpNotifier extends StateNotifier<SignUpState> {
         phone: phone,
         email: email,
         password: password,
+        confirmPassword: confirmPassword,
+        fcmToken: fcmToken,
+        deviceName: deviceName,
       );
 
       if (result['success']) {
@@ -134,6 +189,23 @@ class SignUpNotifier extends StateNotifier<SignUpState> {
     } catch (e) {
       state = state.copyWith(isLoading: false, error: e.toString(), isSignedUp: false);
       print('An error occurred during signup: $e');
+    }
+  }
+
+  Future<bool> requestOtpForPhoneNumber(String phoneNumber) async {
+    state = state.copyWith(isLoading: true, error: null);
+    try {
+      final result = await _signUpAuthService.requestOtp(phoneNumber);
+      if (result['success']) {
+        state = state.copyWith(isLoading: false);
+        return true;
+      } else {
+        state = state.copyWith(isLoading: false, error: result['message']);
+        return false;
+      }
+    } catch (e) {
+      state = state.copyWith(isLoading: false, error: e.toString());
+      return false;
     }
   }
 }

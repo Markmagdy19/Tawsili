@@ -67,7 +67,7 @@ class RouteGenerator {
         return MaterialPageRoute(builder: (_) => OTPPage(phoneNumber: phoneNumber));
     //////////////////////////////////////////////////////////
       case Routes.loginRoute:
-        return MaterialPageRoute(builder: (_) => HomeScreen ());           //SignInScreen());
+        return MaterialPageRoute(builder: (_) => SignInScreen ());           //SignInScreen());
     //////////////////////////////////////////////////////////NavigationBottom
 
 
