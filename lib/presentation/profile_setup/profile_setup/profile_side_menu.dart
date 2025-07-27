@@ -199,7 +199,7 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                                                     ),
                                                     const SizedBox(height: 4),
                                                     Text(
-                                                      user.phoneNumber ??
+                                                      user.phone ??
                                                           'No Phone Number Provided',
                                                       style: const TextStyle(
                                                         fontSize: 13,

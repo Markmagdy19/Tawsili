@@ -95,6 +95,7 @@ dependencies:
   flutter_hooks: ^0.21.2
   geocoding: ^4.0.0
   device_info_plus: ^11.5.0
+#  flutter_secure_storage: ^4.2.1
 
 #  web_socket_channel: ^3.0.3
 

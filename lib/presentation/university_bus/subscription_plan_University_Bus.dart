@@ -1,132 +1,127 @@
 import 'package:flutter/material.dart';
 import '../resources/color_manager.dart';
-
-enum SubscriptionPlan { monthly, semester }
+import 'API/package-API.dart'; // Ensure this import is correct for ColorManager
 
 class SubscriptionPlanUniversityBusContent extends StatefulWidget {
+  // Callback to notify the parent about the selected package ID
+  final Function({
+  required int selectedSubscriptionId,
+  String? subscriptionPlanName,
+  List<Map<String, String>>? selectedFrequency,
+  }) onNext;
 
-  final VoidCallback onNext;
+  // List of packages to display, fetched from API
+  final List<Package>? packages;
 
-
-
-  const SubscriptionPlanUniversityBusContent({super.key, required this.onNext});
+  const SubscriptionPlanUniversityBusContent({
+    super.key,
+    required this.onNext,
+    this.packages,
+  });
 
   @override
-  State<SubscriptionPlanUniversityBusContent> createState() =>
+  _SubscriptionPlanUniversityBusContentState createState() =>
       _SubscriptionPlanUniversityBusContentState();
 }
 
-class _SubscriptionPlanUniversityBusContentState extends State<SubscriptionPlanUniversityBusContent> {
-  final TextEditingController _homeAddressController = TextEditingController(
-    text: '',
-  );
-
-
-  final TextEditingController _dropOffLocationController =
-  TextEditingController();
-
-  static const double _smallScreenBreakpoint = 600.0;
-
-  SubscriptionPlan _selectedSubscriptionPlan = SubscriptionPlan.monthly;
-
+class _SubscriptionPlanUniversityBusContentState
+    extends State<SubscriptionPlanUniversityBusContent> {
+  int? _selectedPackageId; // To hold the ID of the currently selected package
 
   @override
   void initState() {
     super.initState();
-    _homeAddressController.addListener(_validateInputs);
-    _dropOffLocationController.addListener(_validateInputs);
-
+    // Pre-select the first package if available when the widget initializes
+    if (widget.packages != null && widget.packages!.isNotEmpty) {
+      _selectedPackageId = widget.packages!.first.id;
+    }
   }
-
-  @override
-  void dispose() {
-    _homeAddressController.removeListener(_validateInputs);
-    _dropOffLocationController.removeListener(_validateInputs);
-    _homeAddressController.dispose();
-    _dropOffLocationController.dispose();
-    super.dispose();
-  }
-
-
-
-  void _validateInputs() {
-    setState(() {});
-  }
-
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final bool isSmallScreen = screenWidth < _smallScreenBreakpoint;
+    // Show a loading indicator or message if packages are not yet available
+    if (widget.packages == null) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(16.0),
+          child: CircularProgressIndicator(), // Or a loading text
+        ),
+      );
+    }
 
-    final double horizontalPadding = 20.0; // Adjusted based on image
+    // Show a message if no packages are available after fetching
+    if (widget.packages!.isEmpty) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(16.0),
+          child: Text(
+            'No subscription plans available.',
+            style: TextStyle(fontSize: 16, color: Colors.grey),
+          ),
+        ),
+      );
+    }
+
+    final screenWidth = MediaQuery.of(context).size.width;
+    final bool isSmallScreen = screenWidth < 600.0; // Assuming 600.0 as small screen breakpoint
+
+    final double horizontalPadding = 20.0;
     final double verticalPadding = isSmallScreen ? 12.0 : 20.0;
 
     return SingleChildScrollView(
       padding: EdgeInsets.symmetric(
           horizontal: horizontalPadding, vertical: verticalPadding),
-
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Subscription Plan',
+            'Choose your subscription plan:',
             style: TextStyle(
               fontSize: isSmallScreen ? 16 : 18,
               fontWeight: FontWeight.w600,
               color: Colors.black,
             ),
           ),
-          SizedBox(height: 10),
-          _buildSubscriptionPlanOption(
-            context: context,
-            plan: SubscriptionPlan.monthly,
-            title: 'Monthly Subscription',
-            price: '300 SAR',
-            isSmallScreen: isSmallScreen,
+          const SizedBox(height: 15),
+          // Dynamically build subscription options from the fetched packages
+          ListView.builder(
+            shrinkWrap: true, // Important for nested list views
+            physics: const NeverScrollableScrollPhysics(), // Disable internal scrolling
+            itemCount: widget.packages!.length,
+            itemBuilder: (context, index) {
+              final package = widget.packages![index];
+              return _buildSubscriptionPlanOption(
+                context: context,
+                package: package, // Pass the entire package object
+                isSmallScreen: isSmallScreen,
+              );
+            },
           ),
-          SizedBox(height: 10), // Space between options
-          _buildSubscriptionPlanOption(
-            context: context,
-            plan: SubscriptionPlan.semester,
-            title: 'Semester Subscription',
-            price: '900 SAR',
-            isSmallScreen: isSmallScreen,
-          ),
-          SizedBox(height: 241), // Adjusted space to push button down
-          _buildNoteSection(isSmallScreen), // This section now contains the "Set your Days..." text.
-          SizedBox(height: 26),
+          const SizedBox(height: 24), // Adjusted space
+          _buildNoteSection(isSmallScreen),
+          const SizedBox(height: 26),
           _buildNextButton(isSmallScreen),
-          SizedBox(height: 26),
-
+          const SizedBox(height: 26),
         ],
       ),
-
     );
   }
 
   Widget _buildSubscriptionPlanOption({
     required BuildContext context,
-    required SubscriptionPlan plan,
-    required String title,
-    required String price,
+    required Package package, // Now accepts a Package object
     required bool isSmallScreen,
   }) {
     final double titleFontSize = isSmallScreen ? 15 : 17;
     final double priceFontSize = 16;
     final double iconSize = isSmallScreen ? 20 : 24;
 
-    final titleParts = title.split(' ');
-    final firstWord = titleParts.first;
-    final remainingWords = titleParts.skip(1).join(' ');
-
-    // Determine if this is the second option (Semester)
-    final isSecondOption = plan == SubscriptionPlan.semester;
+    final isSelected = _selectedPackageId == package.id;
 
     return GestureDetector(
       onTap: () {
         setState(() {
-          _selectedSubscriptionPlan = plan;
+          _selectedPackageId = package.id; // Update selected package ID
         });
       },
       child: Container(
@@ -134,8 +129,7 @@ class _SubscriptionPlanUniversityBusContentState extends State<SubscriptionPlanU
         decoration: BoxDecoration(
           border: Border(
             bottom: BorderSide(
-              // Use black color for the second option, otherwise use ColorManager.divider
-              color: isSecondOption ? ColorManager.darkGray : ColorManager.divider,
+              color: isSelected ? ColorManager.blue : ColorManager.divider, // Highlight selected
               width: 1,
             ),
           ),
@@ -146,41 +140,29 @@ class _SubscriptionPlanUniversityBusContentState extends State<SubscriptionPlanU
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                RichText(
-                  text: TextSpan(
-                    style: TextStyle(
-                      fontSize: titleFontSize,
-                      fontWeight: FontWeight.w500,
-                      color: _selectedSubscriptionPlan == plan
-                          ? ColorManager.blue
-                          : Colors.black,
-                    ),
-                    children: [
-                      TextSpan(
-                        text: firstWord,
-                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
-                      ),
-                      TextSpan(text: ' $remainingWords'),
-                    ],
+                Text(
+                  package.title, // Use package title
+                  style: TextStyle(
+                    fontSize: titleFontSize,
+                    fontWeight: FontWeight.w700,
+                    color: isSelected ? ColorManager.blue : Colors.black,
                   ),
                 ),
                 Text(
-                  price,
+                  '${package.days} days', // Display days from package
                   style: TextStyle(
                     fontSize: priceFontSize,
                     fontWeight: FontWeight.w700,
-                    color: _selectedSubscriptionPlan == plan
-                        ? ColorManager.blue
-                        : Colors.black,
+                    color: isSelected ? ColorManager.blue : Colors.black,
                   ),
                 ),
               ],
             ),
             Icon(
-              _selectedSubscriptionPlan == plan
+              isSelected
                   ? Icons.radio_button_checked
                   : Icons.radio_button_off,
-              color: _selectedSubscriptionPlan == plan
+              color: isSelected
                   ? ColorManager.blue
                   : Colors.grey,
               size: iconSize,
@@ -192,8 +174,7 @@ class _SubscriptionPlanUniversityBusContentState extends State<SubscriptionPlanU
   }
 
   Widget _buildNoteSection(bool isSmallScreen) {
-
-    final double contentFontSize =16;
+    final double contentFontSize = 16;
 
     return Center(
       child: Text(
@@ -220,10 +201,12 @@ class _SubscriptionPlanUniversityBusContentState extends State<SubscriptionPlanU
         height: 60,
         width: 168,
         child: ElevatedButton(
-          onPressed: () {
-            print('Next button tapped!');
-            widget.onNext();
-          },
+          onPressed: _selectedPackageId != null
+              ? () {
+            // Call the onNext callback with the selected package ID
+            widget.onNext(selectedSubscriptionId: _selectedPackageId!);
+          }
+              : null, // Disable button if no package is selected
           style: ElevatedButton.styleFrom(
             backgroundColor: Colors.blue,
             shape: RoundedRectangleBorder(

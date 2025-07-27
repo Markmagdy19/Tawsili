@@ -3,6 +3,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../domain/models/user.dart' as user_model; // Add 'as user_model'
 import '../../domain/models/user.dart';
 import '../Historical Data & Reports/Historical_data_screen.dart';
 import '../Notifications/Notification_screen.dart';
@@ -18,7 +19,7 @@ import 'package:tawsilii/presentation/profile_setup/welcome_profile/api_service.
 import '../support/support_screen.dart';
 import '../university_bus/university_bus_active_subscription_screen.dart';
 import '../university_bus/university_bus_subscription_screen.dart';
-import 'Api_service.dart';
+import 'Api_service.dart'; // Ensure this import is correct for your ApiService
 import 'card_status_provider.dart'; // Ensure this import is present
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -44,7 +45,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     _widgetOptions = <Widget>[
       _HomeScreenContent(userProfileAsyncValue: userProfileAsyncValue),
-
       const ProfileSideMenu(),
       const NotificationScreen(),
       const SupportPage(),
@@ -70,7 +70,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 enum PickDropOption { allNotAttending, pickUpNotAttending, dropOffNotAttending }
 
 class _HomeScreenContent extends ConsumerStatefulWidget {
-  final AsyncValue<User> userProfileAsyncValue;
+  final AsyncValue<user_model.User> userProfileAsyncValue; // Use user_model.User
 
   const _HomeScreenContent({super.key, required this.userProfileAsyncValue});
 
@@ -87,7 +87,6 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
   bool _isDriverOnWayExpanded = false;
   bool _isSchoolBusOnWayExpanded = false;
 
-
   final String _driverPhoneNumber = '01207169677';
   String? _selectedRescheduleTimeSlot;
   bool _showRescheduleSuccessMessage = false;
@@ -102,17 +101,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
   @override
   void initState() {
     super.initState();
-    // Initialize the WebSocket connection when the widget is created
-    // This will start listening for messages and updating the card type
     ref.read(homeCardProvider.notifier).connectWebSocket();
-
-    // To display a specific card type immediately for testing or initial display,
-    // uncomment one of the lines below. This will override any initial WebSocket
-    // message if called after connectWebSocket().
-    // Example: To show the upcoming private ride card:
-    // ref.read(homeCardProvider.notifier).showUpcomingPrivateRide();
-    // Or to show the driver on way card:
-    // ref.read(homeCardProvider.notifier).showPrivateDriverOnWay();
   }
 
   void _showRescheduleBottomSheet(BuildContext context) {
@@ -193,7 +182,6 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                       return SizedBox(
                                         width: 85,
                                         height: 37,
-
                                         child: ChoiceChip(
                                           label: Text(time),
                                           selected:
@@ -459,7 +447,8 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                                 // Conditional API call
                                                 try {
                                                   await ApiService
-                                                      .cancelSchoolBusRide();
+                                                      .
+                                                  cancelSchoolBusRide();
                                                   // Handle success if needed (e.g., show a toast)
                                                   ScaffoldMessenger.of(
                                                     context,
@@ -715,30 +704,6 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                       ),
                     ),
                   ),
-                  // RadioListTile<PickDropOption>(
-                  //   title: Text(
-                  //     "Child not attending today's\nPick-Up & Drop-Off",
-                  //     style: TextStyle(
-                  //       color:
-                  //       _selectedOption == PickDropOption.allNotAttending
-                  //           ? Colors.blue
-                  //           : Colors.black,
-                  //       fontWeight: FontWeight.w500,
-                  //     ),
-                  //   ),
-                  //   value: PickDropOption.allNotAttending,
-                  //   groupValue: _selectedOption,
-                  //   onChanged:
-                  //   _isSubmitted
-                  //       ? null
-                  //       : (PickDropOption? value) {
-                  //     setModalState(() {
-                  //       _selectedOption = value;
-                  //     });
-                  //   },
-                  //   activeColor: Colors.blue,
-                  //   controlAffinity: ListTileControlAffinity.trailing,
-                  // ),
                   RadioListTile<PickDropOption>(
                     title: Text(
                       "Child not attending Today's Pick-Up",
@@ -925,7 +890,9 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
 
   @override
   Widget build(BuildContext context) {
-    final subscribedPackagesAsyncValue = ref.watch(subscribedPackagesProvider);
+    // Watch both user profile and all subscriptions
+    final userProfileAsyncValue = ref.watch(userProfileProvider);
+    final allSubscriptionsAsyncValue = ref.watch(allSubscriptionsProvider); // Watch the new provider
     final homeCardState = ref.watch(homeCardProvider); // Watch the new provider
 
     return SingleChildScrollView(
@@ -935,52 +902,10 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
           _buildHeader(widget.userProfileAsyncValue),
           const SizedBox(height: 20.0),
 
-          // Simulate WebSocket events for demonstration
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20.0),
             child: Column(
-              // children: [
-              //   ElevatedButton(
-              //     onPressed: () {
-              //       ref.read(homeCardProvider.notifier).updateCardType({
-              //         'type': 'UPCOMING_PRIVATE_RIDE',
-              //       });
-              //     },
-              //     child: const Text('Show Upcoming Private Ride'),
-              //   ),
-              //   ElevatedButton(
-              //     onPressed: () {
-              //       ref.read(homeCardProvider.notifier).updateCardType({
-              //         'type': 'UPCOMING_SCHOOL_BUS_RIDE',
-              //       });
-              //     },
-              //     child: const Text('Show Upcoming School Bus Ride'),
-              //   ),
-              //   ElevatedButton(
-              //     onPressed: () {
-              //       ref.read(homeCardProvider.notifier).updateCardType({
-              //         'type': 'PRIVATE_DRIVER_ON_WAY',
-              //       });
-              //     },
-              //     child: const Text('Show Private Driver On Way'),
-              //   ),
-              //   ElevatedButton(
-              //     onPressed: () {
-              //       ref.read(homeCardProvider.notifier).updateCardType({
-              //         'type': 'SCHOOL_BUS_ON_WAY',
-              //       });
-              //     },
-              //     child: const Text('Show School Bus On Way'),
-              //   ),
-              //   ElevatedButton(
-              //     onPressed: () {
-              //       ref.read(homeCardProvider.notifier).updateCardType({
-              //         'type': 'NO_ACTIVE_RIDE',
-              //       });
-              //     },
-              //     child: const Text('Hide All Ride Cards'),
-              //   ),
-              // ],
+              // Keep or remove simulated WebSocket events as needed
             ),
           ),
           const SizedBox(height: 15.0),
@@ -1045,7 +970,6 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
           const SizedBox(height: 15.0),
 
           // Conditionally render cards based on homeCardState.activeCard
-          // REMOVE or COMMENT OUT the 'if' conditions here
           _buildRideSection(),
           const SizedBox(height: 10),
 
@@ -1058,14 +982,15 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
           _buildSchoolBusOnWaySection(),
 
           const SizedBox(height: 30),
-          _buildServicesSection(subscribedPackagesAsyncValue),
+          // Pass allSubscriptionsAsyncValue to _buildServicesSection
+          _buildServicesSection(allSubscriptionsAsyncValue),
           const SizedBox(height: 200),
         ],
       ),
     );
   }
 
-  Widget _buildHeader(AsyncValue<User> userProfileAsyncValue) {
+  Widget _buildHeader(AsyncValue<user_model.User> userProfileAsyncValue) { // Use user_model.User
     return Padding(
       padding: const EdgeInsets.only(top: 20.0, left: 20.0, right: 20.0),
       child: Column(
@@ -1075,124 +1000,105 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Builder(
-                builder:
-                    (context) =>
-                    GestureDetector(
-                      onTap: () => Scaffold.of(context).openDrawer(),
-                      child: Row(
-                        children: [
-                          userProfileAsyncValue.when(
-                            data:
-                                (user) =>
-                                Container(
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: Colors.blue,
-                                      width: 2.0,
-                                    ),
-                                  ),
-                                  child: CircleAvatar(
-                                    radius: 30,
-                                    backgroundImage:
-                                    user.profilePictureUrl != null &&
-                                        user
-                                            .profilePictureUrl!
-                                            .isNotEmpty
-                                        ? NetworkImage(
-                                      user.profilePictureUrl!,
-                                    )
-                                        : const AssetImage(
-                                      'assets/images/png/profile_pic.png',
-                                    )
-                                    as ImageProvider,
-                                  ),
-                                ),
-                            loading:
-                                () =>
-                                Container(
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: Colors.blue,
-                                      width: 2.0,
-                                    ),
-                                  ),
-                                  child: const CircleAvatar(
-                                    radius: 30,
-                                    child: CircularProgressIndicator(),
-                                  ),
-                                ),
-                            error:
-                                (err, stack) =>
-                                Container(
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: Colors.blue,
-                                      width: 5.0,
-                                    ),
-                                  ),
-                                  child: const CircleAvatar(
-                                    radius: 30,
-                                    backgroundImage: AssetImage(
-                                      'assets/images/png/profile_pic.png',
-                                    ),
-                                  ),
-                                ),
+                builder: (context) => GestureDetector(
+                  onTap: () => Scaffold.of(context).openDrawer(),
+                  child: Row(
+                    children: [
+                      userProfileAsyncValue.when(
+                        data: (user) => Container(
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.blue,
+                              width: 2.0,
+                            ),
                           ),
-                          const SizedBox(width: 15.0),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Hello'.tr(),
-                                style: TextStyle(
-                                  fontSize: 25,
-                                  color: Colors.black,
-                                ),
+                          child: CircleAvatar(
+                            radius: 30,
+                            backgroundImage: user.profilePictureUrl != null && user
+                                .profilePictureUrl!
+                                .isNotEmpty ? NetworkImage(
+                              user.profilePictureUrl!,
+                            ) : const AssetImage(
+                              'assets/images/png/profile_pic.png',
+                            ) as ImageProvider,
+                          ),
+                        ),
+                        loading: () => Container(
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.blue,
+                              width: 2.0,
+                            ),
+                          ),
+                          child: const CircleAvatar(
+                            radius: 30,
+                            child: CircularProgressIndicator(),
+                          ),
+                        ),
+                        error: (err, stack) => Container(
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.blue,
+                              width: 5.0,
+                            ),
+                          ),
+                          child: const CircleAvatar(
+                            radius: 30,
+                            backgroundImage: AssetImage(
+                              'assets/images/png/profile_pic.png',
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 15.0),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Hello'.tr(),
+                            style: TextStyle(
+                              fontSize: 25,
+                              color: Colors.black,
+                            ),
+                          ),
+                          userProfileAsyncValue.when(
+                            data: (user) => Text(
+                              user.first_name ?? 'Mark Magdy',
+                              style: const TextStyle(
+                                fontSize: 25,
+                                fontWeight: FontWeight.bold,
                               ),
-                              userProfileAsyncValue.when(
-                                data:
-                                    (user) =>
-                                    Text(
-                                      user.first_name ?? 'Mark Magdy',
-                                      style: const TextStyle(
-                                        fontSize: 25,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                loading:
-                                    () =>
-                                const Text(
-                                  'Loading...',
-                                  style: TextStyle(
-                                    fontSize: 24,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                error:
-                                    (err, stack) =>
-                                const Text(
-                                  'User Name',
-                                  style: TextStyle(
-                                    fontSize: 25,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
+                            ),
+                            loading: () => const Text(
+                              'Loading...',
+                              style: TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.bold,
                               ),
-                              const Text(
-                                'Online',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: Colors.blue,
-                                ),
+                            ),
+                            error: (err, stack) => const Text(
+                              'User Name',
+                              style: TextStyle(
+                                fontSize: 25,
+                                fontWeight: FontWeight.bold,
                               ),
-                            ],
+                            ),
+                          ),
+                          const Text(
+                            'Online',
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: Colors.blue,
+                            ),
                           ),
                         ],
                       ),
-                    ),
+                    ],
+                  ),
+                ),
               ),
               IconButton(
                 icon: const Icon(Icons.settings, size: 30),
@@ -1274,9 +1180,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                           ),
                         ),
                         Icon(
-                          _isUpcomingSchoolBusExpanded
-                              ? Icons.keyboard_arrow_up
-                              : Icons.keyboard_arrow_down,
+                          _isUpcomingSchoolBusExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
                           color: Colors.black,
                           size: 20,
                         ),
@@ -1425,9 +1329,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                           ),
                         ),
                         Icon(
-                          _isRideSectionExpanded
-                              ? Icons.keyboard_arrow_up
-                              : Icons.keyboard_arrow_down,
+                          _isRideSectionExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
                           color: Colors.black,
                           size: 20,
                         ),
@@ -1469,7 +1371,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                   borderRadius: BorderRadius.circular(15),
                                 ),
                               ),
-                              child:  Text(
+                              child: Text(
                                 'Reschedule'.tr(),
                                 style: TextStyle(fontSize: 16),
                               ),
@@ -1492,7 +1394,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                   borderRadius: BorderRadius.circular(15),
                                 ),
                               ),
-                              child:  Text(
+                              child: Text(
                                 'Cancel'.tr(),
                                 style: TextStyle(fontSize: 16),
                               ),
@@ -1570,9 +1472,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                           ),
                         ),
                         Icon(
-                          _isDriverOnWayExpanded
-                              ? Icons.keyboard_arrow_up
-                              : Icons.keyboard_arrow_down,
+                          _isDriverOnWayExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
                           color: Colors.black,
                           size: 20,
                         ),
@@ -1602,31 +1502,29 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                               children: [
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment:
-                                    CrossAxisAlignment.start,
+                                    crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Row(
                                         children: [
-                                          Image.asset(
-                                            'assets/images/png/bus.png',
-                                            color: ColorManager.blue,
-                                          ),
+                                          // Image.asset(
+                                          //   'assets/images/png/bus.png',
+                                          //   color: ColorManager.blue,
+                                          // ),
                                           const SizedBox(width: 8),
-                                          Expanded(
-                                            child: Container(
-                                              height: 1,
-                                              margin:
-                                              const EdgeInsets.symmetric(
-                                                horizontal: 4,
-                                              ),
-                                              child: DottedLine(
-                                                dashLength: 4.0,
-                                                dashGapLength: 2.0,
-                                                lineThickness: 2.0,
-                                                dashColor: ColorManager.black,
-                                              ),
-                                            ),
-                                          ),
+                                          // Expanded(
+                                          //   child: Container(
+                                          //     height: 1,
+                                          //     margin: const EdgeInsets.symmetric(
+                                          //       horizontal: 4,
+                                          //     ),
+                                          //     child: DottedLine(
+                                          //       dashLength: 4.0,
+                                          //       dashGapLength: 2.0,
+                                          //       lineThickness: 2.0,
+                                          //       dashColor: ColorManager.black,
+                                          //     ),
+                                          //   ),
+                                          // ),
                                           Padding(
                                             padding: const EdgeInsets.only(
                                               left: 1.0,
@@ -1637,21 +1535,20 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                               size: 10,
                                             ),
                                           ),
-                                          Expanded(
-                                            child: Container(
-                                              height: 1,
-                                              margin:
-                                              const EdgeInsets.symmetric(
-                                                horizontal: 4,
-                                              ),
-                                              child: DottedLine(
-                                                dashLength: 4.0,
-                                                dashGapLength: 2.0,
-                                                lineThickness: 2.0,
-                                                dashColor: ColorManager.black,
-                                              ),
-                                            ),
-                                          ),
+                                          // Expanded(
+                                          //   child: Container(
+                                          //     height: 1,
+                                          //     margin: const EdgeInsets.symmetric(
+                                          //       horizontal: 4,
+                                          //     ),
+                                          //     child: DottedLine(
+                                          //       dashLength: 4.0,
+                                          //       dashGapLength: 2.0,
+                                          //       lineThickness: 2.0,
+                                          //       dashColor: ColorManager.black,
+                                          //     ),
+                                          //   ),
+                                          // ),
                                           Icon(
                                             Icons.circle,
                                             color: ColorManager.blue,
@@ -1665,8 +1562,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                           right: 20.0,
                                         ),
                                         child: Row(
-                                          mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
+                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                           children: [
                                             Text(
                                               'Pick-Up'.tr(),
@@ -1795,9 +1691,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                         Navigator.push(
                                           context,
                                           MaterialPageRoute(
-                                            builder:
-                                                (context) =>
-                                            const ChatDriverScreen(),
+                                            builder: (context) => const ChatDriverScreen(),
                                           ),
                                         );
                                       },
@@ -1917,7 +1811,6 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
   Widget _buildSchoolBusOnWaySection() {
     return GestureDetector(
       onTap: () {
-        // Toggle the local expansion state
         setState(() {
           _isSchoolBusOnWayExpanded = !_isSchoolBusOnWayExpanded;
         });
@@ -1951,7 +1844,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                 ),
                               ),
                               TextSpan(
-                                text: ' is_on_its_way'.tr(),
+                                text: 'is_on_its_way'.tr(),
                                 style: TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.w700,
@@ -1966,7 +1859,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                     Row(
                       children: [
                         Text(
-                          '4 mins',
+                          '4_mins'.tr(),
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
@@ -1974,9 +1867,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                           ),
                         ),
                         Icon(
-                          _isSchoolBusOnWayExpanded // Use the new state variable
-                              ? Icons.keyboard_arrow_up
-                              : Icons.keyboard_arrow_down,
+                          _isSchoolBusOnWayExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
                           color: Colors.black,
                           size: 20,
                         ),
@@ -1985,7 +1876,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                   ],
                 ),
               ),
-              if (_isSchoolBusOnWayExpanded) // Use the new state variable
+              if (_isSchoolBusOnWayExpanded)
                 ConstrainedBox(
                   constraints: BoxConstraints(
                     maxHeight: MediaQuery
@@ -2006,31 +1897,29 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                               children: [
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment:
-                                    CrossAxisAlignment.start,
+                                    crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Row(
                                         children: [
-                                          Image.asset(
-                                            'assets/images/png/bus.png',
-                                            color: ColorManager.blue,
-                                          ),
+                                          // Image.asset(
+                                          //   'assets/images/png/bus.png',
+                                          //   color: ColorManager.blue,
+                                          // ),
                                           const SizedBox(width: 8),
-                                          Expanded(
-                                            child: Container(
-                                              height: 1,
-                                              margin:
-                                              const EdgeInsets.symmetric(
-                                                horizontal: 4,
-                                              ),
-                                              child: DottedLine(
-                                                dashLength: 4.0,
-                                                dashGapLength: 2.0,
-                                                lineThickness: 2.0,
-                                                dashColor: ColorManager.black,
-                                              ),
-                                            ),
-                                          ),
+                                          // Expanded(
+                                          //   child: Container(
+                                          //     height: 1,
+                                          //     margin: const EdgeInsets.symmetric(
+                                          //       horizontal: 4,
+                                          //     ),
+                                          //     child: DottedLine(
+                                          //       dashLength: 4.0,
+                                          //       dashGapLength: 2.0,
+                                          //       lineThickness: 2.0,
+                                          //       dashColor: ColorManager.black,
+                                          //     ),
+                                          //   ),
+                                          // ),
                                           Padding(
                                             padding: const EdgeInsets.only(
                                               left: 1.0,
@@ -2041,21 +1930,20 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                               size: 10,
                                             ),
                                           ),
-                                          Expanded(
-                                            child: Container(
-                                              height: 1,
-                                              margin:
-                                              const EdgeInsets.symmetric(
-                                                horizontal: 4,
-                                              ),
-                                              child: DottedLine(
-                                                dashLength: 4.0,
-                                                dashGapLength: 2.0,
-                                                lineThickness: 2.0,
-                                                dashColor: ColorManager.black,
-                                              ),
-                                            ),
-                                          ),
+                                          // Expanded(
+                                          //   child: Container(
+                                          //     height: 1,
+                                          //     margin: const EdgeInsets.symmetric(
+                                          //       horizontal: 4,
+                                          //     ),
+                                          //     child: DottedLine(
+                                          //       dashLength: 4.0,
+                                          //       dashGapLength: 2.0,
+                                          //       lineThickness: 2.0,
+                                          //       dashColor: ColorManager.black,
+                                          //     ),
+                                          //   ),
+                                          // ),
                                           Icon(
                                             Icons.circle,
                                             color: ColorManager.blue,
@@ -2063,24 +1951,23 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                           ),
                                         ],
                                       ),
-                                      const Padding(
+                                      Padding(
                                         padding: EdgeInsets.only(
                                           left: 160.0,
                                           right: 20.0,
                                         ),
                                         child: Row(
-                                          mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
+                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                           children: [
                                             Text(
-                                              'Pick-Up',
+                                              'Pick-Up'.tr(),
                                               style: TextStyle(
                                                 fontSize: 12,
                                                 color: ColorManager.darkGray,
                                               ),
                                             ),
                                             Text(
-                                              'Drop-Off',
+                                              'Drop_Off'.tr(),
                                               style: TextStyle(
                                                 fontSize: 12,
                                                 color: ColorManager.darkGray,
@@ -2102,9 +1989,17 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-
                                   Text(
-                                    'Silver BYD SUV', // Vehicle type
+                                    'Mohamed_Rezk'.tr(),
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                      color: ColorManager.darkGray,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'School Bus ID: SB-789',
                                     style: TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w300,
@@ -2114,7 +2009,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                 ],
                               ),
                               Text(
-                                'ق ب ع 2847', // License plate
+                                'أ ب ج 1234',
                                 style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
@@ -2133,9 +2028,9 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                   onTap: () {
                                     Navigator.pushNamed(
                                       context,
-                                      Routes.SchoolBusTrackRoute,
-                                    ); // Assuming this route exists for bus tracking
-                                    debugPrint('Track Bus Location tapped');
+                                      Routes.TrackRoute,
+                                    );
+                                    debugPrint('Track Vehicle tapped');
                                   },
                                   child: Row(
                                     mainAxisAlignment: MainAxisAlignment.start,
@@ -2160,7 +2055,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                           ),
                                         ),
                                         child: Text(
-                                          'Track Bus Location', // Changed text
+                                          'Track_Vehicle'.tr(),
                                           style: TextStyle(
                                             color: ColorManager.blue,
                                             fontSize: 14,
@@ -2191,9 +2086,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                         Navigator.push(
                                           context,
                                           MaterialPageRoute(
-                                            builder:
-                                                (context) =>
-                                            const ChatDriverScreen(),
+                                            builder: (context) => const ChatDriverScreen(),
                                           ),
                                         );
                                       },
@@ -2214,8 +2107,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                       onPressed: () async {
                                         final Uri launchUri = Uri(
                                           scheme: 'tel',
-                                          path:
-                                          _driverPhoneNumber, // Assuming the bus driver has a number
+                                          path: _driverPhoneNumber,
                                         );
                                         if (await canLaunchUrl(launchUri)) {
                                           await launchUrl(launchUri);
@@ -2244,42 +2136,36 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                             color: ColorManager.divider,
                           ),
                           const SizedBox(height: 15),
-                          // Text(
-                          //   'Wish to reschedule or Cancel this upcoming ride?',
-                          //   style: TextStyle(
-                          //     fontSize: 14,
-                          //     color: Colors.grey[700],
-                          //     fontWeight: FontWeight.w500,
-                          //   ),
-                          //   textAlign: TextAlign.center,
-                          // ),
-                          // const SizedBox(height: 15),
+                          Text(
+                            'Wish to record your child\'s absence for this school bus ride?',
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: Colors.grey[700],
+                              fontWeight: FontWeight.w500,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 15),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Center(
-                                child: ElevatedButton(
-                                  onPressed: () {
-                                    _showCancelRideBottomSheet(
-                                      context,
-                                      isSchoolBus: true,
-                                    );
-                                  },
-                                  style: ElevatedButton.styleFrom(
-                                    minimumSize: const Size(126, 45),
-                                    backgroundColor: ColorManager.darkGray,
-                                    foregroundColor: ColorManager.white,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(15),
-                                    ),
-                                  ),
-                                  child: const Text(
-                                    'Cancel',
-                                    style: TextStyle(fontSize: 16),
+                              ElevatedButton(
+                                onPressed: () {
+                                  _showPickDropBottomSheet(context);
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  minimumSize: const Size(126, 45),
+                                  backgroundColor: ColorManager.darkGray,
+                                  foregroundColor: ColorManager.white,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(15),
                                   ),
                                 ),
+                                child: const Text(
+                                  'Record Absence',
+                                  style: TextStyle(fontSize: 16),
+                                ),
                               ),
-
                             ],
                           ),
                         ],
@@ -2294,277 +2180,139 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
     );
   }
 
-  Widget _buildServicesSection(AsyncValue<int> subscribedPackagesAsyncValue) {
+  // Modified _buildServicesSection to accept AsyncValue<Subscriptions>
+  Widget _buildServicesSection(AsyncValue<Subscriptions> subscriptionsAsyncValue) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10.0),
+      padding: const EdgeInsets.symmetric(horizontal: 0.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Tawsili_Services'.tr(),
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            'Services'.tr(),
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: ColorManager.darkGray,
+            ),
           ),
           const SizedBox(height: 15.0),
-          _buildServiceCard(context,
-            'Private_Car'.tr(),
-            'Employees'.tr(),
-            subscribedPackagesAsyncValue,
+          subscriptionsAsyncValue.when(
+            data: (subscriptions) {
+              return Column(
+                children: [
+                  _buildServiceCard(
+                    context,
+                    title: 'Private Car',
+                    imagePath: 'assets/images/png/privateCar.png',
+                    count: subscriptions.privateCar, // Use privateCar from fetched data
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => PrivateCarServiceScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 15.0),
+                  _buildServiceCard(
+                    context,
+                    title: 'University Bus',
+                    imagePath: 'assets/images/png/universityBus.png',
+                    count: subscriptions.universityBus, // Use universityBus from fetched data
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => UniversityBusServiceScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 15.0),
+                  _buildServiceCard(
+                    context,
+                    title: 'School Bus',
+                    imagePath: 'assets/images/png/schoolBus.png',
+                    count: subscriptions.schoolBus, // Use schoolBus from fetched data
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => SchoolBusTrackingScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              );
+            },
+            loading: () => const CircularProgressIndicator(), // Show a loading indicator
+            error: (error, stack) => Text('Error loading subscriptions: $error'), // Show error message
           ),
-          const SizedBox(height: 15.0),
-          _buildServiceCard(context, 'University_Bus'.tr(), 'Students'.tr(),
-              subscribedPackagesAsyncValue),
-          const SizedBox(height: 15.0),
-          _buildServiceCard(context, 'School_Bus'.tr(), 'Students'.tr(),
-              subscribedPackagesAsyncValue),
         ],
       ),
     );
   }
 
-  Widget _buildServiceCard(BuildContext context,
-      // Added context to the method signature
-      String title,
-      String subtitle,
-      AsyncValue<int>? subscribedPackagesAsyncValue,) {
+  Widget _buildServiceCard(
+      BuildContext context, {
+        required String title,
+        required String imagePath,
+        required int count,
+        required VoidCallback onTap,
+      }) {
     return GestureDetector(
-      onTap: () {
-        if (title == 'Private Car') {
-          subscribedPackagesAsyncValue?.when(
-            data: (count) {
-              if (count > 0) {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const PrivateSubscriptionScreen(),
-                  ),
-                );
-              } else {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const PrivateCarServiceScreen(),
-                  ),
-                );
-              }
-            },
-            loading: () =>
-                debugPrint('Loading subscription count, tap ignored.'),
-            error: (err, stack) {
-              debugPrint(
-                'Error loading subscription count: $err. Redirecting...',
-              );
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const PrivateSubscriptionScreen(),
-                ),
-              );
-            },
-          );
-        } else if (title == 'University_Bus'.tr()) {
-          subscribedPackagesAsyncValue?.when(
-            data: (count) {
-              if (count > 0) {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const UniversitySubscriptionScreen(),
-                  ),
-                );
-              } else {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const UniversityBusServiceScreen(),
-                  ),
-                );
-              }
-            },
-            loading: () =>
-                debugPrint('Loading subscription count, tap ignored.'),
-            error: (err, stack) {
-              debugPrint(
-                'Error loading subscription count: $err. Redirecting...',
-              );
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const UniversitySubscriptionScreen(),
-                ),
-              );
-            },
-          );
-        } else if (title == 'School_Bus'.tr()) {
-          subscribedPackagesAsyncValue?.when(
-            data: (count) {
-              if (count > 0) {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const SchoolBusTrackingScreen(),
-                  ),
-                );
-              } else {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const SchoolBusTrackingScreen(),
-                  ),
-                );
-              }
-            },
-            loading: () =>
-                debugPrint('Loading subscription count, tap ignored.'),
-            error: (err, stack) {
-              debugPrint(
-                'Error loading subscription count: $err. Redirecting...',
-              );
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const SchoolBusTrackingScreen(),
-                ),
-              );
-            },
-          );
-        }
-      },
+      onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 25.0),
+        width: double.infinity,
+        height: 70, // Adjusted height to match the image
         decoration: BoxDecoration(
-          color: Colors.blue.shade50,
-          borderRadius: BorderRadius.circular(15.0),
+          color: ColorManager.lightBlue1, // Light blue background
+          borderRadius: BorderRadius.circular(15), // Rounded corners
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              title,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                color: ColorManager.black,
-              ),
-            ),
-            Row(
-              children: [
-                if ((title == 'Private Car' ||
-                    title == 'University_Bus'.tr() ||
-                    title == 'School_Bus'.tr()) &&
-                    subscribedPackagesAsyncValue != null)
-                  subscribedPackagesAsyncValue.when(
-                    data: (count) =>
-                        Text(
-                          '$count Active Subscriptions',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: ColorManager.blue,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                    loading: () =>
-                        Text(
-                          'Loading subscriptions...',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: Colors.grey[600],
-                          ),
-                        ),
-                    error: (err, stack) =>
-                    const Text(
-                      'Error loading subscriptions',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.red,
-                      ),
-                    ),
-                  )
-                else
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20.0),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween, // Distribute space
+            children: [
+              Row(
+                children: [
+                  // Image.asset(
+                  //   imagePath, // Use the provided image path
+                  //   width: 24, // Adjust size as needed
+                  //   height: 24, // Adjust size as needed
+                  //   color: Colors.black, // Example color, adjust if needed
+                  // ),
+                  //   // Space between image and text
                   Text(
-                    subtitle,
+                    title,
                     style: TextStyle(
-                      fontSize: 13,
-                      color: ColorManager.darkGray,
-                      fontWeight: FontWeight.w300,
+                      fontSize: 16, // Adjusted font size
+                      fontWeight: FontWeight.w500, // Adjusted font weight
+                      color: ColorManager.darkGray, // Text color
                     ),
                   ),
-                const SizedBox(width: 5.0),
-                const Icon(
-                  Icons.arrow_forward_ios,
-                  size: 16,
-                  color: Colors.black,
+                ],
+              ),
+              const SizedBox(width: 30),
+              Text(
+                '$count Active Subscriptions',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: ColorManager.blue,
                 ),
-              ],
-            ),
-          ],
+              ),
+              Icon(
+                Icons.arrow_forward_ios,
+                color: ColorManager.darkGray,
+                size: 20,
+              ),
+            ],
+          ),
         ),
       ),
     );
-  }
-}
-
-class DottedLine extends StatelessWidget {
-  final double dashLength;
-  final double dashGapLength;
-  final double lineThickness;
-  final Color dashColor;
-
-  const DottedLine({
-    super.key,
-    this.dashLength = 1.0,
-    this.dashGapLength = 3.0,
-    this.lineThickness = 1.0,
-    this.dashColor = Colors.black,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(
-      painter: _DottedLinePainter(
-        dashLength: dashLength,
-        dashGapLength: dashGapLength,
-        lineThickness: lineThickness,
-        dashColor: dashColor,
-      ),
-      child: Container(),
-    );
-  }
-}
-
-class _DottedLinePainter extends CustomPainter {
-  final double dashLength;
-  final double dashGapLength;
-  final double lineThickness;
-  final Color dashColor;
-
-  _DottedLinePainter({
-    required this.dashLength,
-    required this.dashGapLength,
-    required this.lineThickness,
-    required this.dashColor,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint =
-    Paint()
-      ..color = dashColor
-      ..strokeWidth = lineThickness
-      ..style = PaintingStyle.stroke;
-
-    double startX = 0;
-    while (startX < size.width) {
-      canvas.drawLine(
-        Offset(startX, size.height / 2),
-        Offset(startX + dashLength, size.height / 2),
-        paint,
-      );
-      startX += dashLength + dashGapLength;
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) {
-    return false;
   }
 }

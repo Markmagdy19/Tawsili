@@ -1,77 +1,60 @@
-// lib/providers/api_service.dart (or user_api_service.dart)
+// api_service.dart
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../app/constants.dart';
+import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 import '../../../domain/models/user.dart';
+import '../../Authentication/Login/auth_service-login.dart';
 
 class UserApiService {
   final Dio _dio;
+  final AuthService _authService;
 
-  UserApiService(this._dio);
+  UserApiService(this._dio, this._authService);
 
   Future<User> fetchUserProfile() async {
+
+
     try {
-      final response = await _dio.post(
-          '${Constants.baseUrl}/v1/auth/client/register',
-
-
-
-        data: {},
-      );
-
-      print('--- API Response Debug Info ---');
-      print('API Response Status: ${response.statusCode}');
-      print('API Response Message: ${response.statusMessage}');
-      print('Raw API data type: ${response.data.runtimeType}');
-      print('Raw API data: ${response.data}'); // This will show the full JSON you provided
-      print('-----------------------------');
-
-      if (response.statusCode == 200) {
-        // Safely check if 'data' and 'user' keys exist before accessing
-        if (response.data is Map<String, dynamic> &&
-            response.data.containsKey('data') &&
-            response.data['data'] is Map<String, dynamic> &&
-            response.data['data'].containsKey('user') &&
-            response.data['data']['user'] is Map<String, dynamic>) {
-
-          // Access the nested 'user' object for parsing
-          final userData = response.data['data']['user'] as Map<String, dynamic>;
-          return User.fromJson(userData);
-        } else {
-          throw Exception('API response data structure is unexpected. Missing "data" or "user" key within "data".');
-        }
-      } else {
-        throw Exception('Failed to load user profile: ${response.statusCode} - ${response.statusMessage}');
+      final user = await _authService.getUserProfileFromLocal();
+      if (user == null) {
+        throw Exception('User profile not found locally. Please log in again.');
       }
-    } on DioException catch (e) {
-      print('DioError: ${e.message}');
-      if (e.response != null) {
-        print('DioError Response Status: ${e.response!.statusCode}');
-        print('DioError Response Data: ${e.response!.data}');
-        print('DioError Response Headers: ${e.response!.headers}');
-      }
-      throw Exception('Failed to load user profile: ${e.message}');
+      return user;
     } catch (e) {
-      print('General Error: $e');
-      throw Exception('An unexpected error occurred: $e');
+      print('Error retrieving user profile from local storage: $e');
+      throw Exception('Failed to load user profile: $e');
     }
   }
 }
 
 final dioProvider = Provider<Dio>((ref) {
-  return Dio(BaseOptions(
+  final dio = Dio(BaseOptions(
     connectTimeout: const Duration(seconds: 10),
     receiveTimeout: const Duration(seconds: 10),
     headers: {
       'Content-Type': 'application/json',
-
+      'Accept': 'application/json',
     },
   ));
+
+  dio.interceptors.add(
+    PrettyDioLogger(
+      requestHeader: true,
+      requestBody: true,
+      responseBody: true,
+      responseHeader: false,
+      error: true,
+      compact: false,
+    ),
+  );
+
+  return dio;
 });
 
 final userApiServiceProvider = Provider<UserApiService>((ref) {
   final dio = ref.read(dioProvider);
-  return UserApiService(dio);
+  final authService = ref.read(authServiceProvider);
+  return UserApiService(dio, authService);
 });
 
 final userProfileProvider = FutureProvider<User>((ref) async {

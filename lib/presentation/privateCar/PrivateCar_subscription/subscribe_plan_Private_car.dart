@@ -6,17 +6,97 @@ import '../../map/search_location_screen.dart';
 import '../../resources/color_manager.dart';
 import 'location-provider.dart'; // Import your LocationProvider
 
-// Define an enum to differentiate between pick-up and drop-off locations
-enum LocationType { pickUp, dropOff }
+// Remove the following duplicated LocationType enum definition
+// enum LocationType { pickUp, dropOff }
+
+// Remove the following Dummy LocationState and LocationNotifier classes entirely
+// @immutable
+// class LocationState {
+//   final String? selectedPickUpAddress;
+//   final double? selectedPickUpLat;
+//   final double? selectedPickUpLng;
+//   final String? selectedDropOffAddress;
+//   final double? selectedDropOffLat;
+//   final double? selectedDropOffLng;
+//   final LocationType? currentLocationTypeBeingSet;
+
+//   const LocationState({
+//     this.selectedPickUpAddress,
+//     this.selectedPickUpLat,
+//     this.selectedPickUpLng,
+//     this.selectedDropOffAddress,
+//     this.selectedDropOffLat,
+//     this.selectedDropOffLng,
+//     this.currentLocationTypeBeingSet,
+//   });
+
+//   LocationState copyWith({
+//     String? selectedPickUpAddress,
+//     double? selectedPickUpLat,
+//     double? selectedPickUpLng,
+//     String? selectedDropOffAddress,
+//     double? selectedDropOffLat,
+//     double? selectedDropOffLng,
+//     LocationType? currentLocationTypeBeingSet,
+//   }) {
+//     return LocationState(
+//       selectedPickUpAddress: selectedPickUpAddress ?? this.selectedPickUpAddress,
+//       selectedPickUpLat: selectedPickUpLat ?? this.selectedPickUpLat,
+//       selectedPickUpLng: selectedPickUpLng ?? this.selectedPickUpLng,
+//       selectedDropOffAddress: selectedDropOffAddress ?? this.selectedDropOffAddress,
+//       selectedDropOffLat: selectedDropOffLat ?? this.selectedDropOffLat,
+//       selectedDropOffLng: selectedDropOffLng ?? this.selectedDropOffLng,
+//       currentLocationTypeBeingSet: currentLocationTypeBeingSet ?? this.currentLocationTypeBeingSet,
+//     );
+//   }
+// }
+
+// class LocationNotifier extends StateNotifier<LocationState> {
+//   LocationNotifier() : super(const LocationState());
+
+//   void setPickUpLocation(String address, double lat, double lng) {
+//     state = state.copyWith(selectedPickUpAddress: address, selectedPickUpLat: lat, selectedPickUpLng: lng);
+//   }
+
+//   void setDropOffLocation(String address, double lat, double lng) {
+//     state = state.copyWith(selectedDropOffAddress: address, selectedDropOffLat: lat, selectedDropOffLng: lng);
+//   }
+
+//   void setCurrentLocationTypeBeingSet(LocationType type) {
+//     state = state.copyWith(currentLocationTypeBeingSet: type);
+//   }
+
+//   // Example of how SearchLocationScreen might update the location
+//   // This would typically be in SearchLocationScreen after a location is selected.
+//   void updateLocationBasedOnType(String address, double lat, double lng) {
+//     if (state.currentLocationTypeBeingSet == LocationType.pickUp) {
+//       setPickUpLocation(address, lat, lng);
+//     } else if (state.currentLocationTypeBeingSet == LocationType.dropOff) {
+//       setDropOffLocation(address, lat, lng);
+//     }
+//     state = state.copyWith(currentLocationTypeBeingSet: null); // Clear type after setting
+//   }
+// }
+
+// Remove the following line as the locationProvider from location-provider.dart will be used
+// final locationProvider = StateNotifierProvider<LocationNotifier, LocationState>((ref) {
+//   return LocationNotifier();
+// });
+// End of Dummy LocationState and LocationNotifier
+
 
 // Change to ConsumerStatefulWidget
 class SubscriptionPlanPrivateCarContent extends ConsumerStatefulWidget {
   final Function({
   required String pickUpAddress,
+  required double pickUpLat,
+  required double pickUpLng,
   required String dropOffAddress,
+  required double dropOffLat,
+  required double dropOffLng,
   required String pickUpTime,
   required String dropOffTime,
-  required List<Map<String, String>> selectedDaysPerWeek,
+  required List<String> selectedDaysOfWeek, // Changed to List<String> directly
   })? onNext;
 
   const SubscriptionPlanPrivateCarContent({super.key, this.onNext});
@@ -29,17 +109,22 @@ class SubscriptionPlanPrivateCarContent extends ConsumerStatefulWidget {
 // Change to ConsumerState
 class _SubscriptionPlanPrivateCarContentState extends ConsumerState<SubscriptionPlanPrivateCarContent> {
   final Set<String> _selectedDaysOfWeek = {};
-  final TextEditingController _homeAddressController = TextEditingController(
-    text: '',
-  );
+  final TextEditingController _homeAddressController = TextEditingController();
+  final TextEditingController _dropOffLocationController = TextEditingController();
+
+  // State for lat/lng, will be updated from provider
+  // Change these to non-nullable double and initialize to 0.0 to match LocationState defaults
+  double _pickUpLat = 0.0;
+  double _pickUpLng = 0.0;
+  double _dropOffLat = 0.0;
+  double _dropOffLng = 0.0;
+
 
   TimeOfDay _pickUpTime = TimeOfDay(hour: 0, minute: 0);
   TimeOfDay _dropOffTime = TimeOfDay(hour: 0, minute: 0);
 
   bool _showPickUpTimePicker = false;
   bool _showDropOffTimePicker = false;
-  final TextEditingController _dropOffLocationController =
-  TextEditingController();
 
   static const double _smallScreenBreakpoint = 600.0;
 
@@ -59,21 +144,26 @@ class _SubscriptionPlanPrivateCarContentState extends ConsumerState<Subscription
     super.dispose();
   }
 
-  // This method will now be called implicitly by Riverpod's reactivity
-  // No need for explicit listener setup/teardown
   void _updateAddressFromProvider(LocationState locationState) {
     // Update controllers based on the current state from the provider
     if (locationState.selectedPickUpAddress != null &&
         _homeAddressController.text != locationState.selectedPickUpAddress) {
       _homeAddressController.text = locationState.selectedPickUpAddress!;
     }
+    // Directly update lat/lng. Since LocationState has non-nullable doubles, they will be 0.0 if not set.
+    _pickUpLat = locationState.selectedPickUpLat;
+    _pickUpLng = locationState.selectedPickUpLng;
+
     if (locationState.selectedDropOffAddress != null &&
         _dropOffLocationController.text != locationState.selectedDropOffAddress) {
       _dropOffLocationController.text = locationState.selectedDropOffAddress!;
     }
+    // Directly update lat/lng. Since LocationState has non-nullable doubles, they will be 0.0 if not set.
+    _dropOffLat = locationState.selectedDropOffLat;
+    _dropOffLng = locationState.selectedDropOffLng;
+
     _validateInputs(); // Re-validate inputs after updating address
   }
-
 
   DateTime _normalizeDate(DateTime date) {
     return DateTime(date.year, date.month, date.day);
@@ -106,28 +196,45 @@ class _SubscriptionPlanPrivateCarContentState extends ConsumerState<Subscription
     final bool isPickUpTimeSet = !(_pickUpTime.hour == 0 && _pickUpTime.minute == 0 && !_showPickUpTimePicker);
     final bool isDropOffTimeSet = !(_dropOffTime.hour == 0 && _dropOffTime.minute == 0 && !_showDropOffTimePicker);
 
+    // Check that lat/lng are not their default 0.0 values, indicating a location has been selected.
     return _homeAddressController.text.isNotEmpty &&
         _dropOffLocationController.text.isNotEmpty &&
         _selectedDaysOfWeek.isNotEmpty &&
         isPickUpTimeSet &&
-        isDropOffTimeSet;
+        isDropOffTimeSet &&
+        _pickUpLat != 0.0 && _pickUpLng != 0.0 &&
+        _dropOffLat != 0.0 && _dropOffLng != 0.0;
   }
 
   void _validateInputs() {
     setState(() {});
   }
 
-  List<Map<String, String>> _formatSelectedDaysForOutput() {
+  List<String> _formatSelectedDaysForOutput() {
     if (_selectedDaysOfWeek.isEmpty) {
       return [];
     }
-    final List<String> orderedDays = ['Sunday'.tr(), 'Monday'.tr(), 'Tuesday'.tr(), 'Wednesday'.tr(), 'Thursday'.tr(), 'Friday'.tr(),'Saturday'.tr()];
-    final List<String> sortedSelectedDays = orderedDays
-        .where((day) => _selectedDaysOfWeek.contains(day.substring(0, 3).toUpperCase()))
-        .toList();
-
-    return sortedSelectedDays.map((day) => {'day': day}).toList();
+    // Example: Convert 'SUN' to 'sunday' if your backend expects lowercase full names
+    final Map<String, String> dayMapping = {
+      'SUN': 'sunday',
+      'MON': 'monday',
+      'TUE': 'tuesday',
+      'WED': 'wednesday',
+      'THU': 'thursday',
+      'FRI': 'friday',
+      'SAT': 'saturday',
+    };
+    return _selectedDaysOfWeek.map((day) => dayMapping[day] ?? day.toLowerCase()).toList();
   }
+
+  // Helper to format TimeOfDay to "HH:mm:ss" string
+  String _formatTimeOfDay(TimeOfDay tod) {
+    final now = DateTime.now();
+    final dt = DateTime(now.year, now.month, now.day, tod.hour, tod.minute);
+    final format = DateFormat('HH:mm:ss'); // Use HH for 24-hour format
+    return format.format(dt);
+  }
+
 
   @override
   Widget build(BuildContext context) {
@@ -139,10 +246,7 @@ class _SubscriptionPlanPrivateCarContentState extends ConsumerState<Subscription
     // Access the notifier to call methods
     final locationNotifier = ref.read(locationProvider.notifier);
 
-    // Update text controllers when the provider's state changes
-    // This is a common pattern in Riverpod for keeping TextEditingControllers in sync
-    // with provider state. Ensure this runs only when the value actually changes
-    // to prevent infinite loops or unnecessary rebuilds.
+    // Update text controllers and lat/lng when the provider's state changes
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _updateAddressFromProvider(locationState);
     });
@@ -945,13 +1049,22 @@ class _SubscriptionPlanPrivateCarContentState extends ConsumerState<Subscription
           print('Selected Drop-Off Time: ${_dropOffTime.format(context)}');
           print('Selected Days of Week: $_selectedDaysOfWeek');
 
-          if (widget.onNext != null) {
+          // Check if coordinates are not their default 0.0 value
+          if (widget.onNext != null && _pickUpLat != 0.0 && _pickUpLng != 0.0 && _dropOffLat != 0.0 && _dropOffLng != 0.0) {
             widget.onNext!(
               pickUpAddress: _homeAddressController.text,
+              pickUpLat: _pickUpLat,
+              pickUpLng: _pickUpLng,
               dropOffAddress: _dropOffLocationController.text,
-              pickUpTime: _pickUpTime.format(context),
-              dropOffTime: _dropOffTime.format(context),
-              selectedDaysPerWeek: _formatSelectedDaysForOutput(),
+              dropOffLat: _dropOffLat,
+              dropOffLng: _dropOffLng,
+              pickUpTime: _formatTimeOfDay(_pickUpTime), // Format time here
+              dropOffTime: _formatTimeOfDay(_dropOffTime), // Format time here
+              selectedDaysOfWeek: _formatSelectedDaysForOutput(),
+            );
+          } else {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Please ensure all required fields, including location coordinates, are set.')),
             );
           }
         },

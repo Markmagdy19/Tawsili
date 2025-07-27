@@ -7,8 +7,32 @@ import '../API/api_service.dart';
 
 class PrivateCarPaymentContent extends StatefulWidget {
   final VoidCallback onPayNow;
+  // New parameters to receive from SubscriptionPlanPrivateCarContent
+  final String pickUpAddress;
+  final double pickUpLat;
+  final double pickUpLng;
+  final String dropOffAddress;
+  final double dropOffLat;
+  final double dropOffLng;
+  final String pickUpTime;
+  final String dropOffTime;
+  final List<String> selectedDaysOfWeek;
+  final int packageId; // Assuming packageId is passed from previous screen or is fixed for this plan
 
-  const PrivateCarPaymentContent({Key? key, required this.onPayNow}) : super(key: key);
+  const PrivateCarPaymentContent({
+    Key? key,
+    required this.onPayNow,
+    required this.pickUpAddress,
+    required this.pickUpLat,
+    required this.pickUpLng,
+    required this.dropOffAddress,
+    required this.dropOffLat,
+    required this.dropOffLng,
+    required this.pickUpTime,
+    required this.dropOffTime,
+    required this.selectedDaysOfWeek,
+    this.packageId = 1, // Default or pass an actual package ID
+  }) : super(key: key);
 
   @override
   State<PrivateCarPaymentContent> createState() => _PrivateCarPaymentContentState();
@@ -50,27 +74,52 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
 
   // New method to handle subscribe button press and API call
   void _handleSubscribePressed() async {
-    // You can gather necessary data here before making the API call
     final double totalAmount = _monthlySubscriptionFees - _voucherDiscountAmount;
-    // Determine payment method based on selection
     final String paymentMethod;
     if (_isOnlinePaymentSelected == true) {
       paymentMethod = 'online';
     } else if (_isOnlinePaymentSelected == false) {
       paymentMethod = 'wire_transfer';
     } else {
-      // Handle case where no payment method is selected (e.g., show an error)
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please select a payment method.')),
       );
       return;
     }
 
+    // Construct the addresses list as required by subscribeToService
+    final List<Map<String, dynamic>> addresses = [
+      {
+        "id": 1, // Assuming fixed IDs for pick-up/drop-off or retrieve from a source
+        "address": widget.pickUpAddress,
+        "lat": widget.pickUpLat,
+        "lng": widget.pickUpLng,
+      },
+      {
+        "id": 2, // Assuming fixed IDs for pick-up/drop-off
+        "address": widget.dropOffAddress,
+        "lat": widget.dropOffLat,
+        "lng": widget.dropOffLng,
+      },
+    ];
+
+    // Construct the schedule list. The requirement was "array of strings" like ["08:30:00", "18:00:00"]
+    final List<String> schedule = [
+      widget.pickUpTime,
+      widget.dropOffTime,
+    ];
 
     // Call the subscribe API from api_service.dart
-    await subscribeToService(context, totalAmount, paymentMethod);
+    await subscribeToService(
+      context,
+      totalAmount,
+      paymentMethod,
+      widget.packageId, // Pass packageId
+      addresses,      // Pass constructed addresses
+      schedule,       // Pass constructed schedule
+      _voucherDiscountAmount, // Pass discount
+    );
 
-    // Optionally call the widget's onPayNow callback if needed after API call
     widget.onPayNow();
   }
 

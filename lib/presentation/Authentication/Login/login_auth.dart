@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'auth_service-login.dart';
+import 'auth_service-login.dart'; // Make sure this path is correct
 
 class AuthState {
   final bool isLoading;
@@ -32,7 +32,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
   AuthNotifier(this.ref) : super(AuthState());
 
   // Modified login method to accept fcmToken and deviceName
-  Future<void> login(String phoneNumber, String password, {String? fcmToken, String? deviceName}) async {
+  Future<void> login(String phone, String password, {String? fcmToken, String? deviceName}) async {
     state = state.copyWith(isLoading: true, error: null);
 
     try {
@@ -40,7 +40,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
       final authService = ref.read(authServiceProvider);
 
       // Call the login method from AuthService with fcmToken and deviceName
-      await authService.login(phoneNumber, password, fcmToken: fcmToken, deviceName: deviceName);
+      await authService.login(phone, password, fcmToken: fcmToken, deviceName: deviceName);
 
       state = state.copyWith(
         isLoading: false,
@@ -58,6 +58,13 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   void clearError() {
     state = state.copyWith(error: null);
+  }
+
+  // You might want to add a logout method here as well
+  Future<void> logout() async {
+    final authService = ref.read(authServiceProvider);
+    await authService.deleteTokenAndProfile(); // Delete the token from SharedPreferences
+    state = AuthState(); // Reset auth state to unauthenticated
   }
 }
 

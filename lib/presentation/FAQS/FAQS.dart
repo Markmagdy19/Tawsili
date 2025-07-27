@@ -1,9 +1,178 @@
+// FAQS.dart
+import 'dart:convert';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:pretty_dio_logger/pretty_dio_logger.dart';
+// import 'package:shared_preferences/shared_preferences.dart'; // No longer directly needed here for token
+import '../Authentication/Login/auth_service-login.dart';
 import '../resources/color_manager.dart';
-import 'FAQS-Details-screen.dart'; // Import the details screen
+import 'FAQS-Details-screen.dart';
+import '../../app/constants.dart';
+import 'FAQS_model.dart';
 
-class FAQSScreen extends StatelessWidget {
+
+class FAQSScreen extends StatefulWidget {
   const FAQSScreen({super.key});
+
+  @override
+  State<FAQSScreen> createState() => _FAQSScreenState();
+}
+
+class _FAQSScreenState extends State<FAQSScreen> {
+  final Dio _dio = Dio(); // Keep Dio instance local or use a provider if available globally
+  // Initialize AuthService with the local Dio instance for now,
+  // or use Riverpod's ConsumerStatefulWidget if you want to use authServiceProvider.
+  late final AuthService _authService;
+
+  List<FAQ> _faqs = [];
+  bool _isLoading = true;
+  String _errorMessage = '';
+  int _currentPage = 1;
+  int _lastPage = 1;
+
+  @override
+  void initState() {
+    super.initState();
+    _authService = AuthService(_dio); // Initialize AuthService here
+
+    _dio.interceptors.add(
+      PrettyDioLogger(
+        requestHeader: true,
+        requestBody: true,
+        responseBody: true,
+        responseHeader: false,
+        error: true,
+        compact: false,
+      ),
+    );
+    _fetchFAQs();
+  }
+
+  Future<void> _fetchFAQs() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = '';
+    });
+
+    try {
+      // Use AuthService to get the token
+      final String? clientToken = await _authService.getToken();
+
+      if (clientToken == null) {
+        setState(() {
+          _errorMessage = 'Client token not found. Please log in.';
+          _isLoading = false;
+        });
+        return;
+      }
+
+      final Uri baseUrlUri = Uri.parse(Constants.baseUrl1);
+      final String host = baseUrlUri.host;
+
+      final response = await _dio.get(
+        '${Constants.baseUrl1}/client/faqs?page=$_currentPage',
+        options: Options(
+          headers: {
+            'Host': host,
+            'User-Agent': 'YourApp/1.0.0 (iOS/Android)',
+            'Accept': 'application/json',
+            'Accept-Encoding': 'gzip, deflate, br',
+            'Connection': 'keep-alive',
+            'Accept-Language': 'en-US,en;q=0.9',
+            'Authorization': 'Bearer $clientToken',
+          },
+        ),
+      );
+
+      if (response.statusCode == 200) {
+        dynamic responseData = response.data;
+
+        if (responseData is String) {
+          try {
+            responseData = jsonDecode(responseData);
+          } on FormatException catch (e) {
+            setState(() {
+              _errorMessage = 'Failed to decode API response to JSON. FormatException: $e.\nRaw response starts with: "${response.data?.substring(0, response.data.length > 200 ? 200 : response.data.length)}..."';
+              _isLoading = false;
+            });
+            return;
+          } catch (e) {
+            setState(() {
+              _errorMessage = 'Failed to decode API response string to JSON: $e. Raw: ${response.data}';
+              _isLoading = false;
+            });
+            return;
+          }
+        }
+
+        if (responseData is Map<String, dynamic>) {
+          final faqResponse = FAQResponse.fromJson(responseData);
+          setState(() {
+            _faqs = faqResponse.data.faqs;
+
+            _lastPage = faqResponse.data.pagination.lastPage;
+            _isLoading = false;
+          });
+        } else {
+          setState(() {
+            _errorMessage = 'Unexpected API response format. Expected JSON Map, got: ${responseData.runtimeType}. Raw: ${response.data}';
+            _isLoading = false;
+          });
+        }
+      } else {
+        setState(() {
+          _errorMessage = 'Failed to load data: ${response.statusCode}. Raw: ${response.data}';
+          _isLoading = false;
+        });
+      }
+    } on DioException catch (e) {
+      setState(() {
+        if (e.type == DioExceptionType.connectionTimeout ||
+            e.type == DioExceptionType.receiveTimeout ||
+            e.type == DioExceptionType.sendTimeout) {
+          _errorMessage = 'Connection timed out. Please check your internet.';
+        } else if (e.response != null) {
+          if (e.response?.statusCode == 401) {
+            _errorMessage = 'Unauthorized: Invalid or expired token. Please log in again.';
+          } else {
+            String details = 'No details available';
+            if (e.response?.data is Map) {
+              details = (e.response?.data['message']?.toString() ?? e.response?.data.toString())!;
+            } else if (e.response?.data != null) {
+              details = e.response!.data.toString();
+            }
+            _errorMessage = 'Server error: ${e.response?.statusCode ?? 'Unknown'}. Details: $details';
+          }
+        } else {
+          _errorMessage = 'Network error: ${e.message}';
+        }
+        _isLoading = false;
+      });
+    } catch (e) {
+      setState(() {
+        _errorMessage = 'An unexpected error occurred: $e';
+        _isLoading = false;
+      });
+    }
+  }
+
+  void _goToNextPage() {
+    if (_currentPage < _lastPage) {
+      setState(() {
+        _currentPage++;
+      });
+      _fetchFAQs();
+    }
+  }
+
+  void _goToPreviousPage() {
+    if (_currentPage > 1) {
+      setState(() {
+        _currentPage--;
+      });
+      _fetchFAQs();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -15,7 +184,11 @@ class FAQSScreen extends StatelessWidget {
             Navigator.pop(context);
           },
         ),
-        title: const Text('FAQS',style: TextStyle(fontSize: 25,fontWeight: FontWeight.w600,fontFamily: 'Poppins'),),
+        title: const Text(
+          'FAQS',
+          style: TextStyle(
+              fontSize: 25, fontWeight: FontWeight.w600, fontFamily: 'Poppins'),
+        ),
         centerTitle: false,
         elevation: 0,
         backgroundColor: Colors.white,
@@ -29,7 +202,7 @@ class FAQSScreen extends StatelessWidget {
               decoration: InputDecoration(
                 hintText: 'Type your question',
                 suffixIcon: IconButton(
-                  icon: const Icon(Icons.search,color: Colors.blue),
+                  icon: const Icon(Icons.search, color: Colors.blue),
                   onPressed: () {
                     // Handle search icon tap
                   },
@@ -39,14 +212,31 @@ class FAQSScreen extends StatelessWidget {
                   borderSide: BorderSide.none,
                 ),
                 filled: true,
-                fillColor: Colors.white ,
-                contentPadding: const EdgeInsets.symmetric(vertical: 12.0, horizontal: 16.0),
+                fillColor: Colors.white,
+                contentPadding:
+                const EdgeInsets.symmetric(vertical: 12.0, horizontal: 16.0),
               ),
             ),
           ),
           Expanded(
-            child: ListView.separated(
-              itemCount: 2, // Example: Using 2 items based on your JSON example
+            child: _isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : _errorMessage.isNotEmpty
+                ? Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(_errorMessage, textAlign: TextAlign.center),
+                  const SizedBox(height: 20),
+                  ElevatedButton(
+                    onPressed: _fetchFAQs,
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            )
+                : ListView.separated(
+              itemCount: _faqs.length,
               separatorBuilder: (context, index) => const Divider(
                 height: 1,
                 indent: 16,
@@ -54,15 +244,28 @@ class FAQSScreen extends StatelessWidget {
                 color: Colors.white,
               ),
               itemBuilder: (context, index) {
-                // In a real app, you would fetch actual FAQ data here
-                // and pass the correct FAQ ID to FAQSListItem.
-                // For demonstration, let's hardcode IDs.
-                final int faqId = index == 0 ? 1 : 2; // Pass ID 1 for first, 2 for second
-                final String questionText = index == 0
-                    ? 'Title'
-                    : 'Lorem Ipsum Dolor Sit Amet, consectetur um Dolor Sit ?';
-                return FAQSListItem(faqId: faqId, questionText: questionText);
+                final faq = _faqs[index];
+                return FAQSListItem(
+                    faqId: faq.id, questionText: faq.question);
               },
+            ),
+          ),
+          // Pagination Controls
+          Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                ElevatedButton(
+                  onPressed: _currentPage > 1 ? _goToPreviousPage : null,
+                  child: const Text('Previous'),
+                ),
+                Text('Page $_currentPage of $_lastPage'),
+                ElevatedButton(
+                  onPressed: _currentPage < _lastPage ? _goToNextPage : null,
+                  child: const Text('Next'),
+                ),
+              ],
             ),
           ),
         ],
@@ -81,7 +284,6 @@ class FAQSListItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: () {
-        // Navigate to FAQDetailsScreen, passing the faqId
         Navigator.push(
           context,
           MaterialPageRoute(
@@ -92,11 +294,11 @@ class FAQSListItem extends StatelessWidget {
       },
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
-        child:  Row(
+        child: Row(
           children: [
             Expanded(
               child: Text(
-                questionText, // Display the actual question text
+                questionText,
                 style: TextStyle(
                   fontSize: 14.0,
                   color: ColorManager.blue,

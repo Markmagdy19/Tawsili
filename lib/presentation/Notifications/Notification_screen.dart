@@ -3,10 +3,11 @@ import 'package:firebase_core/firebase_core.dart';
 import 'dart:async';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:tawsilii/presentation/Notifications/Api-service.dart';
+import 'package:shared_preferences/shared_preferences.dart'; // Import SharedPreferences
 
-import '../resources/color_manager.dart'; // Ensure this path is correct for your color definitions
-import '../resources/routes_manager.dart'; // Ensure this path is correct for your routes
-import '../../domain/models/Notification/model.dart'; // Import your API models
+import '../resources/color_manager.dart';
+import '../resources/routes_manager.dart';
+import '../../domain/models/Notification/model.dart';
 
 enum NotificationType {
   subscribed,
@@ -17,6 +18,7 @@ enum NotificationType {
   driverMessage,
   arrivedDestination,
   unknown,
+  public, // Added for the new notification type
 }
 
 class AppNotification {
@@ -25,9 +27,10 @@ class AppNotification {
   final String body;
   final String time;
   final Color? backgroundColor;
-  final String? imageAsset; // Expecting a local asset path, or null/empty
+  final String? imageAsset;
   final List<String>? actions;
   final String? routeName;
+  final NotificationDetailData? nData; // Added to pass nData down for text color
 
   AppNotification({
     required this.type,
@@ -38,8 +41,8 @@ class AppNotification {
     this.imageAsset,
     this.actions,
     this.routeName,
+    this.nData, // Initialize nData
   });
-
 
   factory AppNotification.fromFirebaseMessage(RemoteMessage message) {
     NotificationType type = NotificationType.unknown;
@@ -110,19 +113,18 @@ class AppNotification {
       imageAsset: imageAsset,
       actions: notificationActions,
       routeName: routeName,
+      nData: null, // Firebase messages don't have nData in this structure
     );
   }
 
-  // Factory constructor to create AppNotification from your API model
   factory AppNotification.fromApiModel(AppNotificationApiModel apiModel) {
     NotificationType type = NotificationType.unknown;
     List<String>? notificationActions;
 
-    // Print API model data for debugging
     print('Processing API Model: Title="${apiModel.title}", Type="${apiModel.nType}", CreatedAt="${apiModel.nData.createdAt}"');
 
     switch (apiModel.nType) {
-      case 'subscription': // Covers subscribed and subscription_cancelled based on title
+      case 'subscription':
         if (apiModel.title.contains("subscribed")) {
           type = NotificationType.subscribed;
         } else if (apiModel.title.contains("Cancelled")) {
@@ -131,24 +133,26 @@ class AppNotification {
           type = NotificationType.unknown;
         }
         break;
-      case 'message': // Corresponds to driver_message
+      case 'message':
         type = NotificationType.driverMessage;
         break;
-      case 'active_ride': // Corresponds to vehicle_on_way
+      case 'active_ride':
         type = NotificationType.vehicleOnWay;
         break;
       case 'upcoming_ride':
         type = NotificationType.upcomingRide;
-        notificationActions = ['Reschedule', 'Cancel']; // Assuming these actions from your previous logic
+        notificationActions = ['Reschedule', 'Cancel'];
         break;
-      case 'ride': // Corresponds to arrived_destination
+      case 'ride':
         type = NotificationType.arrivedDestination;
+        break;
+      case 'public': // Handle the new 'public' type
+        type = NotificationType.public;
         break;
       default:
         type = NotificationType.unknown;
     }
 
-    // Helper function to format time (same as before)
     String _formatTime(String timeString) {
       try {
         final dateTime = DateTime.parse(timeString);
@@ -168,38 +172,35 @@ class AppNotification {
         }
       } catch (e) {
         print('Error parsing time "$timeString": $e');
-        return timeString; // Return original string if parsing fails
+        return timeString;
       }
     }
 
     final formattedTime = _formatTime(apiModel.nData.createdAt);
-    print('Mapped AppNotification: Title="${apiModel.title}", Body="${apiModel.body}", Time="$formattedTime", BGColor=${apiModel.nData.backgroundColor}, Icon="${apiModel.nData.icon}"');
+    print('Mapped AppNotification: Title="${apiModel.title}", Body="${apiModel.body}", Time="$formattedTime", BGColor=${apiModel.nData.backgroundColorHex}, Icon="${apiModel.nData.icon}"');
 
     return AppNotification(
       type: type,
       title: apiModel.title,
       body: apiModel.body,
       time: formattedTime,
-      backgroundColor: apiModel.nData.backgroundColor,
-      imageAsset: apiModel.nData.icon.isNotEmpty ? apiModel.nData.icon : null, // Use icon if available, otherwise null
+      backgroundColor: apiModel.nData.backgroundColor, // Use the Color getter
+      imageAsset: apiModel.nData.icon.isNotEmpty ? apiModel.nData.icon : null,
       actions: notificationActions,
-      routeName: null, // Assuming API doesn't provide routeName directly for AppNotification
+      routeName: null,
+      nData: apiModel.nData, // Pass the nData object
     );
   }
 
-  // Placeholder for fromFirestore, keep if you need Firestore integration
   factory AppNotification.fromFirestore(Map<String, dynamic> data) {
-    // Implement your Firestore mapping logic here
     return AppNotification(
-      type: NotificationType.unknown, // Or map to a specific type
+      type: NotificationType.unknown,
       title: data['title'] ?? 'Firestore Title',
       body: data['body'] ?? 'Firestore Body',
       time: data['timestamp']?.toDate() != null ? DateTime.now().difference(data['timestamp'].toDate()).inHours.toString() + 'h ago' : 'N/A',
-      // Map other fields from Firestore data
     );
   }
 }
-
 
 class NotificationScreen extends StatefulWidget {
   final RemoteMessage? initialMessage;
@@ -213,7 +214,8 @@ class NotificationScreen extends StatefulWidget {
 class _NotificationScreenState extends State<NotificationScreen> {
   List<AppNotification> _notifications = [];
   bool _isLoading = true;
-  final NotificationApiService _apiService = NotificationApiService(); // Instantiate your API service
+  final NotificationApiService _apiService = NotificationApiService();
+  int _currentPage = 1; // Added for pagination
 
   StreamSubscription<RemoteMessage>? _onMessageSubscription;
   StreamSubscription<RemoteMessage>? _onMessageOpenedAppSubscription;
@@ -232,13 +234,31 @@ class _NotificationScreenState extends State<NotificationScreen> {
     super.dispose();
   }
 
+  Future<String?> _getClientToken() async {
+    // This is a placeholder. Replace with your actual token retrieval logic.
+    // For example, from SharedPreferences after user login:
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString('client_token'); // Assuming you save it under 'client_token'
+  }
+
   Future<void> _initializeFirebaseAndLoadNotifications() async {
     if (Firebase.apps.isEmpty) {
       await Firebase.initializeApp();
     }
-    await _fetchNotificationsFromApi(); // Fetch from your API first
-    // If you still need Firestore data alongside API data, uncomment and implement _fetchNotificationsFromFirestore()
-    // await _fetchNotificationsFromFirestore();
+
+    // 1. Fetch the client token
+    final String? token = await _getClientToken();
+    if (token != null) {
+      _apiService.setClientToken(token); // Set the token in the API service
+      print('Client token successfully set in API service.');
+    } else {
+      print('Warning: Client token not found. API calls requiring authentication may fail.');
+      // You might want to navigate to a login screen or show an error
+      // if the token is critical for this screen to function.
+    }
+
+    // 2. Now attempt to fetch notifications from the API
+    await _fetchNotificationsFromApi();
 
     if (widget.initialMessage != null) {
       setState(() {
@@ -246,7 +266,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
       });
     }
     setState(() {
-      _isLoading = false; // Set loading to false once data fetch is complete
+      _isLoading = false;
     });
     print('Initialization complete. Total notifications: ${_notifications.length}');
   }
@@ -254,12 +274,13 @@ class _NotificationScreenState extends State<NotificationScreen> {
   Future<void> _fetchNotificationsFromApi() async {
     print('Attempting to fetch notifications from API...');
     try {
-      final apiResponse = await _apiService.getNotifications();
+      // Pass the current page number
+      final apiResponse = await _apiService.getNotifications(page: _currentPage);
       print('API Response status: ${apiResponse.status}, message: ${apiResponse.message}');
 
       if (mounted) {
         setState(() {
-          _notifications.clear(); // Clear existing notifications
+          _notifications.clear();
           if (apiResponse.status && apiResponse.data.notifications.isNotEmpty) {
             _notifications.addAll(apiResponse.data.notifications
                 .map((apiModel) => AppNotification.fromApiModel(apiModel))
@@ -272,16 +293,13 @@ class _NotificationScreenState extends State<NotificationScreen> {
       }
     } catch (e) {
       print('Error fetching notifications from API: $e');
-      // Optionally, show a snackbar or an error message to the user
       if (mounted) {
         setState(() {
-          _isLoading = false; // Stop loading if error occurs
+          _isLoading = false;
         });
       }
     }
   }
-
-
 
   void _setupFirebaseMessaging() {
     _onMessageSubscription = FirebaseMessaging.onMessage.listen((RemoteMessage message) {
@@ -361,50 +379,33 @@ class NotificationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     print('Building NotificationCard for title: ${notification.title}, body: ${notification.body}');
+    // Determine text color based on nData's textColor, or default to black87
+    final Color? cardTextColor = notification.nData?.textColor;
+
     return InkWell(
       onTap: () {
         if (notification.routeName != null) {
-          // Existing navigation based on routeName (from Firebase message)
           Navigator.of(context).pushNamed(notification.routeName!);
         } else {
-          // New switch case for navigation based on NotificationType
           switch (notification.type) {
             case NotificationType.subscribed:
-            // Example: Navigate to a subscription details screen
-            //   Navigator.of(context).pushNamed(Routes.subscriptionDetailsRoute);
-              break;
             case NotificationType.subscriptionExpired:
             case NotificationType.subscriptionCancelled:
-            // Example: Navigate to a screen to manage subscriptions or re-subscribe
-            //   Navigator.of(context).pushNamed(Routes.manageSubscriptionRoute);
-              break;
             case NotificationType.upcomingRide:
-            // Example: Navigate to the upcoming rides section
-            //   Navigator.of(context).pushNamed(Routes.upcomingRidesRoute);
-              break;
             case NotificationType.vehicleOnWay:
-            // Example: Navigate to a live tracking screen for the current ride
-            //   Navigator.of(context).pushNamed(Routes.liveTrackingRoute);
-              break;
             case NotificationType.driverMessage:
-            // Example: Navigate to a chat screen or messages section
-            //   Navigator.of(context).pushNamed(Routes.messagesRoute);
-              break;
             case NotificationType.arrivedDestination:
-            // Example: Navigate to ride history or rating screen
-            //   Navigator.of(context).pushNamed(Routes.rideHistoryRoute);
-              break;
+            case NotificationType.public: // Added for the new notification type
             case NotificationType.unknown:
             default:
               print('No specific navigation defined for this notification type: ${notification.type}');
-              // Optionally, show a generic notification detail screen or a toast
               break;
           }
         }
       },
       child: Card(
         margin: const EdgeInsets.only(bottom: 12.0),
-        color: notification.backgroundColor ?? ColorManager.BlueNotification, // Use API color or default
+        color: notification.backgroundColor ?? ColorManager.BlueNotification,
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12.0),
@@ -417,16 +418,15 @@ class NotificationCard extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Display image based on imageAsset or fallback to default
                   if (notification.imageAsset != null && notification.imageAsset!.isNotEmpty)
                     Container(
                       padding: const EdgeInsets.all(4.0),
                       decoration: BoxDecoration(
-                        color: Colors.blue.shade50, // Or a suitable background for your icon
+                        color: Colors.blue.shade50,
                         shape: BoxShape.circle,
                       ),
                       child: ClipOval(
-                        child: Image.asset( // Assuming imageAsset is a local asset path
+                        child: Image.asset(
                           notification.imageAsset!,
                           width: 40,
                           height: 40,
@@ -443,18 +443,17 @@ class NotificationCard extends StatelessWidget {
                       ),
                     )
                   else
-                  // Fallback default icon if imageAsset is null or empty
                     Container(
                       padding: const EdgeInsets.all(8.0),
                       decoration: BoxDecoration(
-                        color: ColorManager.BlueNotification, // Default background for icon
+                        color: ColorManager.BlueNotification,
                         shape: BoxShape.circle,
                       ),
                       // child: Image.asset(
-                      //   'assets/images/png/historie.png', // Default icon asset
+                      //   'assets/images/png/historie.png',
                       //   width: 20,
                       //   height: 20,
-                      //   color: Colors.blue, // Tint for the default icon
+                      //   color: Colors.blue,
                       // ),
                     ),
                   const SizedBox(width: 12.0),
@@ -464,10 +463,10 @@ class NotificationCard extends StatelessWidget {
                       children: [
                         Text(
                           notification.title,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w600,
                             fontSize: 16,
-                            color: Colors.black87, // Default text color for title
+                            color: cardTextColor ?? Colors.black87, // Apply dynamic text color
                           ),
                         ),
                         const SizedBox(height: 4.0),
@@ -475,7 +474,7 @@ class NotificationCard extends StatelessWidget {
                           notification.body,
                           style: TextStyle(
                             fontSize: 14,
-                            color: Colors.grey.shade600, // Default text color for body
+                            color: cardTextColor?.withOpacity(0.8) ?? Colors.grey.shade600, // Apply dynamic text color
                           ),
                         ),
                       ],
@@ -485,12 +484,12 @@ class NotificationCard extends StatelessWidget {
                     notification.time,
                     style: TextStyle(
                       fontSize: 12,
-                      color: Colors.grey.shade500, // Default text color for time
+                      color: cardTextColor?.withOpacity(0.7) ?? Colors.grey.shade500, // Apply dynamic text color
                     ),
                   ),
                   Icon(
                     Icons.chevron_right,
-                    color: Colors.grey.shade400,
+                    color: cardTextColor?.withOpacity(0.6) ?? Colors.grey.shade400, // Apply dynamic text color
                     size: 20,
                   ),
                 ],
@@ -508,8 +507,8 @@ class NotificationCard extends StatelessWidget {
                             print('${action} button pressed for ${notification.title}');
                           },
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.blue,
-                            side: const BorderSide(color: Colors.blue),
+                            foregroundColor: cardTextColor ?? Colors.blue, // Apply dynamic text color
+                            side: BorderSide(color: cardTextColor ?? Colors.blue), // Apply dynamic text color
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(8.0),
                             ),

@@ -17,7 +17,7 @@ class AuthServiceForget {
     try {
       final response = await _dio.post(
         '${Constants.baseUrl1}/client/auth/forgot-password',
-        data: {'phone': phoneNumber}, // <--- CORRECTED: Changed from 'phoneNumber' to 'phone'
+        data: {'phone': phoneNumber},
         options: Options(headers: headers), // Add headers to the request
       );
 

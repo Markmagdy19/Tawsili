@@ -1,3 +1,4 @@
+// private_car.dart
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:tawsilii/presentation/privateCar/PrivateCar_subscription/subscribe_plan_Private_car.dart';
@@ -30,15 +31,21 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
 
 
   String _pickUpAddress = '';
+  double _pickUpLat = 0.0; // Added
+  double _pickUpLng = 0.0; // Added
   String _dropOffAddress = '';
+  double _dropOffLat = 0.0; // Added
+  double _dropOffLng = 0.0; // Added
   String _pickUpTime = '';
   String _dropOffTime = '';
-  List<Map<String, String>> _selectedDaysPerWeek = [];
+  // Changed type to List<String> to match subscribe_plan_Private_car.dart's onNext callback
+  List<String> _selectedDaysPerWeek = [];
 
   Future<Subscription>? _subscriptionFuture;
   final ApiServiceDetails _apiService = ApiServiceDetails();
 
   int _selectedIndex = 0;
+  int _selectedPackageId = 1; // Placeholder for package ID, assuming a default or it's dynamic
 
 
   final ScrollController _scrollController = ScrollController();
@@ -54,19 +61,28 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
     });
   }
 
+  // Updated to match the signature of SubscriptionPlanPrivateCarContent's onNext
   void _goToLocationConfirmation({
     required String pickUpAddress,
+    required double pickUpLat, // Added
+    required double pickUpLng, // Added
     required String dropOffAddress,
+    required double dropOffLat, // Added
+    required double dropOffLng, // Added
     required String pickUpTime,
     required String dropOffTime,
-    required List<Map<String, String>> selectedDaysPerWeek,
+    required List<String> selectedDaysOfWeek, // Changed type
   }) {
     setState(() {
       _pickUpAddress = pickUpAddress;
+      _pickUpLat = pickUpLat; // Set new state
+      _pickUpLng = pickUpLng; // Set new state
       _dropOffAddress = dropOffAddress;
+      _dropOffLat = dropOffLat; // Set new state
+      _dropOffLng = dropOffLng; // Set new state
       _pickUpTime = pickUpTime;
       _dropOffTime = dropOffTime;
-      _selectedDaysPerWeek = selectedDaysPerWeek;
+      _selectedDaysPerWeek = selectedDaysOfWeek; // Set new state
 
       _isSubscriptionPlanCompleted = true;
       _isLocationConfirmationExpanded = true;
@@ -175,6 +191,7 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
                   _isSubscriptionPlanExpanded = !_isSubscriptionPlanExpanded;
                 });
               },
+              // Pass the updated _goToLocationConfirmation callback
               content: SubscriptionPlanPrivateCarContent(onNext: _goToLocationConfirmation),
             ),
             const SizedBox(height: 7.0),
@@ -210,11 +227,15 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
               },
               content: LocationConfirmationContent(
                 pickUpAddress: _pickUpAddress,
+                pickUpLat: _pickUpLat, // Pass lat
+                pickUpLng: _pickUpLng, // Pass lng
                 dropOffAddress: _dropOffAddress,
+                dropOffLat: _dropOffLat, // Pass lat
+                dropOffLng: _dropOffLng, // Pass lng
                 pickUpTime: _pickUpTime,
                 dropOffTime: _dropOffTime,
                 selectedDaysPerWeek: _selectedDaysPerWeek,
-                onConfirm: _goToPayment,
+                onConfirm: _goToPayment, totalSubscriptionFees: 500,
               ),
             ),
             const SizedBox(height: 7.0),
@@ -246,7 +267,19 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
                   _isPaymentExpanded = !_isPaymentExpanded;
                 });
               },
-              content: PrivateCarPaymentContent(onPayNow: _goToFinalConfirmation),
+              content: PrivateCarPaymentContent(
+                onPayNow: _goToFinalConfirmation,
+                pickUpAddress: _pickUpAddress,
+                pickUpLat: _pickUpLat,
+                pickUpLng: _pickUpLng,
+                dropOffAddress: _dropOffAddress,
+                dropOffLat: _dropOffLat,
+                dropOffLng: _dropOffLng,
+                pickUpTime: _pickUpTime,
+                dropOffTime: _dropOffTime,
+                selectedDaysOfWeek: _selectedDaysPerWeek,
+                packageId: _selectedPackageId, // Pass the package ID
+              ),
             ),
             const SizedBox(height: 7.0),
             _buildServiceStep(
@@ -337,7 +370,7 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                 Text(
+                Text(
                   'For_an_easy_booking_process'.tr(),
                   style: TextStyle(
                     fontSize: 16,

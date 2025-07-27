@@ -1,39 +1,35 @@
+// auth_service-login.dart
 import 'dart:io';
 import 'dart:developer';
+import 'dart:convert';
+import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:dio/dio.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_auth/firebase_auth.dart' as FBAuth;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-// Note: firebase_messaging and device_info_plus imports are not directly needed here,
-// as the values will be passed as parameters. They are typically used in the UI layer.
-
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:tawsilii/presentation/Home/Api_service.dart';
 
 import '../../../app/constants.dart';
 import '../../../app/utils.dart';
 import '../../Home/Home_screen.dart';
 import '../../profile_setup/welcome_profile/welcome_profile_screen.dart';
+import '../../../domain/models/user.dart'; // Ensure this import path is correct
 
 class APIs {
-  static FirebaseAuth auth = FirebaseAuth.instance;
-  // Common headers for _dio in APIs class
+  static FBAuth.FirebaseAuth auth = FBAuth.FirebaseAuth.instance;
   static final Dio _dio = Dio(BaseOptions(
     followRedirects: true,
     maxRedirects: 5,
     headers: {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
-      // 'Host' and 'Content-Length' are handled automatically by Dio/HttpClient
-      // 'User-Agent' is often set automatically, but can be customized if needed
-      // 'Accept-Encoding' is typically handled automatically for compression
-      // 'Connection' is typically handled automatically for keep-alive
-      // 'Accept-Language' can be added if localization is relevant for API responses
-      // 'Accept-Language': Platform.localeName.replaceAll('_', '-'), // Example
     },
   ));
 
-  Stream<User?> authStateChanges() => auth.authStateChanges();
+  Stream<FBAuth.User?> authStateChanges() => auth.authStateChanges();
   String getUserEmail() => auth.currentUser?.email ??"User";
 
 
@@ -82,29 +78,76 @@ class APIs {
 final dioProvider = Provider((ref) => Dio(BaseOptions(
   followRedirects: true,
   maxRedirects: 5,
-  // Common headers for dioProvider
   headers: {
     'Content-Type': 'application/json',
     'Accept': 'application/json',
-    // 'Host', 'Content-Length', 'User-Agent', 'Accept-Encoding', 'Connection'
-    // are largely handled automatically by Dio/HttpClient or are best left as defaults.
-    // 'Accept-Language': Platform.localeName.replaceAll('_', '-'), // Example, if needed
   },
 )));
 
 class AuthService {
   final Dio _dio;
   final GoogleSignIn _googleSignIn = GoogleSignIn();
-  final FirebaseAuth _firebaseAuth = FirebaseAuth.instance;
+  final FBAuth.FirebaseAuth _firebaseAuth = FBAuth.FirebaseAuth.instance;
+  static const String _tokenKey = 'client_token';
+  static const String _userProfileKey = 'user_profile'; // Add this key to store user profile JSON
 
-  AuthService(this._dio);
+  AuthService(this._dio) {
+    _dio.interceptors.add(
+      PrettyDioLogger(
+        requestHeader: true,
+        requestBody: true,
+        responseBody: true,
+        responseHeader: false,
+        error: true,
+        compact: false,
+      ),
+    );
+  }
+
+  /// Saves the client token to SharedPreferences.
+  Future<void> saveToken(String token) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_tokenKey, token);
+    log('Token saved to SharedPreferences: $token');
+  }
+
+  /// Retrieves the client token from SharedPreferences.
+  Future<String?> getToken() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_tokenKey);
+  }
+
+  /// Saves the user profile JSON string to SharedPreferences.
+  Future<void> saveUserProfile(User user) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_userProfileKey, jsonEncode(user.toJson()));
+    log('User profile saved to SharedPreferences: ${user.toJson()}');
+  }
+
+  /// Retrieves the user profile from SharedPreferences.
+  Future<User?> getUserProfileFromLocal() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userJsonString = prefs.getString(_userProfileKey);
+    if (userJsonString != null) {
+      return User.fromJson(jsonDecode(userJsonString));
+    }
+    return null;
+  }
+
+  /// Deletes the client token and user profile from SharedPreferences (e.g., on logout).
+  Future<void> deleteTokenAndProfile() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_tokenKey);
+    await prefs.remove(_userProfileKey); // Also remove user profile on logout
+    log('Token and User Profile deleted from SharedPreferences');
+  }
 
 
   Future<void> handleGoogleBtnClick(BuildContext context) async {
     Dialogs.showProgressBar(context);
     try {
-      final UserCredential? userCredential = await _signInWithGoogle(context);
-      Navigator.pop(context); // Dismiss progress bar
+      final FBAuth.UserCredential? userCredential = await _signInWithGoogle(context);
+      Navigator.pop(context);
 
       if (userCredential != null) {
         log('User: ${userCredential.user?.uid}');
@@ -133,18 +176,16 @@ class AuthService {
     }
   }
 
-  Future<UserCredential?> _signInWithGoogle(BuildContext context) async {
+  Future<FBAuth.UserCredential?> _signInWithGoogle(BuildContext context) async {
     try {
-      // Simplified internet connection check
       final result = await InternetAddress.lookup('example.com');
       if (result.isEmpty || result[0].rawAddress.isEmpty) {
         throw const SocketException('No internet connection');
       }
 
-      // Start Google Sign-In process
       final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
       if (googleUser == null) {
-        throw FirebaseAuthException(
+        throw FBAuth.FirebaseAuthException(
           code: 'ERROR_ABORTED_BY_USER',
           message: 'Sign in aborted by user',
         );
@@ -152,42 +193,42 @@ class AuthService {
 
       final GoogleSignInAuthentication googleAuth = await googleUser
           .authentication;
-      final credential = GoogleAuthProvider.credential(
+      final credential = FBAuth.GoogleAuthProvider.credential(
         accessToken: googleAuth.accessToken,
         idToken: googleAuth.idToken,
       );
 
       return await _firebaseAuth.signInWithCredential(credential);
     } catch (e) {
-      log('_signInWithGoogle error: $e'); // Improved logging
+      log('_signInWithGoogle error: $e');
       if (context.mounted) {
         String errorMessage = 'Something Went Wrong (Check Internet!)';
         if (e is SocketException) {
           errorMessage = 'No internet connection';
-        } else if (e is FirebaseAuthException) {
+        } else if (e is FBAuth.FirebaseAuthException) {
           errorMessage = e.message ?? 'Firebase Auth error';
         }
-        Dialogs.showSnackbar(context, errorMessage); // Improved error messages
+        Dialogs.showSnackbar(context, errorMessage);
       }
       return null;
     }
   }
 
-// Inside AuthService.login method
-  Future<void> login(String phoneNumber, String password, {String? fcmToken, String? deviceName}) async {
+  // Modified login method to parse the full LoginResponse and save the User object with subscriptions
+  Future<User> login(String phoneNumber, String password, {String? fcmToken, String? deviceName}) async {
     try {
       log('⏳ Attempting login with phone: $phoneNumber');
 
       final url = '${Constants.baseUrl1}/client/auth/login';
       log('🌐 Sending request to: $url');
       log(
-        '📦 Request payload: {phone: $phoneNumber, password: ******, fcm_token: $fcmToken, device_name: $deviceName}', // Corrected log for phone field
+        '📦 Request payload: {phone: $phoneNumber, password: ******, fcm_token: $fcmToken, device_name: $deviceName}',
       );
 
       final response = await _dio.post(
         url,
         data: {
-          'phone': phoneNumber, // <<<<----- CHANGE MADE HERE: Changed 'phone_number' to 'phone'
+          'phone': phoneNumber,
           'password': password,
           'fcm_token': fcmToken,
           'device_name': deviceName,
@@ -197,20 +238,55 @@ class AuthService {
       log('✅ Response received - Status Code: ${response.statusCode}');
       log('📦 Response data: ${response.data}');
 
-      if (response.statusCode != 200) {
+      if (response.statusCode == 200) {
+        // Use LoginResponse to parse the entire structure
+        final loginResponse = LoginResponse.fromJson(response.data);
+
+        if (loginResponse.status) {
+          final userFromLoginData = loginResponse.data.user;
+          final subscriptionsFromLoginData = loginResponse.data.subscriptions;
+
+          // Create a new User object that combines user details and subscriptions
+          final userToSave = User(
+            id: userFromLoginData.id,
+            first_name: userFromLoginData.first_name,
+            last_name: userFromLoginData.last_name,
+            email: userFromLoginData.email,
+            phone: userFromLoginData.phone,
+            profilePictureUrl: userFromLoginData.profilePictureUrl,
+            preferredLanguage: userFromLoginData.preferredLanguage,
+            paymentMethods: userFromLoginData.paymentMethods,
+            token: userFromLoginData.token, // Assuming token is part of the user object
+            name: userFromLoginData.name,
+            token_type: userFromLoginData.token_type,
+            is_social: userFromLoginData.is_social,
+            lang: userFromLoginData.lang,
+            notifications: userFromLoginData.notifications,
+            otp_approved: userFromLoginData.otp_approved,
+            subscriptions: subscriptionsFromLoginData, // Assign the parsed subscriptions
+          );
+
+          final token = userToSave.token;
+          if (token != null && token.isNotEmpty) {
+            await saveToken(token);
+            log('🔑 Token received and saved: ${token.substring(0, 10)}...');
+          } else {
+            log('⚠️ No token received in response or token is empty');
+            throw Exception('Token not found in login response');
+          }
+
+          await saveUserProfile(userToSave); // Save the full user profile including subscriptions
+          log('🎉 Login successful! User profile parsed and saved.');
+          return userToSave; // Return the parsed User object
+        } else {
+          log('❌ Login API returned status false: ${loginResponse.message}');
+          throw Exception(loginResponse.message);
+        }
+      } else {
         log('❌ Login failed - Status code: ${response.statusCode}');
         log('🔍 Response data: ${response.data}');
         throw Exception('Login failed with status ${response.statusCode}');
       }
-
-      final token = response.data['token'];
-      if (token != null) {
-        log('🔑 Token received: ${token.substring(0, 10)}...');
-      } else {
-        log('⚠️ No token received in response');
-      }
-
-      log('🎉 Login successful!');
     } on DioException catch (e) {
       log('❌ DioException occurred:');
       log('🔧 Error type: ${e.type}');
@@ -228,13 +304,12 @@ class AuthService {
   }
 
   Future<void> signUp({
-    required String name, // Changed to name
+    required String name,
     required String phone,
     required String password,
-    String? fcmToken, // Add fcmToken here too if needed for signup
-    String? deviceName, // Add deviceName here too if needed for signup
+    String? fcmToken,
+    String? deviceName,
   }) async {
-    // Simulate an API call
     await Future.delayed(const Duration(seconds: 2));
     log(
         'Signing up with: Name: $name, Phone: $phone, Password: $password, FCM Token: $fcmToken, Device Name: $deviceName');
@@ -245,8 +320,8 @@ class AuthService {
             'name': name,
             'phone': phone,
             'password': password,
-            'fcm_token': fcmToken, // Pass fcm_token for signup
-            'device_name': deviceName, // Pass device_name for signup
+            'fcm_token': fcmToken,
+            'device_name': deviceName,
           });
       if (response.statusCode == 200) {
         log('Signup successful!');
@@ -259,12 +334,12 @@ class AuthService {
   }
 
 
-  Future<UserCredential?> signInWithApple() async {
+  Future<FBAuth.UserCredential?> signInWithApple() async {
     try {
       final appleCredential = await SignInWithApple.getAppleIDCredential(
           scopes:[AppleIDAuthorizationScopes.email,
             AppleIDAuthorizationScopes.fullName,] );
-      final oAuthCredential = OAuthProvider("apple.com").credential(
+      final oAuthCredential = FBAuth.OAuthProvider("apple.com").credential(
           idToken: appleCredential.identityToken,
           accessToken: appleCredential.authorizationCode
       );
@@ -278,6 +353,7 @@ class AuthService {
 
   Future<void> signOut()async{
     await _firebaseAuth.signOut();
+    await deleteTokenAndProfile(); // Call the updated delete method
   }
 
 }

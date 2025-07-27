@@ -1,3 +1,4 @@
+// payment-content.dart
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:dio/dio.dart'; // Import the dio package
@@ -8,8 +9,32 @@ import '../resources/color_manager.dart'; // Import file_picker
 
 class UniversityBusPaymentContent extends StatefulWidget {
   final VoidCallback onPayNow;
+  // Add the new parameters
+  final String pickUpAddress;
+  final double pickUpLat;
+  final double pickUpLng;
+  final String dropOffAddress;
+  final double dropOffLat;
+  final double dropOffLng;
+  final String pickUpTime;
+  final String dropOffTime;
+  final List<String> selectedDaysOfWeek;
+  final int packageId; // Add packageId
 
-  const UniversityBusPaymentContent({super.key, required this.onPayNow});
+  const UniversityBusPaymentContent({
+    super.key,
+    required this.onPayNow,
+    required this.pickUpAddress,
+    required this.pickUpLat,
+    required this.pickUpLng,
+    required this.dropOffAddress,
+    required this.dropOffLat,
+    required this.dropOffLng,
+    required this.pickUpTime,
+    required this.dropOffTime,
+    required this.selectedDaysOfWeek,
+    required this.packageId,
+  });
 
   @override
   State<UniversityBusPaymentContent> createState() => _UniversityBusPaymentContentState();
@@ -39,9 +64,40 @@ class _UniversityBusPaymentContentState extends State<UniversityBusPaymentConten
   Future<void> _createSubscription() async {
     final Dio dio = Dio();
 
+    // Prepare the data to be sent to the API
+    final Map<String, dynamic> requestData = {
+      "pick_up_address": widget.pickUpAddress,
+      "pick_up_lat": widget.pickUpLat,
+      "pick_up_lng": widget.pickUpLng,
+      "drop_off_address": widget.dropOffAddress,
+      "drop_off_lat": widget.dropOffLat,
+      "drop_off_lng": widget.dropOffLng,
+      "pick_up_time": widget.pickUpTime,
+      "drop_off_time": widget.dropOffTime,
+      "selected_days_per_week": widget.selectedDaysOfWeek,
+      "package_id": widget.packageId,
+      // Add payment method details based on _isOnlinePaymentSelected
+      "payment_method": _isOnlinePaymentSelected == true ? "online_payment" : "wire_transfer",
+      if (_isOnlinePaymentSelected == true) ...{
+        "card_first_name": _firstNameController.text,
+        "card_surname": _surnameController.text,
+        "card_number": _cardNumberController.text,
+        "card_expiry_month": _mmController.text,
+        "card_expiry_year": _yyController.text,
+        "card_cvv": _cvvController.text,
+      } else if (_isOnlinePaymentSelected == false) ...{
+        "wire_transfer_comment": _wireTransferCommentController.text,
+        "uploaded_file_name": _uploadedFileName, // Include the uploaded file name
+        // In a real app, you would also send the actual file.
+      }
+    };
+
     try {
-      // Make the GET request
-      final Response response = await dio.post('${Constants.baseUrl}/v1/subscription/client/uni_bus');
+      // Make the POST request
+      final Response response = await dio.post(
+        '${Constants.baseUrl}/v1/subscription/client/uni_bus',
+        data: requestData,
+      );
 
       // Print the response data
       print('Subscription API Response: ${response.data}');

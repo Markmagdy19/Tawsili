@@ -1,10 +1,16 @@
+// FAQS-Details-screen.dart
+import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:pretty_dio_logger/pretty_dio_logger.dart';
+// import 'package:shared_preferences/shared_preferences.dart'; // No longer directly needed here for token
 
 import '../../app/constants.dart';
-import '../../domain/models/FAQ/FAQResponse.dart';
+
+import '../Authentication/Login/auth_service-login.dart';
 import '../resources/color_manager.dart';
+import 'FAQS_model.dart';
 
 class FAQDetailsScreen extends StatefulWidget {
   final int faqId;
@@ -16,7 +22,8 @@ class FAQDetailsScreen extends StatefulWidget {
 }
 
 class _FAQDetailsScreenState extends State<FAQDetailsScreen> {
-  final Dio _dio = Dio();
+  final Dio _dio = Dio(); // Keep Dio instance local or use a provider
+  late final AuthService _authService; // Declare AuthService
 
   String _question = 'Loading...';
   List<String> _answers = [];
@@ -26,6 +33,18 @@ class _FAQDetailsScreenState extends State<FAQDetailsScreen> {
   @override
   void initState() {
     super.initState();
+    _authService = AuthService(_dio); // Initialize AuthService here
+
+    _dio.interceptors.add(
+      PrettyDioLogger(
+        requestHeader: true,
+        requestBody: true,
+        responseBody: true,
+        responseHeader: false,
+        error: true,
+        compact: false,
+      ),
+    );
     _fetchFAQData();
   }
 
@@ -34,29 +53,93 @@ class _FAQDetailsScreenState extends State<FAQDetailsScreen> {
       _isLoading = true;
       _errorMessage = '';
     });
-    try {
-      final response = await _dio.get(
-        '${Constants.baseUrl}/v1/client/faq?keyword&page',
-      );
-      if (response.statusCode == 200) {
-        final faqResponse = FAQResponse.fromJson(response.data);
-        final selectedFaq = faqResponse.data.faqs.firstWhere(
-              (faq) => faq.id == widget.faqId,
-          orElse: () => throw Exception('FAQ with ID ${widget.faqId} not found'),
-        );
 
+    try {
+      // Use AuthService to get the token
+      final String? clientToken = await _authService.getToken();
+
+      if (clientToken == null) {
         setState(() {
-          _question = selectedFaq.question;
-          _answers = selectedFaq.answer.split('\n');
+          _errorMessage = 'Client token not found. Please log in.';
           _isLoading = false;
         });
-        // Show the bottom sheet automatically after data is loaded
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          _showFeedbackBottomSheet();
-        });
+        return;
+      }
+
+      final Uri baseUrlUri = Uri.parse(Constants.baseUrl1);
+      final String host = baseUrlUri.host;
+
+      final response = await _dio.get(
+        '${Constants.baseUrl1}/client/faqs?page=1',
+        options: Options(
+          headers: {
+            'Host': host,
+            'User-Agent': 'YourApp/1.0.0 (iOS/Android)',
+            'Accept': 'application/json',
+            'Accept-Encoding': 'gzip, deflate, br',
+            'Connection': 'keep-alive',
+            'Accept-Language': 'en-US,en;q=0.9',
+            'Authorization': 'Bearer $clientToken',
+          },
+        ),
+      );
+
+      print('API Response Status Code: ${response.statusCode}');
+      print('API Response Data Type: ${response.data.runtimeType}');
+      print('API Raw Response Data: ${response.data}');
+
+      if (response.statusCode == 200) {
+        dynamic responseData = response.data;
+
+        if (responseData is String) {
+          try {
+            responseData = jsonDecode(responseData);
+          } on FormatException catch (e) {
+            setState(() {
+              _errorMessage = 'Failed to decode API response to JSON. FormatException: $e.\nRaw response starts with: "${response.data?.substring(0, response.data.length > 200 ? 200 : response.data.length)}..."';
+              _isLoading = false;
+            });
+            return;
+          } catch (e) {
+            setState(() {
+              _errorMessage = 'Failed to decode API response string to JSON: $e. Raw: ${response.data}';
+              _isLoading = false;
+            });
+            return;
+          }
+        }
+
+        if (responseData is Map<String, dynamic>) {
+          final faqResponse = FAQResponse.fromJson(responseData);
+          try {
+            final selectedFaq = faqResponse.data.faqs.firstWhere(
+                  (faq) => faq.id == widget.faqId,
+              orElse: () => throw Exception('FAQ with ID ${widget.faqId} not found'),
+            );
+
+            setState(() {
+              _question = selectedFaq.question;
+              _answers = selectedFaq.answer.split('\n');
+              _isLoading = false;
+            });
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              _showFeedbackBottomSheet();
+            });
+          } catch (e) {
+            setState(() {
+              _errorMessage = e.toString();
+              _isLoading = false;
+            });
+          }
+        } else {
+          setState(() {
+            _errorMessage = 'Unexpected API response format. Expected JSON Map, got: ${responseData.runtimeType}. Raw: ${response.data}';
+            _isLoading = false;
+          });
+        }
       } else {
         setState(() {
-          _errorMessage = 'Failed to load data: ${response.statusCode}';
+          _errorMessage = 'Failed to load data: ${response.statusCode}. Raw: ${response.data}';
           _isLoading = false;
         });
       }
@@ -67,7 +150,21 @@ class _FAQDetailsScreenState extends State<FAQDetailsScreen> {
             e.type == DioExceptionType.sendTimeout) {
           _errorMessage = 'Connection timed out. Please check your internet.';
         } else if (e.response != null) {
-          _errorMessage = 'Server error: ${e.response?.statusCode ?? 'Unknown'}';
+          print('Dio Error Response Status: ${e.response?.statusCode}');
+          print('Dio Error Response Headers: ${e.response?.headers}');
+          print('Dio Error Response Data: ${e.response?.data}');
+
+          if (e.response?.statusCode == 401) {
+            _errorMessage = 'Unauthorized: Invalid or expired token. Please log in again.';
+          } else {
+            String details = 'No details available';
+            if (e.response?.data is Map) {
+              details = (e.response?.data['message']?.toString() ?? e.response?.data.toString())!;
+            } else if (e.response?.data != null) {
+              details = e.response!.data.toString();
+            }
+            _errorMessage = 'Server error: ${e.response?.statusCode ?? 'Unknown'}. Details: $details';
+          }
         } else {
           _errorMessage = 'Network error: ${e.message}';
         }
@@ -86,8 +183,8 @@ class _FAQDetailsScreenState extends State<FAQDetailsScreen> {
   void _showFeedbackBottomSheet() {
     showModalBottomSheet(
       context: context,
-      isScrollControlled: true, // Allows the modal to take full height if needed
-      backgroundColor: Colors.transparent, // To show the border radius of the container
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
       builder: (context) {
         return FeedbackBottomSheet(faqId: widget.faqId);
       },
@@ -149,7 +246,6 @@ class _FAQDetailsScreenState extends State<FAQDetailsScreen> {
                   ),
                 ),
               )),
-              // The FeedbackBottomSheet will now appear automatically, so no need for a button here.
             ],
           ),
         ),
@@ -159,7 +255,7 @@ class _FAQDetailsScreenState extends State<FAQDetailsScreen> {
 }
 
 class FeedbackBottomSheet extends StatelessWidget {
-  final int faqId; // To potentially send feedback related to this FAQ
+  final int faqId;
 
   const FeedbackBottomSheet({super.key, required this.faqId});
 
@@ -174,14 +270,14 @@ class FeedbackBottomSheet extends StatelessWidget {
           topRight: Radius.circular(20.0),
         ),
         border: Border.all(
-          color: Colors.blue, // Blue border color
-          width: 2.0, // Border width
+          color: Colors.blue,
+          width: 2.0,
         ),
       ),
       child: Column(
-        mainAxisSize: MainAxisSize.min, // Make the column take minimum space
+        mainAxisSize: MainAxisSize.min,
         children: [
-          const SizedBox(height:10),
+          const SizedBox(height: 10),
           Text(
             'Was this response helpful?',
             style: GoogleFonts.poppins(
@@ -198,13 +294,12 @@ class FeedbackBottomSheet extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4.0),
                   child: SizedBox(
-                      width:170,
-                      height:55,
+                    width: 170,
+                    height: 55,
                     child: ElevatedButton.icon(
                       onPressed: () {
                         print('User clicked Yes for FAQ ID: $faqId');
-                        // You would typically send positive feedback to your API here
-                        Navigator.pop(context); // Close the bottom sheet
+                        Navigator.pop(context);
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.black87,
@@ -214,7 +309,7 @@ class FeedbackBottomSheet extends StatelessWidget {
                         ),
                         padding: const EdgeInsets.symmetric(vertical: 12),
                       ),
-                      icon:  Icon(Icons.thumb_up_alt,color: ColorManager.white,size: 25,),
+                      icon: Icon(Icons.thumb_up_alt, color: ColorManager.white, size: 25),
                       label: const Text('Yes'),
                     ),
                   ),
@@ -224,13 +319,12 @@ class FeedbackBottomSheet extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4.0),
                   child: SizedBox(
-                    width:170,
-                    height:55,
+                    width: 170,
+                    height: 55,
                     child: ElevatedButton.icon(
                       onPressed: () {
                         print('User clicked Not really for FAQ ID: $faqId');
-                        // You would typically send negative feedback to your API here
-                        Navigator.pop(context); // Close the bottom sheet
+                        Navigator.pop(context);
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.white,
@@ -241,7 +335,7 @@ class FeedbackBottomSheet extends StatelessWidget {
                         ),
                         padding: const EdgeInsets.symmetric(vertical: 12),
                       ),
-                      icon: const Icon(Icons.thumb_down_alt_outlined,size: 25,),
+                      icon: const Icon(Icons.thumb_down_alt_outlined, size: 25),
                       label: const Text('Not really'),
                     ),
                   ),
@@ -252,8 +346,8 @@ class FeedbackBottomSheet extends StatelessWidget {
           const SizedBox(height: 20),
           ExpansionTile(
             title: Row(
-              mainAxisAlignment: MainAxisAlignment.center, // Center the row content
-              mainAxisSize: MainAxisSize.min, // Make the row take minimum space
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   'More similar questions',
@@ -264,22 +358,18 @@ class FeedbackBottomSheet extends StatelessWidget {
                     color: Colors.black,
                   ),
                 ),
-                const SizedBox(width: 8), // Add some spacing between text and icon
-                // const Icon(Icons.arrow_upward, size: 16), // Upward arrow icon
+                const SizedBox(width: 8),
               ],
             ),
             tilePadding: EdgeInsets.zero,
             children: <Widget>[
-
               ListTile(
                 title: Text(
                   'Another related question 1?',
                   style: GoogleFonts.poppins(fontSize: 14),
                 ),
                 onTap: () {
-                  // Handle navigation or content loading for similar questions
-                  Navigator.pop(context); // Close the current bottom sheet
-                  // Example: Navigator.push(context, MaterialPageRoute(builder: (context) => FAQDetailsScreen(faqId: someOtherFaqId)));
+                  Navigator.pop(context);
                 },
               ),
               ListTile(
@@ -288,7 +378,6 @@ class FeedbackBottomSheet extends StatelessWidget {
                   style: GoogleFonts.poppins(fontSize: 14),
                 ),
                 onTap: () {
-                  // Handle navigation or content loading
                   Navigator.pop(context);
                 },
               ),
@@ -298,7 +387,6 @@ class FeedbackBottomSheet extends StatelessWidget {
                   style: GoogleFonts.poppins(fontSize: 14),
                 ),
                 onTap: () {
-                  // Handle navigation or content loading
                   Navigator.pop(context);
                 },
               ),

@@ -86,19 +86,27 @@ class NotificationDetailData {
   final String textColorHex;
 
   Color get backgroundColor {
-    // Remove the alpha prefix if present, then parse
-    if (backgroundColorHex.startsWith('#1F')) {
-      return HexColor(backgroundColorHex.replaceFirst('#1F', '#FF'));
+    // HexColor expects #AARRGGBB or #RRGGBB.
+    // The API provides #1F4285F4 where 1F is alpha.
+    // To ensure full opacity, replace '1F' with 'FF' or ensure it's 'FF'
+    // if the original hex string contains an alpha component.
+    String cleanHex = backgroundColorHex.replaceFirst('#', '');
+    if (cleanHex.length == 8 && cleanHex.startsWith('1F')) {
+      cleanHex = 'FF' + cleanHex.substring(2); // Change alpha to FF (opaque)
+    } else if (cleanHex.length == 6) {
+      cleanHex = 'FF' + cleanHex; // Add full alpha if only RGB is provided
     }
-    return HexColor(backgroundColorHex);
+    return HexColor(cleanHex);
   }
 
   Color get textColor {
-    // Remove the alpha prefix if present, then parse
-    if (textColorHex.startsWith('#1F')) {
-      return HexColor(textColorHex.replaceFirst('#1F', '#FF'));
+    String cleanHex = textColorHex.replaceFirst('#', '');
+    if (cleanHex.length == 8 && cleanHex.startsWith('1F')) {
+      cleanHex = 'FF' + cleanHex.substring(2);
+    } else if (cleanHex.length == 6) {
+      cleanHex = 'FF' + cleanHex;
     }
-    return HexColor(textColorHex);
+    return HexColor(cleanHex);
   }
 
 

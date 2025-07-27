@@ -1,10 +1,10 @@
+// Api_service.dart
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:dio/dio.dart';
 import '../../app/constants.dart';
 import '../../domain/models/user.dart';
-
-
-
+import '../Authentication/Login/auth_service-login.dart';
 
 class LoginResponse {
   final String message;
@@ -26,7 +26,6 @@ class LoginResponse {
   }
 }
 
-
 class LoginData {
   final User user;
   final Subscriptions subscriptions;
@@ -44,115 +43,91 @@ class LoginData {
   }
 }
 
-class Subscriptions {
-  final int privateCar;
-  final int universityBus;
-  final int schoolBus;
+// New provider to fetch and expose all subscription data
+final allSubscriptionsProvider = FutureProvider<Subscriptions>((ref) async {
+  // Access the AuthService to get the logged-in user's profile from local storage
+  final authService = ref.watch(authServiceProvider);
+  final User? userProfile = await authService.getUserProfileFromLocal();
 
-  Subscriptions({
-    required this.privateCar,
-    required this.universityBus,
-    required this.schoolBus,
-  });
-
-  factory Subscriptions.fromJson(Map<String, dynamic> json) {
-    return Subscriptions(
-      privateCar: json['private_car'],
-      universityBus: json['university_bus'],
-      schoolBus: json['school_bus'],
-    );
-  }
-}
-
-
-
-
-final subscribedPackagesProvider = FutureProvider<int>((ref) async {
-  try {
-    final LoginResponse response = await ApiService.fetchLoginData();
-    if (response.status) {
-      return response.data.subscriptions.privateCar;
-    } else {
-      // If API returns success: false, throw an exception
-      throw Exception('Failed to fetch subscribed packages: ${response.message}');
-    }
-  } catch (e) {
-
-    print('Error fetching subscribed packages: $e');
-    rethrow; // Do not return dummy data
+  if (userProfile != null) {
+    return userProfile.subscriptions;
+  } else {
+    // If no user profile is found (e.g., not logged in), throw an error or return a default
+    throw Exception('User not logged in or subscriptions not available locally.');
   }
 });
 
-class ApiService {
-  static const String _apiUrl = '${Constants.baseUrl}/v1/auth/client/login';
-  static const String _cancelSchoolBusRideUrl = '${Constants.baseUrl}/v1/subscription/client/school_bus/ride/1/cancel';
-  static const String _recordAbsenceUrl = '${Constants.baseUrl}/v1/subscription/client/school_bus/1/absent'; // New API endpoint for absence
+// (You can keep or remove subscribedPackagesProvider based on your needs)
+final subscribedPackagesProvider = FutureProvider<int>((ref) async {
+  // Access the AuthService to get the logged-in user's profile from local storage
+  final authService = ref.watch(authServiceProvider);
+  final User? userProfile = await authService.getUserProfileFromLocal();
 
+  if (userProfile != null) {
+    return userProfile.subscriptions.privateCar;
+  } else {
+    // If no user profile is found, return a default or throw an error
+    throw Exception('User not logged in or private car subscriptions not available locally.');
+  }
+});
+
+
+class ApiService {
+  static const String _apiUrl = '${Constants.baseUrl1}/client/auth/login';
+  static const String _cancelSchoolBusRideUrl = '${Constants.baseUrl}/v1/subscription/client/school_bus/ride/1/cancel';
+  static const String _recordAbsenceUrl = '${Constants.baseUrl}/v1/subscription/client/school_bus/1/absent';
   static final Dio _dio = Dio(); // Create a Dio instance
 
-
-  static Future<LoginResponse> fetchLoginData() async {
+  // Method to directly fetch LoginResponse from the API
+  static Future<LoginResponse> fetchLoginData(String phoneNumber, String password, {String? fcmToken, String? deviceName}) async {
     try {
-
       final response = await _dio.post(
         _apiUrl,
-
+        options: Options(
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'User-Agent': 'YourApp/1.0.0 (iOS/Android)',
+            'Accept-Language': 'en-US,en;q=0.9',
+          },
+        ),
+        data: {
+          'phone': phoneNumber,
+          'password': password,
+          'fcm_token': fcmToken,
+          'device_name': deviceName,
+        },
       );
-
       if (response.statusCode == 200) {
         return LoginResponse.fromJson(response.data);
       } else {
         throw Exception('Failed to load login data from API: ${response.statusCode}');
       }
-    } on DioError catch (e) {
-
-          if (e.response != null) {
+    } on DioException catch (e) {
+      if (e.response != null) {
         print('Dio error:');
         print('STATUS: ${e.response?.statusCode}');
         print('DATA: ${e.response?.data}');
         print('HEADERS: ${e.response?.headers}');
         throw Exception('API Error: ${e.response?.statusCode} - ${e.response?.data}');
       } else {
-        // Something happened in setting up or sending the request that triggered an Error
-        print('Error sending request: ${e.message}');
         throw Exception('Network Error: ${e.message}');
       }
-    } catch (e) {
-      // Catch any other unexpected errors
-      print('Unexpected error fetching login data: $e');
-      rethrow;
     }
   }
 
-  // **New method for canceling school bus ride**
   static Future<Map<String, dynamic>> cancelSchoolBusRide() async {
     try {
-      final response = await _dio.post(
-        _cancelSchoolBusRideUrl,
-        // If your cancellation API requires a body (e.g., ride ID), add it here:
-        // data: {'ride_id': 'your_ride_id'},
-      );
-
-      if (response.statusCode == 200) {
-        print('School bus ride cancellation response: ${response.data}');
-        return response.data;
-      } else {
-        throw Exception('Failed to cancel school bus ride: ${response.statusCode}');
-      }
-    } on DioError catch (e) {
+      final response = await _dio.post(_cancelSchoolBusRideUrl);
+      return response.data;
+    } on DioException catch (e) {
       if (e.response != null) {
-        print('Dio error during school bus ride cancellation:');
-        print('STATUS: ${e.response?.statusCode}');
-        print('DATA: ${e.response?.data}');
-        print('HEADERS: ${e.response?.headers}');
-        throw Exception('API Error during cancellation: ${e.response?.statusCode} - ${e.response?.data}');
+        print('Error canceling school bus ride: ${e.response?.data}');
+        throw Exception('Failed to cancel school bus ride: ${e.response?.data['message'] ?? e.message}');
       } else {
-        print('Error sending school bus cancellation request: ${e.message}');
-        throw Exception('Network Error during cancellation: ${e.message}');
+        print('Error sending cancel request: $e');
+        throw Exception('Failed to cancel school bus ride: ${e.message}');
       }
-    } catch (e) {
-      print('Unexpected error canceling school bus ride: $e');
-      rethrow;
     }
   }
 
@@ -174,7 +149,7 @@ class ApiService {
         throw Exception(
             'Failed to record absence: ${response.statusCode} - ${response.data}');
       }
-    } on DioError catch (e) {
+    } on DioException catch (e) {
       if (e.response != null) {
         print('Dio error during absence recording:');
         print('STATUS: ${e.response?.statusCode}');

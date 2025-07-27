@@ -11,8 +11,9 @@ class RouteTimeConfirmationContent extends StatefulWidget {
   final String pickUpAddress;
   final String dropOffAddress;
   final VoidCallback onChangeDestination;
-  final Function(int? selectedRoute, String pickUpAddress, List<Map<String, String>> selectedDays) onCustomize; // Modified
-  final List<Map<String, String>> selectedDaysPerWeek;
+  // Modified: Change selectedDays type to List<String>
+  final Function(int? selectedRoute, String pickUpAddress, List<String> selectedDays) onCustomize;
+  final List<String> selectedDaysPerWeek;
 
   const RouteTimeConfirmationContent({
     super.key,
@@ -56,12 +57,13 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
   }
 
   // Helper to format the selected days
-  String _formatDaysForDisplay(List<Map<String, String>> days) {
+  // Modified: Change days parameter type to List<String>
+  String _formatDaysForDisplay(List<String> days) {
     if (days.isEmpty) {
       return 'No days selected';
     }
-    // Formats the list of maps like [{'day': 'Sunday'}, {'day': 'Monday'}] to 'Sunday | Monday'
-    return days.map((dayMap) => dayMap['day']!).join(' | ');
+    // Formats the list of strings like ['Sunday', 'Monday'] to 'Sunday | Monday'
+    return days.join(' | ');
   }
 
   Widget _buildNextButton(bool isSmallScreen) {

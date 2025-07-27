@@ -1,10 +1,11 @@
+// Days&Destination.dart
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart'; // Import Riverpod
 import '../map/search_location_screen.dart';
-import '../privateCar/PrivateCar_subscription/location-provider.dart';
-import '../privateCar/PrivateCar_subscription/subscribe_plan_Private_car.dart';
+import '../privateCar/PrivateCar_subscription/location-provider.dart'; // This is the correct import for locationProvider
+// import '../privateCar/PrivateCar_subscription/subscribe_plan_Private_car.dart'; // Removed this ambiguous import
 import '../resources/color_manager.dart';
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -13,9 +14,13 @@ class DaysDestinationContent extends ConsumerStatefulWidget {
   final Function({
   required String pickUpAddress,
   required String dropOffAddress,
+  required double pickUpLat, // Added
+  required double pickUpLng, // Added
+  required double dropOffLat, // Added
+  required double dropOffLng, // Added
   required String pickUpTime,
   required String dropOffTime,
-  required List<Map<String, String>> selectedDaysPerWeek,
+  required List<String> selectedDaysPerWeek, // Changed type to List<String>
   })? onNext;
 
   const DaysDestinationContent({super.key, this.onNext});
@@ -30,9 +35,6 @@ class _DaysDestinationContentState extends ConsumerState<DaysDestinationContent>
   final TextEditingController _homeAddressController = TextEditingController();
   final TextEditingController _dropOffLocationController = TextEditingController();
 
-  // These will now be managed by Riverpod for addresses, but kept for other data
-  // String _pickUpAddress = ''; // Managed by Riverpod
-  // String _dropOffAddress = ''; // Managed by Riverpod
   final Set<String> _selectedDaysOfWeek = {};
   TimeOfDay _pickUpTime = TimeOfDay(hour: 0, minute: 0);
   TimeOfDay _dropOfDayTime = TimeOfDay(hour: 0, minute: 0);
@@ -48,7 +50,7 @@ class _DaysDestinationContentState extends ConsumerState<DaysDestinationContent>
   @override
   void initState() {
     super.initState();
-    _loadSavedData(); // Load non-address related data
+    _loadSavedData();
 
     _homeAddressController.addListener(_validateInputs);
     _dropOffLocationController.addListener(_validateInputs);
@@ -67,10 +69,6 @@ class _DaysDestinationContentState extends ConsumerState<DaysDestinationContent>
     final prefs = await SharedPreferences.getInstance();
 
     setState(() {
-      // Addresses are now managed by Riverpod, so remove loading them here
-      // _pickUpAddress = prefs.getString('pickUpAddress') ?? '';
-      // _dropOffAddress = prefs.getString('dropOffAddress') ?? '';
-
       final List<String>? savedDays = prefs.getStringList('selectedDaysOfWeek');
       if (savedDays != null) {
         _selectedDaysOfWeek.addAll(savedDays);
@@ -90,20 +88,12 @@ class _DaysDestinationContentState extends ConsumerState<DaysDestinationContent>
 
       _recentPickUpAddresses = prefs.getStringList('recentPickUpAddresses') ?? [];
       _recentDropOffAddresses = prefs.getStringList('recentDropOffAddresses') ?? [];
-
-      // Set initial text controller values from SharedPreferences for addresses
-      // This will be overridden by Riverpod if a selection is made
-      // _homeAddressController.text = _pickUpAddress;
-      // _dropOffLocationController.text = _dropOffAddress;
     });
   }
 
   Future<void> _saveData() async {
     final prefs = await SharedPreferences.getInstance();
 
-    // Addresses are now managed by Riverpod, so remove saving them here
-    // prefs.setString('pickUpAddress', _pickUpAddress);
-    // prefs.setString('dropOffAddress', _dropOffAddress);
     prefs.setStringList('selectedDaysOfWeek', _selectedDaysOfWeek.toList());
 
     prefs.setString('pickUpTime', jsonEncode({'hour': _pickUpTime.hour, 'minute': _pickUpTime.minute}));
@@ -113,18 +103,16 @@ class _DaysDestinationContentState extends ConsumerState<DaysDestinationContent>
     prefs.setStringList('recentDropOffAddresses', _recentDropOffAddresses);
   }
 
-  // This method will now update the Riverpod provider
-  void _setPickUpAddress(String address) {
-    ref.read(locationProvider.notifier).setSelectedAddress(address);
+  void _setPickUpAddress(String address, double lat, double lng) {
+    ref.read(locationProvider.notifier).setPickUpLocation(address, lat, lng);
     _addRecentAddress(address, isPickUp: true);
-    _saveData(); // Save recent addresses
+    _saveData();
   }
 
-  // This method will now update the Riverpod provider
-  void _setDropOffAddress(String address) {
-    ref.read(locationProvider.notifier).setSelectedAddress(address);
+  void _setDropOffAddress(String address, double lat, double lng) {
+    ref.read(locationProvider.notifier).setDropOffLocation(address, lat, lng);
     _addRecentAddress(address, isPickUp: false);
-    _saveData(); // Save recent addresses
+    _saveData();
   }
 
   void _toggleSelectedDay(String day) {
@@ -175,10 +163,9 @@ class _DaysDestinationContentState extends ConsumerState<DaysDestinationContent>
   }
 
   bool _areAllFieldsValid() {
-    // Now check against the Riverpod state for addresses
     final locationState = ref.watch(locationProvider);
     return locationState.selectedPickUpAddress != null &&
-        locationState.selectedPickUpAddress!.isNotEmpty && // Corrected typo here
+        locationState.selectedPickUpAddress!.isNotEmpty &&
         locationState.selectedDropOffAddress != null &&
         locationState.selectedDropOffAddress!.isNotEmpty &&
         _selectedDaysOfWeek.isNotEmpty;
@@ -186,19 +173,18 @@ class _DaysDestinationContentState extends ConsumerState<DaysDestinationContent>
 
   void _validateInputs() {
     setState(() {
-      // No need to call _saveData here, it's called in specific setters
+      // Rebuild to update button state
     });
   }
 
   void _validateAndSaveInputs() {
     setState(() {
-      // This listener is for text field changes, which will call _setPickUpAddress/_setDropOffAddress
-      // which in turn update Riverpod and save recent addresses.
-      // So, we just need to trigger a rebuild for validation here.
+      // Rebuild to update button state and call _saveData
     });
   }
 
-  List<Map<String, String>> _formatSelectedDaysForOutput(
+  // Changed return type to List<String> to match private_car.dart's onNext callback
+  List<String> _formatSelectedDaysForOutput(
       Set<String> selectedDaysOfWeek) {
     if (selectedDaysOfWeek.isEmpty) {
       return [];
@@ -217,7 +203,7 @@ class _DaysDestinationContentState extends ConsumerState<DaysDestinationContent>
         selectedDaysOfWeek.contains(dayFullName.substring(0, 3).toUpperCase()))
         .toList();
 
-    return sortedSelectedDays.map((day) => {'day': day}).toList();
+    return sortedSelectedDays; // Return List<String> directly
   }
 
   @override
@@ -225,12 +211,9 @@ class _DaysDestinationContentState extends ConsumerState<DaysDestinationContent>
     final screenWidth = MediaQuery.of(context).size.width;
     final bool isSmallScreen = screenWidth < _smallScreenBreakpoint;
 
-    // Watch the location state from the provider
     final locationState = ref.watch(locationProvider);
-    // Access the notifier to call methods
     final locationNotifier = ref.read(locationProvider.notifier);
 
-    // Update text controllers when the provider's state changes
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (locationState.selectedPickUpAddress != null &&
           _homeAddressController.text != locationState.selectedPickUpAddress) {
@@ -240,7 +223,7 @@ class _DaysDestinationContentState extends ConsumerState<DaysDestinationContent>
           _dropOffLocationController.text != locationState.selectedDropOffAddress) {
         _dropOffLocationController.text = locationState.selectedDropOffAddress!;
       }
-      _validateInputs(); // Re-validate inputs after updating address
+      _validateInputs();
     });
 
     final double horizontalPadding = 0;
@@ -259,7 +242,7 @@ class _DaysDestinationContentState extends ConsumerState<DaysDestinationContent>
             endIndent: 20,
             color: ColorManager.divider,
           ),
-          _buildDestinationSection(isSmallScreen, locationNotifier), // Pass notifier
+          _buildDestinationSection(isSmallScreen, locationNotifier),
           const Divider(
             height: 23,
             thickness: 1,
@@ -267,7 +250,6 @@ class _DaysDestinationContentState extends ConsumerState<DaysDestinationContent>
             endIndent: 20,
             color: ColorManager.divider,
           ),
-          // _buildRecentAddressesSection(isSmallScreen),
           SizedBox(height: 30),
           _buildSetYourFixedTime(isSmallScreen),
           SizedBox(height: 20),
@@ -280,114 +262,7 @@ class _DaysDestinationContentState extends ConsumerState<DaysDestinationContent>
     );
   }
 
-  // Widget _buildRecentAddressesSection(bool isSmallScreen) {
-  //   final double bulletSize = isSmallScreen ? 8 : 8;
-  //   final double fontSize = isSmallScreen ? 13 : 13;
-  //   final double spacing = isSmallScreen ? 8 : 8;
-  //
-  //   // Watch the location state for addresses
-  //   final locationState = ref.watch(locationProvider);
-  //
-  //   return Column(
-  //     crossAxisAlignment: CrossAxisAlignment.start,
-  //     children: [
-  //       if (_recentPickUpAddresses.isNotEmpty || _recentDropOffAddresses.isNotEmpty)
-  //         Padding(
-  //           padding: const EdgeInsets.only(bottom: 10),
-  //           child: Text(
-  //             'Recent Addresses',
-  //             style: TextStyle(
-  //               fontSize: 14,
-  //               fontWeight: FontWeight.w600,
-  //               color: Colors.black87,
-  //             ),
-  //           ),
-  //         ),
-  //       // Display only the most recent pick-up address if available
-  //       if (_recentPickUpAddresses.isNotEmpty)
-  //         GestureDetector(
-  //           onTap: () {
-  //             final String address = _recentPickUpAddresses.first;
-  //             _setPickUpAddress(address); // Update Riverpod and text controller
-  //           },
-  //           child: Padding(
-  //             padding: EdgeInsets.symmetric(vertical: 5),
-  //             child: Row(
-  //               children: [
-  //                 Container(
-  //                   width: bulletSize,
-  //                   height: bulletSize,
-  //                   decoration: BoxDecoration(
-  //                     shape: BoxShape.circle,
-  //                     border: Border.all(
-  //                       color: ColorManager.darkGray,
-  //                       width: 1.0,
-  //                     ),
-  //                   ),
-  //                 ),
-  //                 SizedBox(width: spacing),
-  //                 Expanded(
-  //                   child: Text(
-  //                     'Pick-Up: ${_recentPickUpAddresses.first}',
-  //                     style: TextStyle(
-  //                       color: ColorManager.darkGray,
-  //                       fontSize: fontSize,
-  //                       fontWeight: FontWeight.w300,
-  //                     ),
-  //                     overflow: TextOverflow.ellipsis,
-  //                   ),
-  //                 ),
-  //               ],
-  //             ),
-  //           ),
-  //         ),
-  //       // Add a small spacing if both are present
-  //       if (_recentPickUpAddresses.isNotEmpty && _recentDropOffAddresses.isNotEmpty)
-  //         SizedBox(height: 5),
-  //
-  //       // Display only the most recent drop-off address if available
-  //       if (_recentDropOffAddresses.isNotEmpty)
-  //         GestureDetector(
-  //           onTap: () {
-  //             final String address = _recentDropOffAddresses.first;
-  //             _setDropOffAddress(address); // Update Riverpod and text controller
-  //           },
-  //           child: Padding(
-  //             padding: EdgeInsets.symmetric(vertical: 5),
-  //             child: Row(
-  //               children: [
-  //                 Container(
-  //                   width: bulletSize,
-  //                   height: bulletSize,
-  //                   decoration: BoxDecoration(
-  //                     shape: BoxShape.circle,
-  //                     border: Border.all(
-  //                       color: ColorManager.darkGray,
-  //                       width: 1.0,
-  //                     ),
-  //                   ),
-  //                 ),
-  //                 SizedBox(width: spacing),
-  //                 Expanded(
-  //                   child: Text(
-  //                     'Drop-Off: ${_recentDropOffAddresses.first}',
-  //                     style: TextStyle(
-  //                       color: ColorManager.darkGray,
-  //                       fontSize: fontSize,
-  //                       fontWeight: FontWeight.w300,
-  //                     ),
-  //                     overflow: TextOverflow.ellipsis,
-  //                   ),
-  //                 ),
-  //               ],
-  //             ),
-  //           ),
-  //         ),
-  //     ],
-  //   );
-  // }
-
-  Widget _buildDestinationSection(bool isSmallScreen, LocationNotifier locationNotifier) { // Accept notifier
+  Widget _buildDestinationSection(bool isSmallScreen, LocationNotifier locationNotifier) {
     final double fieldSpacing = 20;
 
     return Column(
@@ -405,10 +280,9 @@ class _DaysDestinationContentState extends ConsumerState<DaysDestinationContent>
         _buildDestinationInputField(
           controller: _homeAddressController,
           hintText: 'Enter Pick-up Location',
-          readOnly: false,
+          readOnly: true, // Set to true as location is selected from map
           isSmallScreen: isSmallScreen,
           onLocationIconTap: () async {
-            // Set the location type in the notifier before navigating
             locationNotifier.setCurrentLocationTypeBeingSet(LocationType.pickUp);
             await Navigator.push<String>(
               context,
@@ -416,22 +290,18 @@ class _DaysDestinationContentState extends ConsumerState<DaysDestinationContent>
                 builder: (context) => const SearchLocationScreen(),
               ),
             );
-            // The address will be updated via the Riverpod listener
           },
           onChanged: (value) {
-            // Update Riverpod state directly from text field changes
-            locationNotifier.setCurrentLocationTypeBeingSet(LocationType.pickUp); // Indicate type
-            locationNotifier.setSelectedAddress(value);
+            // This onChanged will not be triggered if readOnly is true
           },
         ),
         SizedBox(height: fieldSpacing),
         _buildDestinationInputField(
           controller: _dropOffLocationController,
           hintText: 'Enter Drop-off Location',
-          readOnly: false,
+          readOnly: true, // Set to true as location is selected from map
           isSmallScreen: isSmallScreen,
           onLocationIconTap: () async {
-            // Set the location type in the notifier before navigating
             locationNotifier.setCurrentLocationTypeBeingSet(LocationType.dropOff);
             await Navigator.push<String>(
               context,
@@ -439,12 +309,9 @@ class _DaysDestinationContentState extends ConsumerState<DaysDestinationContent>
                 builder: (context) => const SearchLocationScreen(),
               ),
             );
-            // The address will be updated via the Riverpod listener
           },
           onChanged: (value) {
-            // Update Riverpod state directly from text field changes
-            locationNotifier.setCurrentLocationTypeBeingSet(LocationType.dropOff); // Indicate type
-            locationNotifier.setSelectedAddress(value);
+            // This onChanged will not be triggered if readOnly is true
           },
         ),
         SizedBox(height: isSmallScreen ? 8 : 10),
@@ -456,14 +323,10 @@ class _DaysDestinationContentState extends ConsumerState<DaysDestinationContent>
     required TextEditingController controller,
     required String hintText,
     bool readOnly = false,
-    String? initialValue,
     VoidCallback? onLocationIconTap,
     required bool isSmallScreen,
     required Function(String) onChanged,
   }) {
-    // Initial value for controller will be handled by the post-frame callback
-    // based on Riverpod state after _loadSavedData finishes or a selection is made.
-
     final double horizontalPadding = isSmallScreen ? 12 : 15;
     final double fontSize = isSmallScreen ? 13 : 14;
     final double iconSize = isSmallScreen ? 20 : 24;
@@ -1070,7 +933,6 @@ class _DaysDestinationContentState extends ConsumerState<DaysDestinationContent>
     final double fontSize = isSmallScreen ? 16 : 18;
     final double borderRadius = isSmallScreen ? 12 : 15;
 
-    // Watch the location state for addresses to pass to onNext
     final locationState = ref.watch(locationProvider);
 
     return Center(
@@ -1081,12 +943,16 @@ class _DaysDestinationContentState extends ConsumerState<DaysDestinationContent>
           print('Selected Drop-Off Time: ${_dropOfDayTime.format(context)}');
           print('Selected Days of Week: ${_selectedDaysOfWeek}');
 
-          _saveData(); // Save non-address data
+          _saveData();
 
           if (widget.onNext != null) {
             widget.onNext!(
-              pickUpAddress: locationState.selectedPickUpAddress ?? '', // Use Riverpod state
-              dropOffAddress: locationState.selectedDropOffAddress ?? '', // Use Riverpod state
+              pickUpAddress: locationState.selectedPickUpAddress ?? '',
+              pickUpLat: locationState.selectedPickUpLat, // Pass latitude
+              pickUpLng: locationState.selectedPickUpLng, // Pass longitude
+              dropOffAddress: locationState.selectedDropOffAddress ?? '',
+              dropOffLat: locationState.selectedDropOffLat, // Pass latitude
+              dropOffLng: locationState.selectedDropOffLng, // Pass longitude
               pickUpTime: _pickUpTime.format(context),
               dropOffTime: _dropOfDayTime.format(context),
               selectedDaysPerWeek:

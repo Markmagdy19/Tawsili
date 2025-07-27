@@ -164,7 +164,8 @@
   "Upcoming_Bus": "Upcoming Bus ",
 
 
-  "University_Bus_Service": "University Bus Service"
+  "University_Bus_Service": "University Bus Service",
 
-
+  "Pick_Up_Point" : "Pick Up Point",
+  "Drop_Off" : "Drop_Off"
 }

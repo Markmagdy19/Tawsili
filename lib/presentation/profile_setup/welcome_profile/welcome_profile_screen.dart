@@ -159,7 +159,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                     ),
                     SizedBox(height: 4),
                     Text(
-                      user.phoneNumber ?? 'no_phone_number_provided'.tr(), // Use .tr() for default text
+                      user.phone ?? 'no_phone_number_provided'.tr(), // Use .tr() for default text
                       style: TextStyle(fontSize: 14, color: ColorManager.darkGray),
                     ),
                   ],

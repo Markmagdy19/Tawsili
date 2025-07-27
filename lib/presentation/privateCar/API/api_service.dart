@@ -1,13 +1,24 @@
+// api_service.dart
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 
 import '../../../app/constants.dart';
 
-
-
-
 final Dio _dio = Dio();
 
+void setupDio() {
+  _dio.interceptors.add(PrettyDioLogger(
+    requestHeader: true,
+    requestBody: true,
+    responseBody: true,
+    responseHeader: false,
+    error: true,
+    compact: false,
+    maxWidth: 90,
+  ));
+}
 
 Future<void> applyVoucher(BuildContext context, String voucherCode, Function(double amount, String type) onVoucherApplied) async {
   if (voucherCode.isEmpty) {
@@ -17,37 +28,40 @@ Future<void> applyVoucher(BuildContext context, String voucherCode, Function(dou
     return;
   }
 
-
-  const String apiUrl = '${Constants.baseUrl}/v1/subscription/client/private_car/apply_voucher';
-
+  const String apiUrl = '${Constants.baseUrl1}/client/vouchers/apply';
 
   ScaffoldMessenger.of(context).showSnackBar(
     const SnackBar(content: Text('Applying voucher...')),
   );
 
   try {
-    // Making a POST request with Dio
+    final prefs = await SharedPreferences.getInstance();
+    final clientToken = prefs.getString('client_token');
+
+    if (clientToken == null || clientToken.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Client token not found. Please log in again.')),
+      );
+      return;
+    }
+
     Response response = await _dio.post(
       apiUrl,
       data: {
-        'voucher_code': voucherCode, // Key should match what your API expects
+        'code': voucherCode,
       },
       options: Options(
         headers: {
           'Content-Type': 'application/json',
-          // Add any other headers your API might require, e.g., for authentication
-          // 'Authorization': 'Bearer your_auth_token_here',
+          'Authorization': 'Bearer $clientToken',
         },
       ),
     );
 
-    // Check the response status code
     if (response.statusCode == 200) {
-      // API call was successful
-      final Map<String, dynamic> responseData = response.data; // Dio automatically parses JSON for you
+      final Map<String, dynamic> responseData = response.data;
 
       if (responseData['status'] == true) {
-        // Voucher applied successfully
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Success: ${responseData['message'] ?? 'Voucher applied successfully!'}'),
@@ -57,12 +71,10 @@ Future<void> applyVoucher(BuildContext context, String voucherCode, Function(dou
         print('Voucher applied successfully!');
         print('Amount: ${responseData['data']['amount']}, Type: ${responseData['data']['type']}');
 
-        // Call the callback to update the UI
         if (responseData['data'] != null && responseData['data']['amount'] != null && responseData['data']['type'] != null) {
           onVoucherApplied(responseData['data']['amount'], responseData['data']['type']);
         }
       } else {
-        // API returned success status (200), but application failed
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Failed: ${responseData['message'] ?? 'Failed to apply voucher.'}'),
@@ -72,7 +84,6 @@ Future<void> applyVoucher(BuildContext context, String voucherCode, Function(dou
         print('Failed to apply voucher: ${responseData['message']}');
       }
     } else {
-      // API returned an error status code (e.g., 400, 401, 500)
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Error: ${response.statusMessage ?? 'Server responded with an error.'} (Status: ${response.statusCode})'),
@@ -82,9 +93,8 @@ Future<void> applyVoucher(BuildContext context, String voucherCode, Function(dou
       print('API Error: Status ${response.statusCode}, Message: ${response.statusMessage}');
       print('Response Data: ${response.data}');
     }
-  } on DioException catch (e) { // Catch Dio-specific errors
+  } on DioException catch (e) {
     if (e.response != null) {
-      // The server responded with a status code other than 2xx
       print('DioError: Status ${e.response?.statusCode}, Data: ${e.response?.data}');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -93,7 +103,6 @@ Future<void> applyVoucher(BuildContext context, String voucherCode, Function(dou
         ),
       );
     } else {
-      // Something happened in setting up or sending the request that triggered an Error
       print('DioError: Request failed: ${e.message}');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -103,7 +112,6 @@ Future<void> applyVoucher(BuildContext context, String voucherCode, Function(dou
       );
     }
   } catch (e) {
-    // Catch any other unexpected errors
     print('Unexpected Error: $e');
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -114,40 +122,40 @@ Future<void> applyVoucher(BuildContext context, String voucherCode, Function(dou
   }
 }
 
-// New function for the Subscribe API call
-Future<void> subscribeToService(BuildContext context, double totalAmount, String paymentMethod) async {
-  const String apiUrl = '${Constants.baseUrl}/v1/subscription/client/private_car';
+Future<void> subscribeToService(
+    BuildContext context,
+    double totalAmount,
+    String paymentMethod,
+    int packageId,
+    List<Map<String, dynamic>> addresses,
+    List<String> schedule,
+    double discount,
+    ) async {
+  const String apiUrl = '${Constants.baseUrl1}/client/subscriptions/car/submit';
 
   ScaffoldMessenger.of(context).showSnackBar(
     const SnackBar(content: Text('Subscribing...')),
   );
 
   try {
+    final prefs = await SharedPreferences.getInstance();
+    final clientToken = prefs.getString('client_token');
+
+    if (clientToken == null || clientToken.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Client token not found. Please log in again.')),
+      );
+      return;
+    }
+
     Response response = await _dio.post(
       apiUrl,
       data: {
         'total_amount': totalAmount,
         'payment_method': paymentMethod,
-        // Add other required parameters based on your API's expectations.
-        // For example, if you need user ID, address IDs, weekdays, time slots, etc.
-        // For now, I'm using the example data provided in the JSON, you'll need to
-        // replace these with actual values from your app's state or user input.
-        'addresses': [
-          {
-            "id": 1,
-            "title": "Home",
-            "address": "Fifth settlement",
-            "lng": 10.0000,
-            "lat": 12.012312
-          },
-          {
-            "id": 2,
-            "title": "Work",
-            "address": "Sheraton",
-            "lng": 10.0000,
-            "lat": 12.012312
-          }
-        ],
+        'package_id': packageId,
+        'addresses': addresses,
+        'schedule': schedule,
         'weekdays': [
           "sunday",
           "monday",
@@ -155,30 +163,19 @@ Future<void> subscribeToService(BuildContext context, double totalAmount, String
           "wednesday",
           "thursday"
         ],
-        'time': [
-          {
-            "address_id": 1,
-            "time": "2025-06-01 09:00:00"
-          },
-          {
-            "address_id": 2,
-            "time": "2025-06-01 16:00:00"
-          }
-        ],
-        'subscription_fees': 500.0, // This should likely come from state or be calculated
-        'discount': 100.0,         // This should come from state (_voucherDiscountAmount)
+        'subscription_fees': 500.0, // This should ideally be passed or calculated
+        'discount': discount,
       },
       options: Options(
         headers: {
           'Content-Type': 'application/json',
-          // Add any other headers your API might require, e.g., for authentication
-          // 'Authorization': 'Bearer your_auth_token_here',
+          'Authorization': 'Bearer $clientToken',
         },
       ),
     );
 
-    print('API Call Status Code: ${response.statusCode}'); // Print status code
-    print('API Call Response Data: ${response.data}');     // Print full response
+    print('API Call Status Code: ${response.statusCode}');
+    print('API Call Response Data: ${response.data}');
 
     if (response.statusCode == 200) {
       final Map<String, dynamic> responseData = response.data;

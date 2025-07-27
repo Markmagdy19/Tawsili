@@ -1,7 +1,8 @@
+// search_location_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:google_maps_place_picker_mb/google_maps_place_picker.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:tawsilii/presentation/map/network_utility.dart';
 import 'package:tawsilii/presentation/map/place_auto_complete_response.dart';
 import '../../app/constants.dart';
@@ -9,7 +10,7 @@ import '../privateCar/PrivateCar_subscription/location-provider.dart';
 import 'autocomplete_prediction.dart';
 import 'package:geolocator/geolocator.dart';
 import 'dart:convert';
-import 'package:flutter_riverpod/flutter_riverpod.dart'; // Import Riverpod
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 // Define PlaceDetailsResponse and its nested classes here or import from a separate file
 class PlaceDetailsResponse {
@@ -198,8 +199,9 @@ class _SearchLocationScreenState extends ConsumerState<SearchLocationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Access the notifier using ref.read
+    // Access the notifier and state using ref
     final locationNotifier = ref.read(locationProvider.notifier);
+    final currentLocationType = ref.watch(locationProvider).currentLocationTypeBeingSet;
 
     return Scaffold(
       appBar: AppBar(
@@ -290,10 +292,14 @@ class _SearchLocationScreenState extends ConsumerState<SearchLocationScreen> {
                           selectInitialPosition: true,
                           resizeToAvoidBottomInset: false,
                           onPlacePicked: (result) {
-                            if (result != null) {
-                              debugPrint("Place picked: ${result.formattedAddress}");
-                              // Update notifier and then pop
-                              locationNotifier.setSelectedAddress(result.formattedAddress!);
+                            if (result.formattedAddress != null && result.geometry?.location != null) {
+                              final lat = result.geometry!.location!.lat!;
+                              final lng = result.geometry!.location!.lng!;
+                              if (currentLocationType == LocationType.pickUp) {
+                                locationNotifier.setPickUpLocation(result.formattedAddress!, lat, lng);
+                              } else if (currentLocationType == LocationType.dropOff) {
+                                locationNotifier.setDropOffLocation(result.formattedAddress!, lat, lng);
+                              }
                               Navigator.pop(context);
                             }
                           },
@@ -353,8 +359,9 @@ class _SearchLocationScreenState extends ConsumerState<SearchLocationScreen> {
   }
 
   Widget _buildLocationTile(AutocompletePrediction prediction) {
-    // Access the notifier using ref.read
+    // Access the notifier and state using ref
     final locationNotifier = ref.read(locationProvider.notifier);
+    final currentLocationType = ref.watch(locationProvider).currentLocationTypeBeingSet;
 
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
@@ -386,10 +393,14 @@ class _SearchLocationScreenState extends ConsumerState<SearchLocationScreen> {
                   resizeToAvoidBottomInset: false,
                   usePlaceDetailSearch: true,
                   onPlacePicked: (result) {
-                    if (result != null) {
-                      debugPrint("Place picked: ${result.formattedAddress}");
-                      // Update notifier and then pop
-                      locationNotifier.setSelectedAddress(result.formattedAddress!);
+                    if (result.formattedAddress != null && result.geometry?.location != null) {
+                      final lat = result.geometry!.location!.lat!;
+                      final lng = result.geometry!.location!.lng!;
+                      if (currentLocationType == LocationType.pickUp) {
+                        locationNotifier.setPickUpLocation(result.formattedAddress!, lat, lng);
+                      } else if (currentLocationType == LocationType.dropOff) {
+                        locationNotifier.setDropOffLocation(result.formattedAddress!, lat, lng);
+                      }
                       Navigator.pop(context);
                     }
                   },

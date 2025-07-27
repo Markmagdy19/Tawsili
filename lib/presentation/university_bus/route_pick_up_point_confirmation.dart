@@ -9,7 +9,7 @@ class RoutePickUpPointConfirmationContent extends StatefulWidget {
   final String dropOffAddress;
   final String pickUpTime;
   final String dropOffTime;
-  final List<Map<String, String>> selectedDaysPerWeek;
+  final List<String> selectedDaysPerWeek;
   final VoidCallback onConfirm;
 
   const RoutePickUpPointConfirmationContent({

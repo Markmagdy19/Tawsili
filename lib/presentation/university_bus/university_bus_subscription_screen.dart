@@ -10,8 +10,10 @@ import '../base/Navigation_Bottom/navigation_bottom.dart';
 import '../privateCar/Subscription_private_car_package/API_service.dart';
 import '../privateCar/Subscription_private_car_package/models.dart';
 import '../resources/color_manager.dart';
+import 'API/package-API.dart';
 import 'Days&Destination.dart';
 import 'final_confirmation_content_university-bus.dart';
+
 
 
 class UniversityBusServiceScreen extends StatefulWidget {
@@ -43,21 +45,50 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
   String _dropOffAddress = '';
   String _pickUpTime = '';
   String _dropOffTime = '';
-  List<Map<String, String>> _selectedDaysPerWeek = [];
+  List<String> _selectedDaysPerWeek = []; // Changed to List<String>
   int? _selectedRoute;
 
+  // New state variables to hold latitude and longitude
+  double? _pickUpLat;
+  double? _pickUpLng;
+  double? _dropOffLat;
+  double? _dropOffLng;
+
+  int? _packageId; // New state variable to hold the selected packageId
+  List<Package>? _availablePackages; // New state variable to hold fetched packages
 
   Future<Subscription>? _subscriptionFuture;
   final ApiServiceDetails _apiService = ApiServiceDetails();
+  final UniversityBusApiService _universityBusApiService = UniversityBusApiService(); // New API service instance
 
   int _selectedIndex = 0;
-
 
   final ScrollController _scrollController = ScrollController();
 
   @override
   void initState() {
     super.initState();
+    _fetchPackages(); // Call the new method to fetch packages
+  }
+
+  Future<void> _fetchPackages() async {
+    try {
+      final packages = await _universityBusApiService.fetchPackages();
+      setState(() {
+        _availablePackages = packages;
+        // Optionally, pre-select the first package if available
+        if (packages.isNotEmpty) {
+          _packageId = packages.first.id;
+        }
+      });
+      print('Fetched packages: ${_availablePackages?.length}'); // For debugging
+    } catch (e) {
+      print('Error fetching packages: $e');
+      // Handle error, e.g., show a snackbar
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to load package data: $e')),
+      );
+    }
   }
 
   void _onItemTapped(int index) {
@@ -66,10 +97,7 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
     });
   }
 
-
-
-
-  void _onCustomizeRouteTime(int? selectedRoute, String pickUpAddress, List<Map<String, String>> selectedDays){
+  void _onCustomizeRouteTime(int? selectedRoute, String pickUpAddress, List<String> selectedDays){ // Changed selectedDays to List<String>
     setState(() {
       _isCustomizingRouteTime = true;
       _isRouteTimeConfirmationExpanded = true; // Keep this expanded to show the customized content
@@ -82,7 +110,7 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
   }
 
   void _goToDaysDestination({
-    int? selectedSubscriptionId,
+    required int selectedSubscriptionId, // Now required as it comes from selection
     String? subscriptionPlanName,
     List<Map<String, String>>? selectedFrequency
   }) {
@@ -95,6 +123,8 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
       _isFinalConfirmationExpanded = false;
       _hideUIElements = false;
       _isCustomizingRouteTime = false;
+      _packageId = selectedSubscriptionId; // Store the selected subscription ID
+      print('Selected Package ID: $_packageId'); // For debugging
     });
 
   }
@@ -201,8 +231,6 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
             if (!_hideUIElements) _buildInfoCard(), // Conditionally render
             const SizedBox(height: 20.0),
 
-
-
             _buildServiceStep(
               title: 'Subscription Plan',
               isExpanded: _isSubscriptionPlanExpanded,
@@ -219,25 +247,24 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
                     _isFinalConfirmationExpanded = false;
                   }
                   // Update _hideUIElements based on expanded and completed state
-                  _hideUIElements = _isSubscriptionPlanExpanded || _isSubscriptionPlanCompleted; // MODIFIED LINE
+                  _hideUIElements = _isSubscriptionPlanExpanded || _isSubscriptionPlanCompleted;
                 });
               },
               onArrowTap: () {
                 setState(() {
                   _isSubscriptionPlanExpanded = !_isSubscriptionPlanExpanded;
                   // Update _hideUIElements when arrow is tapped
-                  _hideUIElements = _isSubscriptionPlanExpanded || _isSubscriptionPlanCompleted; // MODIFIED LINE
+                  _hideUIElements = _isSubscriptionPlanExpanded || _isSubscriptionPlanCompleted;
                 });
               },
-              content: SubscriptionPlanUniversityBusContent(onNext: _goToDaysDestination),
+              // Pass the fetched packages to the SubscriptionPlanUniversityBusContent
+              content: SubscriptionPlanUniversityBusContent(
+                onNext: _goToDaysDestination,
+                packages: _availablePackages, // Pass the list of packages here
+              ),
             ),
 
-
             const SizedBox(height: 7.0),
-
-
-
-
 
             _buildServiceStep(
               title: 'Days & Destination',
@@ -273,9 +300,13 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
               content: DaysDestinationContent(onNext: ({
                 required String pickUpAddress,
                 required String dropOffAddress,
+                required double pickUpLat, // Added to receive latitude
+                required double pickUpLng, // Added to receive longitude
+                required double dropOffLat, // Added to receive latitude
+                required double dropOffLng, // Added to receive longitude
                 required String pickUpTime,
                 required String dropOffTime,
-                required List<Map<String, String>> selectedDaysPerWeek,
+                required List<String> selectedDaysPerWeek, // Changed type to List<String>
               }) {
                 setState(() {
                   _isDaysDestinationCompleted = true;
@@ -288,14 +319,16 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
                   _pickUpTime = pickUpTime;
                   _dropOffTime = dropOffTime;
                   _selectedDaysPerWeek = selectedDaysPerWeek;
+
+                  // Store the received lat/lng values
+                  _pickUpLat = pickUpLat;
+                  _pickUpLng = pickUpLng;
+                  _dropOffLat = dropOffLat;
+                  _dropOffLng = dropOffLng;
                 });
               }),
             ),
             const SizedBox(height: 7.0),
-
-
-
-
 
             _buildServiceStep(
               title: 'Route & Time Confirmation',
@@ -366,7 +399,7 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
                 selectedDaysPerWeek: _selectedDaysPerWeek,
               ),
             ),
-             const SizedBox(height: 7.0),
+            const SizedBox(height: 7.0),
 
 
             _buildServiceStep(
@@ -443,7 +476,19 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
                   _isPaymentExpanded = !_isPaymentExpanded;
                 });
               },
-              content: UniversityBusPaymentContent(onPayNow: _goToFinalConfirmation),
+              content: UniversityBusPaymentContent(
+                onPayNow: _goToFinalConfirmation,
+                pickUpAddress: _pickUpAddress,
+                pickUpLat: _pickUpLat ?? 0.0, // Use null-aware operator with default, or use ! if always guaranteed
+                pickUpLng: _pickUpLng ?? 0.0,
+                dropOffAddress: _dropOffAddress,
+                dropOffLat: _dropOffLat ?? 0.0,
+                dropOffLng: _dropOffLng ?? 0.0,
+                pickUpTime: _pickUpTime,
+                dropOffTime: _dropOffTime,
+                selectedDaysOfWeek: _selectedDaysPerWeek, // Now List<String>
+                packageId: _packageId ?? 0, // Pass the selected packageId here, provide a default if null
+              ),
             ),
             const SizedBox(height: 7.0),
             _buildServiceStep(
@@ -500,7 +545,7 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
             ),
             const SizedBox(height: 100.0),
 
-            ],
+          ],
 
         ),
       ),
