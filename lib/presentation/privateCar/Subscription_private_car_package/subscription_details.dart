@@ -12,20 +12,23 @@ import 'models.dart'; // Assuming this file defines Constants.baseUrl
 
 
 class PrivateCarSubscriptionDetailsScreen extends StatefulWidget {
-  const PrivateCarSubscriptionDetailsScreen({super.key});
+  final String subscriptioncode;
 
+  // Add this line
+  const PrivateCarSubscriptionDetailsScreen({super.key, required this.subscriptioncode});
   @override
   State<PrivateCarSubscriptionDetailsScreen> createState() => _PrivateCarSubscriptionDetailsScreenState();
 }
 
 class _PrivateCarSubscriptionDetailsScreenState extends State<PrivateCarSubscriptionDetailsScreen> {
   Future<Subscription>? _subscriptionFuture;
-  final ApiServiceDetails _apiService = ApiServiceDetails(); // Instantiate ApiService
+  final ApiServiceDetails _apiService = ApiServiceDetails();
+  // Instantiate ApiService
 
   @override
   void initState() {
     super.initState();
-    _subscriptionFuture = _apiService.fetchSubscriptionDetails(); // Use ApiService to fetch data
+    _subscriptionFuture = _apiService.fetchSubscriptionDetails("5");
   }
 
   // Helper function to format date strings

@@ -4,13 +4,58 @@ import '../../app/constants.dart';
 import '../../domain/models/knoweldge-base/knoweldge-base-details.dart';
 import '../resources/color_manager.dart';
 import '../resources/routes_manager.dart';
+import 'package:pretty_dio_logger/pretty_dio_logger.dart'; // Added PrettyDioLogger import
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'knoweldge-base-details-screen.dart'; // Import SharedPreferences
+
+
 
 class KnowledgeBaseApiClient {
-  final Dio _dio = Dio();
+  final Dio _dio = Dio(
+    BaseOptions(
+      followRedirects: true,
+      maxRedirects: 5,
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'Accept-Language': 'en', // Added Accept-Language header
+
+      },
+    ),
+  )..interceptors.add(PrettyDioLogger( // Pretty Dio Logger added here
+    requestHeader: true,
+    requestBody: true,
+    responseBody: true,
+    responseHeader: false,
+    error: true,
+    compact: true,
+    maxWidth: 90,
+  ));
+  static const String _tokenKey = 'client_token'; // Key for the client token
+
+  // Helper method to retrieve the token
+  Future<String?> _getToken() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_tokenKey);
+  }
+
 
   Future<List<String>> getKnowledgeBaseTitles() async {
+
+    final token = await _getToken();
+    if (token == null || token.isEmpty) {
+      throw Exception('Authentication token not found. Please log in.');
+    }
+
     try {
-      final response = await _dio.get('${Constants.baseUrl}/v1/knowledge_base?keyword');
+      final response = await _dio.get('${Constants.baseUrl1}/client/knowledge?page=1',
+        options: Options(
+            headers: {
+              'Authorization':'Bearer $token'
+            }
+        ),
+      );
       if (response.statusCode == 200) {
         final Map<String, dynamic> responseData = response.data;
         if (responseData['status'] == true && responseData.containsKey('data')) {
@@ -37,7 +82,7 @@ class KnowledgeBaseApiClient {
   Future<KnowledgeBaseDetail> getKnowledgeBaseDetail(int id) async {
     try {
       // Assuming your detail API endpoint is something like /v1/knowledge_base/{id}
-      final response = await _dio.get('${Constants.baseUrl}/v1/knowledge_base/$id');
+      final response = await _dio.get('${Constants.baseUrl1}/client/knowledge?page=1/$id');
 
       if (response.statusCode == 200) {
         final Map<String, dynamic> responseData = response.data;
@@ -144,7 +189,7 @@ class _KnowledgeBaseScreenState extends State<KnowledgeBaseScreen> {
                       color: Colors.white,
                     ),
                     itemBuilder: (context, index) {
-                      return KnowledgeBaseListItem(title: titles[index]); // Pass the title
+                      return KnowledgeBaseListItem(title: titles[index], articleId: index + 1); // Pass the title and a dummy articleId
                     },
                   );
                 }
@@ -159,17 +204,24 @@ class _KnowledgeBaseScreenState extends State<KnowledgeBaseScreen> {
 
 class KnowledgeBaseListItem extends StatelessWidget {
   final String title;
+  final int articleId; // Added articleId
 
   const KnowledgeBaseListItem({
     super.key,
     required this.title,
+    required this.articleId, // Required articleId in constructor
   });
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
       onTap: () {
-        Navigator.pushNamed(context, Routes.KnoweledgeBaseDetailsRoute);
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => KnowledgeBaseDetailsScreen(articleId: articleId),
+          ),
+        );
         debugPrint('Item tapped: $title'); // Debug print the tapped title
       },
       child: Container(

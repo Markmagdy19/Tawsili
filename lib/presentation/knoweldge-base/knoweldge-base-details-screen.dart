@@ -1,9 +1,12 @@
+// knoweldge-base-details-screen.dart
 import 'package:flutter/material.dart';
-import '../../domain/models/knoweldge-base/knoweldge-base-details.dart'; // Assuming this path is correct
-import 'API-service.dart'; // Import your ApiService
+import '../../domain/models/knoweldge-base/knoweldge-base-details.dart';
+import 'API-service.dart';
 
 class KnowledgeBaseDetailsScreen extends StatefulWidget {
-  const KnowledgeBaseDetailsScreen({super.key});
+  final int articleId; // Add this line to accept the ID
+
+  const KnowledgeBaseDetailsScreen({super.key, required this.articleId}); // Modify the constructor
 
   @override
   State<KnowledgeBaseDetailsScreen> createState() => _KnowledgeBaseDetailsScreenState();
@@ -16,8 +19,7 @@ class _KnowledgeBaseDetailsScreenState extends State<KnowledgeBaseDetailsScreen>
   @override
   void initState() {
     super.initState();
-    // For demonstration, use a hardcoded ID. In a real app, this would come from navigation.
-    _articleFuture = _apiService.fetchKnowledgeBaseArticle(1);
+    _articleFuture = _apiService.fetchKnowledgeBaseArticle(widget.articleId); // Use widget.articleId
   }
 
   @override
@@ -30,8 +32,7 @@ class _KnowledgeBaseDetailsScreenState extends State<KnowledgeBaseDetailsScreen>
             Navigator.pop(context);
           },
         ),
-        // Remove the title from AppBar to match the image design
-        title: const Text('', style: TextStyle(fontSize: 20,fontWeight: FontWeight.w600,fontFamily: 'Poppins')), // Set to empty string or remove
+        title: const Text('', style: TextStyle(fontSize: 20,fontWeight: FontWeight.w600,fontFamily: 'Poppins')),
         centerTitle: false,
       ),
       body: FutureBuilder<KnowledgeBaseDetail>(
@@ -44,8 +45,6 @@ class _KnowledgeBaseDetailsScreenState extends State<KnowledgeBaseDetailsScreen>
           } else if (snapshot.hasData) {
             final article = snapshot.data!;
 
-            // Split the description to achieve the bold first sentence
-            // This is a simple approach; for more complex cases, consider rich text parsing.
             List<String> descriptionParts = article.description.split('. ');
             String firstSentence = '';
             String restOfDescription = '';
@@ -57,33 +56,27 @@ class _KnowledgeBaseDetailsScreenState extends State<KnowledgeBaseDetailsScreen>
               }
             }
 
-
             return SingleChildScrollView(
               padding: const EdgeInsets.all(16.0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Title from the API response, styled as in the image
                   Text(
-                    article.title, //
+                    article.title,
                     style: const TextStyle(
-                      fontSize: 18, // Adjust font size to match the image
-                      fontWeight: FontWeight.bold, // Keep bold for title
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
                   const SizedBox(height: 16),
-                  // Image placeholder as seen in the image
                   Center(
                     child: Container(
                       width: 348,
                       height: 365,
                       decoration: BoxDecoration(
-                        color: Colors.blue.shade100, // Light blue background
+                        color: Colors.blue.shade100,
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      // If you intend to show the image if available, keep the Image.network part.
-                      // For a strict match to the screenshot (which is just a colored box),
-                      // you might remove the Image.network conditional.
                       child: article.image != null && article.image!.isNotEmpty
                           ? ClipRRect(
                         borderRadius: BorderRadius.circular(8),
@@ -96,23 +89,21 @@ class _KnowledgeBaseDetailsScreenState extends State<KnowledgeBaseDetailsScreen>
                         ),
                       )
                           : const Center(
-                        child: Icon(Icons.image, size: 50, color: Colors.blueGrey), // Placeholder icon
+                        child: Icon(Icons.image, size: 50, color: Colors.blueGrey),
                       ),
                     ),
                   ),
                   const SizedBox(height: 24),
-                  // The initial part of the description, bolded
                   Text(
-                    firstSentence + '.', // Display the first sentence
+                    firstSentence + '.',
                     style: const TextStyle(
                       fontSize: 16,
-                      fontWeight: FontWeight.w600, // Make the first sentence bold
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const SizedBox(height: 8), // Small space between bold and regular text
-                  // The rest of the description
+                  const SizedBox(height: 8),
                   Text(
-                    restOfDescription, // Display the rest of the description
+                    restOfDescription,
                     style: const TextStyle(fontSize: 14,fontWeight: FontWeight.w300,fontFamily: 'Poppins'),
                   ),
                 ],

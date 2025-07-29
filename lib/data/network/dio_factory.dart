@@ -33,7 +33,7 @@ class DioFactory {
     };
 
     dio.options = BaseOptions(
-      baseUrl: Constants.baseUrl,
+      baseUrl: Constants.baseUrl1,
       headers: headers,
       receiveTimeout: const Duration(milliseconds: Constants.apiTimeOut),
       sendTimeout:const Duration(milliseconds: Constants.apiTimeOut),

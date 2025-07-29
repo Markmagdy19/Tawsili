@@ -1,9 +1,77 @@
 import 'package:flutter/material.dart';
-import '../resources/color_manager.dart';
-import '../resources/routes_manager.dart';
+import '../../resources/color_manager.dart';
+import '../../resources/routes_manager.dart';
+import '../Subscription_private_car_package/api-service-time.dart';
+import 'cancel_confirmation_screen.dart';
 
 class CancellationScreen extends StatelessWidget {
-  const CancellationScreen({super.key});
+  final String subscriptionId;
+  final String subscriptionTitle;
+  final ApiServices apiService = ApiServices();
+
+   CancellationScreen({
+    super.key,
+    required this.subscriptionId,
+    required this.subscriptionTitle,
+  });
+
+  Future<void> _handleCancellation(BuildContext context) async {
+    try {
+      // Show loading indicator
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => const Center(child: CircularProgressIndicator()),
+      );
+
+      // Call the API to cancel subscription
+      final success = await apiService.cancelSubscription(subscriptionId);
+
+      // Dismiss loading indicator
+      Navigator.of(context).pop();
+
+      if (success) {
+        // Navigate to success screen
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => CancellationSuccessScreen(
+              subscriptionId: 'subscriptionId',
+              subscriptionTitle: 'subscriptionTitle',
+            ),
+          ),
+        );
+
+
+
+
+        // Navigator.push(
+        //   context,
+        //   Routes.CancelRoute2,
+        //   arguments: {
+        //     'subscriptionId': subscriptionId,
+        //     'subscriptionTitle': subscriptionTitle,
+        //   },
+        // );
+      }
+    } catch (e) {
+      // Dismiss loading indicator
+      Navigator.of(context).pop();
+
+      // Show error message
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to cancel subscription: ${e.toString()}'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+
+
+
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -58,7 +126,7 @@ class CancellationScreen extends StatelessWidget {
                       ),
                     ),
                     TextSpan(
-                      text: 'Package#1- ID 12NJ01SR ?',
+                      text: '$subscriptionTitle - ID $subscriptionId ?',
                       style: TextStyle(
                           color: ColorManager.darkGray,
                           fontWeight: FontWeight.w400,
@@ -97,8 +165,8 @@ class CancellationScreen extends StatelessWidget {
 
                   // Yes, Cancel Button
                   Expanded( // Use Expanded to make the button take available space
-                    child: ElevatedButton(
-                      onPressed: () => Navigator.pushNamed(context, Routes.CancelRoute2),
+                    child:   ElevatedButton(
+                      onPressed: () => _handleCancellation(context),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: ColorManager.red,
                         padding: const EdgeInsets.symmetric(vertical: 16.0),

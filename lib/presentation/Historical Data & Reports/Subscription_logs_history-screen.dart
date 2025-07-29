@@ -156,7 +156,7 @@ class _SubscriptionLogsHistoryScreenState extends State<SubscriptionLogsHistoryS
       }) {
     Color statusColor = log.isCompleted ? ColorManager.blue : ColorManager.red;
     IconData statusIcon = log.isCompleted ? Icons.check_circle : Icons.cancel;
-    Color containerColor = log.isCompleted ? ColorManager.BlueNotification : ColorManager.redNotification;
+    Color containerColor = log.isCompleted ? ColorManager.BlueNotification : ColorManager.grey;
 
     return InkWell( // Wrap the container with InkWell for tap detection
       onTap: () {
@@ -220,7 +220,7 @@ class _SubscriptionLogsHistoryScreenState extends State<SubscriptionLogsHistoryS
             Row(
               children: [
                 Expanded(
-                  child: Row( // Changed to Row to place Date & Time beside its title
+                  child: Row(
                     children: [
                       Text(
                         'Date & Time',
@@ -229,13 +229,14 @@ class _SubscriptionLogsHistoryScreenState extends State<SubscriptionLogsHistoryS
                           fontFamily: 'Poppins',
                         ),
                       ),
-                      const SizedBox(width: 120.0), // Space between title and value
+                      const Spacer(), // Replaced SizedBox with Spacer
                       Text(
                         '${log.date} ${log.time}',
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           fontFamily: 'Poppins',
                           color: Colors.black87,
                         ),
+                        overflow: TextOverflow.ellipsis, // Added ellipsis for potential overflow
                       ),
                     ],
                   ),

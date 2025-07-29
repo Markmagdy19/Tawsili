@@ -2,17 +2,57 @@ import 'package:dio/dio.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import '../../../app/constants.dart';
 import '../../../domain/models/Message/Message.dart';
+import 'package:pretty_dio_logger/pretty_dio_logger.dart'; // Added PrettyDioLogger import
+import 'package:shared_preferences/shared_preferences.dart'; // Import SharedPreferences
 
 class MessageService {
-  final Dio _dio = Dio();
-  WebSocketChannel? _channel;
+  final Dio _dio = Dio(
+    BaseOptions(
+      followRedirects: true,
+      maxRedirects: 5,
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'Accept-Language': 'en', // Added Accept-Language header
+
+      },
+    ),
+  )..interceptors.add(PrettyDioLogger( // Pretty Dio Logger added here
+    requestHeader: true,
+    requestBody: true,
+    responseBody: true,
+    responseHeader: false,
+    error: true,
+    compact: true,
+    maxWidth: 90,
+  ));
+
+  static const String _tokenKey = 'client_token'; // Key for the client token
+
+  // Helper method to retrieve the token
+  Future<String?> _getToken() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_tokenKey);
+  }  WebSocketChannel? _channel;
 
   Future<String> initiateChat(String senderName) async {
+
+    final token = await _getToken();
+    if (token == null || token.isEmpty) {
+      throw Exception('Authentication token not found. Please log in.');
+    }
+
     try {
       print('Initiating chat for sender: $senderName'); // Debug print
       final response = await _dio.post(
-        '${Constants.baseUrl}/v1/support/chat',
+        '${Constants.baseUrl1}/client/chat',
+        options: Options(
+            headers: {
+              'Authorization': 'Bearer $token',
+            }
+        ),
         data: {
+
           'client_name': senderName,
         },
       );
@@ -115,7 +155,7 @@ class MessageService {
     try {
       print('Sending initial HTTP message...'); // Debug print
       final response = await _dio.post(
-        '${Constants.baseUrl}/v1/support/chat',
+        '${Constants.baseUrl1}/client/chat',
         data: {
           'text': text,
           'senderName': senderName,

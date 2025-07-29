@@ -1,14 +1,40 @@
-// api-service-time.dart (Updated)
-
+import 'package:shared_preferences/shared_preferences.dart'; // Import SharedPreferences
 import 'package:dio/dio.dart';
 import 'package:intl/intl.dart';
-
+import 'package:pretty_dio_logger/pretty_dio_logger.dart'; // Added PrettyDioLogger import
 import '../../../app/constants.dart'; // Assuming Constants.baseUrl is defined here
 
 class ApiServices {
-  final Dio _dio = Dio();
 
-  final String _activeSubscriptionsEndpoint = '${Constants.baseUrl}/v1/subscription/client/private_car?status=1';
+  final Dio _dio = Dio(
+    BaseOptions(
+      followRedirects: true,
+      maxRedirects: 5,
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+    ),
+  )..interceptors.add(PrettyDioLogger( // Pretty Dio Logger added here
+    requestHeader: true,
+    requestBody: true,
+    responseBody: true,
+    responseHeader: false,
+    error: true,
+    compact: true,
+    maxWidth: 90,
+  ));
+
+  static const String _tokenKey = 'client_token'; // Key for the client token
+
+  // Helper method to retrieve the token
+  Future<String?> _getToken() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_tokenKey);
+  }
+
+
+  final String _activeSubscriptionsEndpoint = '${Constants.baseUrl1}/client/subscriptions/car';
 
   ApiServices() {
     _dio.interceptors.add(
@@ -24,10 +50,22 @@ class ApiServices {
   }
 
 
+
   Future<String> fetchUpcomingRideTime(String subscriptionCode) async {
+
+    final token = await _getToken();
+    if (token == null || token.isEmpty) {
+      throw Exception('Authentication token not found. Please log in.');
+    }
+
+
     try {
 
-      final response = await _dio.get(_activeSubscriptionsEndpoint);
+      final response = await _dio.get(_activeSubscriptionsEndpoint,   options: Options(
+        headers: {
+          'Authorization': 'Bearer $token', // Add the Authorization header
+        },
+      ),);
 
       if (response.statusCode == 200) {
         final Map<String, dynamic> responseData = response.data;
@@ -91,4 +129,99 @@ class ApiServices {
       return 'Failed to get time due to unexpected error.'; // Generic error message for other exceptions.
     }
   }
+//////////////////////////////////////////////////////////////////
+
+
+  Future<Map<String, dynamic>> fetchAllSubscriptions() async {
+    final token = await _getToken();
+    if (token == null || token.isEmpty) {
+      throw Exception('Authentication token not found. Please log in.');
+    }
+
+    try {
+      final response = await _dio.get(
+        _activeSubscriptionsEndpoint,
+        options: Options(
+          headers: {
+            'Authorization': 'Bearer $token',
+          },
+        ),
+      );
+
+      if (response.statusCode == 200) {
+        return response.data;
+      } else {
+        throw DioException(
+          requestOptions: response.requestOptions,
+          response: response,
+          message: 'API error: ${response.statusCode}',
+        );
+      }
+    } on DioException catch (e) {
+      // Handle errors
+      rethrow;
+    }
+  }
+
+///////////////////////////////////////////////////////////////
+
+
+
+  Future<bool> cancelSubscription(String ID) async {
+    final token = await _getToken();
+    if (token == null || token.isEmpty) {
+      throw Exception('Authentication token not found. Please log in.');
+    }
+
+    try {
+      final response = await _dio.post(
+        '${Constants.baseUrl1}/client/subscriptions/car/$ID/cancel', // Update this endpoint as needed
+        data: {
+          'subscription_ID': ID,
+        },
+        options: Options(
+          headers: {
+            'Authorization': 'Bearer $token',
+            'Content-Type': 'application/json',
+          },
+        ),
+      );
+
+      if (response.statusCode == 200) {
+        return true; // Cancellation successful
+      } else {
+        throw DioException(
+          requestOptions: response.requestOptions,
+          response: response,
+          message: 'API error: ${response.statusCode}',
+        );
+      }
+    } on DioException catch (e) {
+      if (e.response != null) {
+        print('DioError: Server responded with status ${e.response?.statusCode}');
+        throw Exception('Server error: ${e.response?.statusCode}');
+      } else {
+        print('DioError: Network or request error: ${e.message}');
+        throw Exception('Network error: ${e.message}');
+      }
+    } catch (e) {
+      print('An unexpected error occurred: $e');
+      throw Exception('Failed to cancel subscription');
+    }
+  }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 }
+

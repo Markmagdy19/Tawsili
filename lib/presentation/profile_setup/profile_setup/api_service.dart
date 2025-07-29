@@ -1,5 +1,4 @@
 import 'package:dio/dio.dart';
-
 import '../../../app/constants.dart';
 
 class ApiService {

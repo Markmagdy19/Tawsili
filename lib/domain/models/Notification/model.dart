@@ -15,9 +15,9 @@ class NotificationResponse {
 
   factory NotificationResponse.fromJson(Map<String, dynamic> json) {
     return NotificationResponse(
-      message: json['message'],
-      status: json['status'],
-      data: NotificationData.fromJson(json['data']),
+      message: json['message'] as String, // Ensure type safety
+      status: json['status'] as bool,     // Ensure type safety
+      data: NotificationData.fromJson(json['data'] as Map<String, dynamic>), // Ensure type safety
     );
   }
 }
@@ -33,10 +33,10 @@ class NotificationData {
 
   factory NotificationData.fromJson(Map<String, dynamic> json) {
     return NotificationData(
-      notifications: (json['notifications'] as List)
-          .map((e) => AppNotificationApiModel.fromJson(e))
+      notifications: (json['notifications'] as List<dynamic>) // Explicitly cast to List<dynamic>
+          .map((e) => AppNotificationApiModel.fromJson(e as Map<String, dynamic>)) // Cast each element
           .toList(),
-      pagination: Pagination.fromJson(json['pagination']),
+      pagination: Pagination.fromJson(json['pagination'] as Map<String, dynamic>), // Ensure type safety
     );
   }
 }
@@ -48,8 +48,8 @@ class AppNotificationApiModel {
   final String nType;
   final NotificationDetailData nData;
   final bool isSeen;
-  final String? data; // Can be empty string, so nullable
-  final String? message; // Can be empty string, so nullable
+  final String? data; // As per JSON, this is an empty string, so String? is appropriate.
+  final String? message; // As per JSON, this duplicates 'body', so String? is appropriate.
 
   AppNotificationApiModel({
     required this.id,
@@ -64,14 +64,14 @@ class AppNotificationApiModel {
 
   factory AppNotificationApiModel.fromJson(Map<String, dynamic> json) {
     return AppNotificationApiModel(
-      id: json['id'],
-      data: json['data'],
-      title: json['title'],
-      body: json['body'],
-      message: json['message'],
-      nType: json['n_type'],
-      nData: NotificationDetailData.fromJson(json['n_data']),
-      isSeen: json['isSeen'],
+      id: json['id'] as int, // Ensure type safety
+      data: json['data'] as String?, // Explicitly cast to String?
+      title: json['title'] as String, // Ensure type safety
+      body: json['body'] as String,   // Ensure type safety
+      message: json['message'] as String?, // Explicitly cast to String?
+      nType: json['n_type'] as String, // Ensure type safety
+      nData: NotificationDetailData.fromJson(json['n_data'] as Map<String, dynamic>), // Ensure type safety
+      isSeen: json['isSeen'] as bool, // Ensure type safety
     );
   }
 }
@@ -122,13 +122,13 @@ class NotificationDetailData {
 
   factory NotificationDetailData.fromJson(Map<String, dynamic> json) {
     return NotificationDetailData(
-      id: json['id'],
-      title: json['title'],
-      body: json['body'],
-      icon: json['icon'],
-      createdAt: json['created_at'],
-      backgroundColorHex: json['background_color'],
-      textColorHex: json['text_color'],
+      id: json['id'] as int,             // Ensure type safety
+      title: json['title'] as String,   // Ensure type safety
+      body: json['body'] as String,     // Ensure type safety
+      icon: json['icon'] as String,     // Ensure type safety
+      createdAt: json['created_at'] as String, // Ensure type safety
+      backgroundColorHex: json['background_color'] as String, // Ensure type safety
+      textColorHex: json['text_color'] as String, // Ensure type safety
     );
   }
 }
@@ -148,10 +148,10 @@ class Pagination {
 
   factory Pagination.fromJson(Map<String, dynamic> json) {
     return Pagination(
-      total: json['total'],
-      perPage: json['per_page'],
-      currentPage: json['current_page'],
-      lastPage: json['last_page'],
+      total: json['total'] as int,       // Ensure type safety
+      perPage: json['per_page'] as int, // Ensure type safety
+      currentPage: json['current_page'] as int, // Ensure type safety
+      lastPage: json['last_page'] as int,     // Ensure type safety
     );
   }
 }

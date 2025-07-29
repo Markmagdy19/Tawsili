@@ -1,21 +1,24 @@
+// otp_page.dart
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart'; // Import flutter_riverpod
 import '../../resources/color_manager.dart';
 import '../../resources/strings_manager.dart';
 import '../../resources/values_manager.dart';
+import '../Login/auth_service-login.dart';
 import 'otp_service.dart';
 
-class OTPPage extends StatefulWidget {
+class OTPPage extends ConsumerStatefulWidget { // Change to ConsumerStatefulWidget
   final String phoneNumber;
-  final String? fcmToken; // Added this line for the optional FCM token
+  final String? fcmToken;
 
-  const OTPPage({super.key, required this.phoneNumber, this.fcmToken}); // Updated constructor
+  const OTPPage({super.key, required this.phoneNumber, this.fcmToken});
 
   @override
-  State<OTPPage> createState() => _OTPPageState();
+  ConsumerState<OTPPage> createState() => _OTPPageState(); // Change to ConsumerState
 }
 
-class _OTPPageState extends State<OTPPage> {
+class _OTPPageState extends ConsumerState<OTPPage> { // Change to ConsumerState
   final List<TextEditingController> _otpControllers =
   List.generate(6, (index) => TextEditingController());
   final List<FocusNode> _otpFocusNodes =
@@ -26,12 +29,16 @@ class _OTPPageState extends State<OTPPage> {
   @override
   void initState() {
     super.initState();
+    // Access authService using ref.read since initState is not a build method
+    final authService = ref.read(authServiceProvider);
+
     _otpLogic = OTPLogic(
       context: context,
       otpControllers: _otpControllers,
       otpFocusNodes: _otpFocusNodes,
-      phoneNumber: widget.phoneNumber,
-      fcmToken: widget.fcmToken, // Pass the FCM token here
+      phone: widget.phoneNumber,
+      fcmToken: widget.fcmToken,
+      authService: authService, // Pass the authService here
     );
   }
 

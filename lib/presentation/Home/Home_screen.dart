@@ -7,18 +7,19 @@ import '../../domain/models/user.dart' as user_model; // Add 'as user_model'
 import '../../domain/models/user.dart';
 import '../Historical Data & Reports/Historical_data_screen.dart';
 import '../Notifications/Notification_screen.dart';
-import '../School_bus/Active-subscriptions.dart';
+import '../School_bus/Active-subscriptions.dart'; // Import for School Bus Active Subscriptions
+import '../School_bus/subscription_code_entry.dart';
 import '../base/Navigation_Bottom/navigation_bottom.dart';
 import '../chat/chat_driver/chat_driver_screen.dart';
 import '../privateCar/PrivateCar_subscription/private_car.dart';
-import '../privateCar/Subscription_private_car_package/subscription_screen.dart';
+import '../privateCar/Subscription_private_car_package/subscription_screen.dart'; // Import for Private Car Subscription
 import '../profile_setup/profile_setup/profile_side_menu.dart';
 import '../resources/color_manager.dart';
 import '../resources/routes_manager.dart';
 import 'package:tawsilii/presentation/profile_setup/welcome_profile/api_service.dart';
 import '../support/support_screen.dart';
-import '../university_bus/university_bus_active_subscription_screen.dart';
-import '../university_bus/university_bus_subscription_screen.dart';
+import '../university_bus/university_bus_active_subscription_screen.dart'; // Import for University Bus Active Subscriptions
+import '../university_bus/university_bus_subscription_screen.dart'; // Import for University Bus Subscription
 import 'Api_service.dart'; // Ensure this import is correct for your ApiService
 import 'card_status_provider.dart'; // Ensure this import is present
 
@@ -891,9 +892,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
   @override
   Widget build(BuildContext context) {
     // Watch both user profile and all subscriptions
-    final userProfileAsyncValue = ref.watch(userProfileProvider);
     final allSubscriptionsAsyncValue = ref.watch(allSubscriptionsProvider); // Watch the new provider
-    final homeCardState = ref.watch(homeCardProvider); // Watch the new provider
 
     return SingleChildScrollView(
       child: Column(
@@ -1066,7 +1065,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                           ),
                           userProfileAsyncValue.when(
                             data: (user) => Text(
-                              user.first_name ?? 'Mark Magdy',
+                              user.name ?? 'Mark Magdy',
                               style: const TextStyle(
                                 fontSize: 25,
                                 fontWeight: FontWeight.bold,
@@ -2206,12 +2205,22 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                     imagePath: 'assets/images/png/privateCar.png',
                     count: subscriptions.privateCar, // Use privateCar from fetched data
                     onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => PrivateCarServiceScreen(),
-                        ),
-                      );
+                      // Conditional navigation for Private Car
+                      if (subscriptions.privateCar > 0) {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => PrivateSubscriptionScreen(),
+                          ),
+                        );
+                      } else {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => PrivateCarServiceScreen(), // Navigate to subscription package screen
+                          ),
+                        );
+                      }
                     },
                   ),
                   const SizedBox(height: 15.0),
@@ -2221,27 +2230,47 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                     imagePath: 'assets/images/png/universityBus.png',
                     count: subscriptions.universityBus, // Use universityBus from fetched data
                     onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => UniversityBusServiceScreen(),
-                        ),
-                      );
+                      // Conditional navigation for University Bus
+                      if (subscriptions.universityBus > 0) {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => UniversitySubscriptionScreen(), // Navigate to active subscriptions
+                          ),
+                        );
+                      } else {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => UniversityBusServiceScreen(), // Navigate to subscription package screen
+                          ),
+                        );
+                      }
                     },
                   ),
                   const SizedBox(height: 15.0),
                   _buildServiceCard(
                     context,
-                    title: 'School Bus',
+                    title: 'School_Bus'.tr(),
                     imagePath: 'assets/images/png/schoolBus.png',
                     count: subscriptions.schoolBus, // Use schoolBus from fetched data
                     onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => SchoolBusTrackingScreen(),
-                        ),
-                      );
+                      // Conditional navigation for School Bus
+                      if (subscriptions.schoolBus > 0) {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => SchoolBusTrackingScreen(), // Navigate to active subscriptions
+                          ),
+                        );
+                      } else {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => SubscriptionCodeScreen(), // Navigate to subscription package screen
+                          ),
+                        );
+                      }
                     },
                   ),
                 ],

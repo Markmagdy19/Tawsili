@@ -1,22 +1,22 @@
-// otp_page.dart
-
+// otp_registration.dart
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart'; // Import flutter_riverpod
 import '../../../resources/color_manager.dart';
 import '../../../resources/strings_manager.dart';
-// Assuming values_manager.dart is where AppSize is defined
-// import '../../../resources/values_manager.dart'; // Make sure this is imported if AppSize is used
+import '../../../resources/values_manager.dart'; // Make sure this is imported if AppSize is used
+import '../../Login/auth_service-login.dart';
 import '../../OTP/otp_service.dart'; // Make sure this path is correct
 
-class OTPPageRegistration extends StatefulWidget {
+class OTPPageRegistration extends ConsumerStatefulWidget { // Change to ConsumerStatefulWidget
   final String phoneNumber;
   const OTPPageRegistration({super.key, required this.phoneNumber});
 
   @override
-  State<OTPPageRegistration> createState() => _OTPPageRegistrationState();
+  ConsumerState<OTPPageRegistration> createState() => _OTPPageRegistrationState(); // Change to ConsumerState
 }
 
-class _OTPPageRegistrationState extends State<OTPPageRegistration> {
+class _OTPPageRegistrationState extends ConsumerState<OTPPageRegistration> { // Change to ConsumerState
   final List<TextEditingController> _otpControllers =
   List.generate(6, (index) => TextEditingController());
   final List<FocusNode> _otpFocusNodes =
@@ -27,11 +27,15 @@ class _OTPPageRegistrationState extends State<OTPPageRegistration> {
   @override
   void initState() {
     super.initState();
+    // Access authService using ref.read since initState is not a build method
+    final authService = ref.read(authServiceProvider); // Get AuthService from provider
+
     _otpLogic = OTPLogic(
       context: context,
       otpControllers: _otpControllers,
       otpFocusNodes: _otpFocusNodes,
-      phoneNumber: widget.phoneNumber,
+      phone: widget.phoneNumber,
+      authService: authService, // Pass the authService here
     );
   }
 

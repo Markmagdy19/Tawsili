@@ -1,4 +1,3 @@
-// complaint.dart (Unified Complaint and Chat Screen)
 import 'dart:convert'; // Import for JSON decoding
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
@@ -9,7 +8,7 @@ import 'api_service.dart'; // Ensure this path is correct for ApiServicee
 import '../base/Navigation_Bottom/navigation_bottom.dart';
 import 'complaint_chat/Api services.dart';
 import 'complaint_details/complain_details.dart';
-import 'test.dart'; // Ensure this path is correct for TCustomCurvedEdges, TopCurvedEdgesClipper, TCustomIndicatorPainter, TSelectedCategoryPainter
+import 'curves&edges.dart'; // Ensure this path is correct for TCustomCurvedEdges, TopCurvedEdgesClipper, TCustomIndicatorPainter, TSelectedCategoryPainter
 import '../resources/color_manager.dart';
 
 class ComplaintSupportScreen extends StatefulWidget {
@@ -21,16 +20,17 @@ class ComplaintSupportScreen extends StatefulWidget {
 
 class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
     with SingleTickerProviderStateMixin {
-  // Common for both Complaint and Chat
+
   int _currentIndex = 0; // For Bottom Navigation Bar
   int _selectedIndex = 0; // For Complaint/Chat Tabs
 
   // For Complaint Form
-  final TextEditingController _serviceTypeController = TextEditingController();
+  // Removed _serviceTypeController
   final TextEditingController _subscriptionIdController =
   TextEditingController();
   final TextEditingController _subjectController = TextEditingController();
   String? _selectedComplainAbout;
+  String? _selectedServiceType; // New state variable for Service Type
   final TextEditingController _descriptionController = TextEditingController();
   List<PlatformFile> _selectedFiles = [];
   bool _isSubmitButtonEnabled = false;
@@ -50,10 +50,11 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
     _pageController = PageController(initialPage: _selectedIndex);
 
     // Listeners for Complaint Form
-    _serviceTypeController.addListener(_checkFormValidity);
+    // Removed listener for _serviceTypeController
     _subscriptionIdController.addListener(_checkFormValidity);
     _subjectController.addListener(_checkFormValidity);
     _descriptionController.addListener(_checkFormValidity);
+    // No need to add listener for _selectedComplainAbout as its change is handled by setState in _buildDropdownField
 
     // Initialize chat history and WebSocket connection if starting on chat tab
     if (_selectedIndex == 1) {
@@ -63,7 +64,7 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
 
   @override
   void dispose() {
-    _serviceTypeController.dispose();
+    // _serviceTypeController.dispose(); // Removed dispose for serviceTypeController
     _subscriptionIdController.dispose();
     _subjectController.dispose();
     _descriptionController.dispose();
@@ -77,7 +78,7 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
   void _checkFormValidity() {
     setState(() {
       _isSubmitButtonEnabled =
-          _serviceTypeController.text.isNotEmpty &&
+          _selectedServiceType != null && // Updated condition for service type
               _subscriptionIdController.text.isNotEmpty &&
               _subjectController.text.isNotEmpty &&
               _selectedComplainAbout != null &&
@@ -105,6 +106,26 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
     }
   }
 
+  // Helper to map complainAbout string to a category ID
+  int _getCategoryId(String complainAbout) {
+    // !!! IMPORTANT !!!
+    // Replace these placeholder IDs with the actual valid category IDs
+    // provided by your backend API documentation.
+    switch (complainAbout) {
+      case 'Billing Issue':
+        return 1; // Example: Replace with actual ID for Billing Issue
+      case 'Service Interruption':
+        return 1; // Example: Replace with actual ID for Service Interruption
+      case 'Technical Support':
+        return 1; // Example: Replace with actual ID for Technical Support
+      case 'Other':
+        return 1; // Example: Replace with actual ID for Other
+      default:
+        return 1; // Default or error category, ensure this is a valid fallback or handle error
+    }
+  }
+
+
   Future<void> _submitComplaint() async {
     if (!_isSubmitButtonEnabled || _isLoading) return;
 
@@ -113,11 +134,18 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
     });
 
     try {
+      // !!! IMPORTANT !!!
+      // For 'subscription_type', you need to use a value explicitly
+      // expected by your backend API. It is likely NOT "Private Car Service"
+      // as plain text. It could be an enum value, an ID, or a specific string.
+      // Consult your API documentation or backend developer.
+      // final String actualSubscriptionType = "private_car_service_enum_value_or_id"; // REPLACE THIS PLACEHOLDER
+
       final Map<String, dynamic> complaintData = {
-        'serviceType': _serviceTypeController.text,
-        'subscriptionId': _subscriptionIdController.text,
+        'subscription_type': _selectedServiceType, // Use the selected service type
+        'subscription_id': _subscriptionIdController.text,
         'subject': _subjectController.text,
-        'complainAbout': _selectedComplainAbout!,
+        'category_id': _getCategoryId(_selectedComplainAbout!),
         'description': _descriptionController.text,
       };
 
@@ -339,11 +367,20 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildTextFieldWithLabel(
+            _buildDropdownFieldWithIcon( // Changed to new dropdown with icon
               'Service Type',
-              'Private Car Service',
-              controller: _serviceTypeController,
-              suffixIconPath: "assets/images/png/Group 7.png",
+              [
+                'car',
+                'university',
+                'school',
+              ],
+              _selectedServiceType,
+                  (val) {
+                setState(() => _selectedServiceType = val);
+                _checkFormValidity();
+              },
+              hintText: 'Select your Service Type',
+              suffixIconPath: "assets/images/png/Group 7.png", // Icon for service type
             ),
             const SizedBox(height: 15),
             _buildTextFieldWithLabel(
@@ -586,6 +623,78 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
       ],
     );
   }
+
+  // New Widget for Dropdown with an optional suffix icon
+  Widget _buildDropdownFieldWithIcon(
+      String label,
+      List<String> options,
+      String? selectedValue,
+      ValueChanged<String?> onChanged, {
+        String? hintText,
+        String? suffixIconPath, // Added suffixIconPath
+        double iconSize = 20,
+      }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            color: Colors.black87,
+            fontWeight: FontWeight.w600,
+            fontSize: 14,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF5F5F5),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: Colors.grey.shade300),
+          ),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              isExpanded: true,
+              value: selectedValue,
+              hint: Text(
+                hintText ?? 'Select an option',
+                style: const TextStyle(color: Colors.black54),
+              ),
+              icon: suffixIconPath != null // Use the provided icon if available
+                  ? Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: Image.asset(
+                  suffixIconPath,
+                  width: iconSize,
+                  height: iconSize,
+                  color: Colors.black,
+                ),
+              )
+                  : const Icon(
+                Icons.keyboard_arrow_down,
+                color: Colors.black54,
+              ),
+              onChanged: onChanged,
+              items:
+              options
+                  .map(
+                    (val) => DropdownMenuItem(
+                  value: val,
+                  child: Text(
+                    val,
+                    style: const TextStyle(color: Colors.black87),
+                  ),
+                ),
+              )
+                  .toList(),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
 
   Widget _buildAttachmentsField() {
     return Column(
@@ -913,4 +1022,3 @@ class ComplaintHeaderSection extends StatelessWidget {
     );
   }
 }
-

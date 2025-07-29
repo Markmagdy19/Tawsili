@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:tawsilii/presentation/complaint/test.dart';
-// import 'package:tawsilii/presentation/complaint/test.dart'; // Uncomment if needed
+import 'package:tawsilii/presentation/complaint/curves&edges.dart';
+// import 'package:tawsilii/presentation/complaint/curves&edges.dart'; // Uncomment if needed
 import 'package:tawsilii/presentation/privateCar/Subscription_private_car_package/cancelled_subscription/cancelled_subscription_details.dart';
 import 'package:tawsilii/presentation/resources/color_manager.dart';
 
@@ -392,7 +392,7 @@ class _SubscriptionTileState extends State<SubscriptionTile> {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => const CancelledSubscriptionDetailsScreen(),
+              builder: (context) =>  CancelledSubscriptionDetailsScreen(subscriptionId: widget.id,),
             ),
           );
         }

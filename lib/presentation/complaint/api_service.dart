@@ -1,43 +1,53 @@
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
-
+import 'package:pretty_dio_logger/pretty_dio_logger.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../app/constants.dart';
 
-const String _baseUrl = '${Constants.baseUrl}/v1/complaint';
+const String _baseUrl = '${Constants.baseUrl1}/client/complaints/submit';
 
 class ApiServicee {
   late Dio _dio;
 
-  // Corrected constructor name to match the class name
   ApiServicee() {
+    // Correctly initialize the class member _dio
     _dio = Dio(
       BaseOptions(
-        baseUrl: _baseUrl,
-        connectTimeout: const Duration(seconds: 10),
-        receiveTimeout: const Duration(seconds: 10),
+        followRedirects: true,
+        maxRedirects: 5,
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
+          'Accept-Language': 'en',
         },
       ),
-    );
+    )..interceptors.add(PrettyDioLogger(
+      requestHeader: true,
+      requestBody: true,
+      responseBody: true,
+      responseHeader: false,
+      error: true,
+      compact: true,
+      maxWidth: 90,
+    ));
+  }
+  static const String _tokenKey = 'client_token';
 
-    _dio.interceptors.add(
-      LogInterceptor(
-        requestBody: true,
-        responseBody: true,
-        requestHeader: true,
-        responseHeader: false,
-        error: true,
-      ),
-    );
+  Future<String?> _getToken() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_tokenKey);
   }
 
   Future<Response> submitComplaint({
-    required Map<String, dynamic> complaintData,
+    required Map<String, dynamic> complaintData, // This will now include category_id and subscription_type
     List<PlatformFile>? attachments,
   }) async {
     try {
+      final token = await _getToken();
+      if (token == null || token.isEmpty) {
+        throw Exception('Authentication token not found. Please log in.');
+      }
+
       FormData formData = FormData.fromMap(complaintData);
 
       if (attachments != null && attachments.isNotEmpty) {
@@ -70,6 +80,11 @@ class ApiServicee {
 
       final response = await _dio.post(
         _baseUrl,
+        options: Options(
+          headers: {
+            'Authorization': 'Bearer $token',
+          },
+        ),
         data: formData,
       );
 

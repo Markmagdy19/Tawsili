@@ -1,43 +1,37 @@
 import 'package:dio/dio.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
-import 'package:connectivity_plus/connectivity_plus.dart';
 
 import '../../app/constants.dart';
 import '../../domain/models/Notification/model.dart';
+import '../Authentication/Login/auth_service-login.dart';
 
 class NotificationApiService {
-  final Dio _dio = Dio();
+  static final Dio _dio = Dio(BaseOptions(
+    followRedirects: true,
+    maxRedirects: 5,
+    headers: {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+    },
+    connectTimeout: const Duration(seconds: 90), // Moved connectTimeout here
+    receiveTimeout: const Duration(seconds: 90), // Moved receiveTimeout here
+  ));
+
+  final AuthService _authService;
   String? _clientToken;
 
-  NotificationApiService() {
+  NotificationApiService(this._authService) {
     _initializeDio();
   }
 
   void setClientToken(String token) {
     _clientToken = token;
-    _initializeDio();
+    _updateAuthorizationHeader(); // Update only the authorization header
   }
 
-  Future<bool> _checkConnectivity() async {
-    final connectivityResult = await Connectivity().checkConnectivity();
-    return connectivityResult != ConnectivityResult.none;
-  }
-
-  void _initializeDio() {
-    _dio.options = BaseOptions(
-      baseUrl: Constants.baseUrl1,
-      headers: {
-        'Content-Type': 'application/json',
-        'Host': Uri.parse(Constants.baseUrl1).host,
-        'Accept': 'application/json',
-        'Accept-Encoding': 'gzip, deflate, br',
-        'Connection': 'keep-alive',
-        'Accept-Language': 'en-US,en;q=0.9',
-        if (_clientToken != null) 'Authorization': 'Bearer $_clientToken',
-      },
-      connectTimeout: const Duration(seconds: 30),
-      receiveTimeout: const Duration(seconds: 30),
-    );
+  void _initializeDio() async {
+    _clientToken = await _authService.getToken();
+    _updateAuthorizationHeader(); // Set initial authorization header
 
     _dio.interceptors.clear();
     _dio.interceptors.add(PrettyDioLogger(
@@ -51,17 +45,26 @@ class NotificationApiService {
     ));
   }
 
+  void _updateAuthorizationHeader() {
+    if (_clientToken != null) {
+      _dio.options.headers['Authorization'] = 'Bearer $_clientToken';
+    } else {
+      _dio.options.headers.remove('Authorization');
+    }
+    // Set base URL here, as it's not part of the static Dio setup
+    _dio.options.baseUrl = Constants.baseUrl1;
+  }
+
   Future<NotificationResponse> getNotifications({int page = 1}) async {
-    if (!await _checkConnectivity()) {
-      throw Exception('No internet connection available');
-    }
-
     if (_clientToken == null) {
-      throw Exception('Client token is not set. Please log in or refresh token.');
+      _clientToken = await _authService.getToken();
+      if (_clientToken == null) {
+        throw Exception('Client token is not set. Please log in or refresh token.');
+      }
+      _updateAuthorizationHeader();
     }
 
-    final String apiUrl = '/client/notifications?page=$page';
-
+    final String apiUrl = '${Constants.baseUrl1}/client/notifications?page=$page';
     try {
       final response = await _dio.get(apiUrl);
 

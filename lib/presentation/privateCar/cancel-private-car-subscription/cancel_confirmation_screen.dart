@@ -1,9 +1,17 @@
 import 'package:flutter/material.dart';
-import '../resources/color_manager.dart';
-import '../resources/routes_manager.dart';
+
+import '../../resources/color_manager.dart';
+import '../../resources/routes_manager.dart';
 
 class CancellationSuccessScreen extends StatelessWidget {
-  const CancellationSuccessScreen({super.key});
+  final String subscriptionId;
+  final String subscriptionTitle;
+
+  const CancellationSuccessScreen({
+    super.key,
+    required this.subscriptionId,
+    required this.subscriptionTitle,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +51,7 @@ class CancellationSuccessScreen extends StatelessWidget {
               const SizedBox(height: 32.0),
               // Text messages
               Text(
-                'Package# 1- ID 12NJ01SR',
+                '$subscriptionTitle - ID $subscriptionId',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                     color: ColorManager.darkGray,

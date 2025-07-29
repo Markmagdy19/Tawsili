@@ -1,8 +1,10 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:tawsilii/presentation/privateCar/Subscription_private_car_package/subscription_details.dart';
 import '../../resources/color_manager.dart';
 import '../../resources/routes_manager.dart';
+import '../cancel-private-car-subscription/cancel subscription_screen.dart';
 import 'api-service-time.dart';
 import 'package:intl/intl.dart'; // Import for date formatting
 
@@ -112,7 +114,12 @@ class _ActivePrivateCarSubscriptionState
               iconColor: ColorManager.black,
               darkGrayText: 'Subscription',
               blackText: 'Details & Receipt',
-              onTap: () => Navigator.pushNamed(context, Routes.PrivCardetailsRoute),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => PrivateCarSubscriptionDetailsScreen(subscriptioncode:widget.subscriptionId,),),
+
+              )
             ),
             Divider(
               height: 30,
@@ -338,8 +345,15 @@ class _ActivePrivateCarSubscriptionState
               child: Center(
                 child: ElevatedButton(
                   onPressed: () {
-                    Navigator.pushNamed(context, Routes.CancelRoute);
-                  },
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => CancellationScreen(
+                          subscriptionId: '${widget.subscriptionId}',
+                          subscriptionTitle: '${widget.subscriptionTitle} ',
+                        ),
+                      ),
+                    );                  },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.red,
                     foregroundColor: Colors.white,

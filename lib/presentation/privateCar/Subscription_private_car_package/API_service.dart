@@ -1,16 +1,52 @@
-
+import 'package:pretty_dio_logger/pretty_dio_logger.dart'; // Added PrettyDioLogger import
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-
+import 'package:shared_preferences/shared_preferences.dart'; // Import SharedPreferences
 import '../../../../app/constants.dart';
 import 'models.dart';
 
 class ApiServiceDetails {
-  final Dio _dio = Dio();
+  final Dio _dio = Dio(
+    BaseOptions(
+      followRedirects: true,
+      maxRedirects: 5,
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+    ),
+  )..interceptors.add(PrettyDioLogger( // Pretty Dio Logger added here
+    requestHeader: true,
+    requestBody: true,
+    responseBody: true,
+    responseHeader: false,
+    error: true,
+    compact: true,
+    maxWidth: 90,
+  ));
 
-  Future<Subscription> fetchSubscriptionDetails() async {
+  static const String _tokenKey = 'client_token'; // Key for the client token
+
+  // Helper method to retrieve the token
+  Future<String?> _getToken() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_tokenKey);
+  }
+
+  Future<Subscription> fetchSubscriptionDetails(String id) async {
+    final token = await _getToken();
+    if (token == null || token.isEmpty) {
+      throw Exception('Authentication token not found. Please log in.');
+    }
+
+
     try {
-      final response = await _dio.get('${Constants.baseUrl}/v1/subscription/client/private_car/1');
+      final response = await _dio.get('${Constants.baseUrl1}/client/subscriptions/car/$id',
+          options: Options(
+        headers: {
+        'Authorization': 'Bearer $token', // Add the Authorization header
+        },
+          ),);
 
 
       if (response.statusCode == 200) {

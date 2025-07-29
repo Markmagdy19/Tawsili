@@ -9,7 +9,9 @@ import '../../resources/values_manager.dart';
 import 'Auth_service.dart';
 
 class ResetPasswordScreen extends ConsumerStatefulWidget {
-  const ResetPasswordScreen({super.key});
+  final String? phone; // Add this to receive the phone number
+
+  const ResetPasswordScreen({super.key, this.phone}); // Update the constructor
 
   @override
   ConsumerState<ResetPasswordScreen> createState() => _ResetPasswordScreenState();
@@ -31,6 +33,8 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
     _confirmPasswordController.addListener(_checkPasswordsMatch);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      // You can access widget.phone here if needed for initial setup
+      print('Phone received in ResetPasswordScreen: ${widget.phone}');
     });
   }
 
@@ -69,14 +73,30 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
       return;
     }
 
+    if (widget.phone == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Phone number not available. Please go back and try again.'),
+          backgroundColor: ColorManager.red,
+        ),
+      );
+      return;
+    }
+
     ref.read(resetPasswordNotifierProvider.notifier).submitPasswordReset(
       _passwordController.text,
       _confirmPasswordController.text,
+      widget.phone!, // Pass the phone number here
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    // Retrieve the phone number from arguments if it wasn't passed directly
+    // This handles cases where the screen might be navigated to without a direct argument
+    final String? phoneFromArguments = ModalRoute.of(context)?.settings.arguments as String?;
+    final String? currentPhone = widget.phone ?? phoneFromArguments;
+
     final resetPasswordState = ref.watch(resetPasswordNotifierProvider);
     ref.listen<ResetPasswordState>(resetPasswordNotifierProvider, (previousState, newState) {
       print('Previous state isSuccess: ${previousState?.isSuccess}, message: ${previousState?.message}');

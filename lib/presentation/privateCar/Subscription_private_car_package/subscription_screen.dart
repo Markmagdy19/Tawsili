@@ -1,9 +1,10 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import '../../complaint/test.dart';
+import '../../complaint/curves&edges.dart';
 import '../../resources/color_manager.dart';
 import '../PrivateCar_subscription/private_car.dart';
 import 'active_subscriptions.dart';
+import 'api-service-time.dart';
 import 'cancelled_subscription/cancelled_subscription_details.dart';
 
 
@@ -19,12 +20,49 @@ class _PrivateSubscriptionScreenState extends State<PrivateSubscriptionScreen> {
   bool _showSubscriptionBanner = true;
   int selectedIndex = 0;
   PageController _pageController = PageController(); // Add PageController
+  List<dynamic> allSubscriptions = [];
+  List<dynamic> activeSubscriptions = [];
+  List<dynamic> cancelledSubscriptions = [];
+  bool isLoading = true;
+  String? errorMessage;
+
+
 
   @override
   void initState() {
     super.initState();
     _pageController = PageController(initialPage: selectedIndex);
+    _fetchSubscriptions();
+
   }
+
+  Future<void> _fetchSubscriptions() async {
+    setState(() {
+      isLoading = true;
+      errorMessage = null;
+    });
+
+    try {
+      final apiService = ApiServices();
+      final response = await apiService.fetchAllSubscriptions(); // You'll need to implement this method
+
+      setState(() {
+        allSubscriptions = response['data']['subscriptions'];
+        activeSubscriptions = allSubscriptions.where((sub) => sub['status'] == 'active').toList();
+        cancelledSubscriptions = allSubscriptions.where((sub) => sub['status'] == 'cancelled').toList();
+        isLoading = false;
+      });
+    } catch (e) {
+      setState(() {
+        isLoading = false;
+        errorMessage = e.toString();
+      });
+      debugPrint('Error fetching subscriptions: $e');
+    }
+  }
+
+
+
 
   @override
   void dispose() {
@@ -77,20 +115,41 @@ class _PrivateSubscriptionScreenState extends State<PrivateSubscriptionScreen> {
                 onItemTapped(index);
               },
             ),
+            // In the build method of _PrivateSubscriptionScreenState
             Expanded(
-              child: PageView.builder( // Use PageView.builder
+              child: PageView.builder(
                 controller: _pageController,
                 onPageChanged: (index) {
                   setState(() {
                     selectedIndex = index;
                   });
                 },
-                itemCount: 2, // Two pages: Active and Cancelled
+                itemCount: 2,
                 itemBuilder: (context, index) {
+                  if (isLoading) {
+                    return Center(child: CircularProgressIndicator());
+                  }
+
+                  if (errorMessage != null) {
+                    return Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text('Error loading subscriptions'),
+                          Text(errorMessage!),
+                          ElevatedButton(
+                            onPressed: _fetchSubscriptions,
+                            child: Text('Retry'),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+
                   return Container(
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: index == 1 // Apply borderRadius based on page index
+                      borderRadius: index == 1
                           ? const BorderRadius.only(topLeft: Radius.circular(30.0))
                           : const BorderRadius.only(topRight: Radius.circular(30.0)),
                     ),
@@ -102,7 +161,6 @@ class _PrivateSubscriptionScreenState extends State<PrivateSubscriptionScreen> {
                           const SizedBox(height: 20),
                           Row(
                             children: [
-
                               const SizedBox(width: 8),
                               Text(
                                 index == 0
@@ -154,24 +212,21 @@ class _PrivateSubscriptionScreenState extends State<PrivateSubscriptionScreen> {
                               ),
                             ),
                             const SizedBox(height: 20),
-                            SubscriptionTile(
-                              title: "Private Car Plan # 1",
-                              id: "12KH769U",
-                              isCancelled: false, // Ensure this is false for active
-                            ),
-                            SubscriptionTile(
-                              title: "Private Car Plan # 2",
-                              id: "04BK0768U",
-                              isCancelled: false, // Ensure this is false for active
-                            ),
+                            if (activeSubscriptions.isEmpty)
+                              Center(child: Text('No active subscriptions')),
+                            ...activeSubscriptions.map((subscription) => SubscriptionTile(
+                              title: "${subscription['service_type']?.toString().toTitleCase() ?? 'Private Car'} Plan",
+                              id: subscription['code'],
+                              isCancelled: false,
+                            )).toList(),
                           ] else ...[ // Cancelled Subscriptions content
-                            ...List.generate(7, (i) =>
-                                SubscriptionTile(
-                                  title: "Private Car Plan # ${i + 1}",
-                                  id: "04BK0768U",
-                                  isCancelled: true, // Ensure this is true for cancelled
-                                )
-                            ),
+                            if (cancelledSubscriptions.isEmpty)
+                              Center(child: Text('No cancelled subscriptions')),
+                            ...cancelledSubscriptions.map((subscription) => SubscriptionTile(
+                              title: "${subscription['service_type']?.toString().toTitleCase() ?? 'Private Car'} Plan",
+                              id: subscription['code'],
+                              isCancelled: true,
+                            )).toList(),
                           ],
                         ],
                       ),
@@ -185,7 +240,11 @@ class _PrivateSubscriptionScreenState extends State<PrivateSubscriptionScreen> {
       ),
     );
   }
+
+
 }
+
+
 
 class HeaderSection extends StatelessWidget {
   final bool showSubscriptionBanner;
@@ -481,7 +540,7 @@ class _SubscriptionTileState extends State<SubscriptionTile> {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => const CancelledSubscriptionDetailsScreen(),
+              builder: (context) => CancelledSubscriptionDetailsScreen(subscriptionId: widget.id,),
             ),
           );
         } else {
@@ -528,5 +587,11 @@ class _SubscriptionTileState extends State<SubscriptionTile> {
         ),
       ),
     );
+  }
+}
+
+extension StringExtension on String {
+  String toTitleCase() {
+    return "${this[0].toUpperCase()}${this.substring(1).toLowerCase()}";
   }
 }

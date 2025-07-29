@@ -35,6 +35,8 @@ class ColorManager {
   // Standard Colors
   static Color white = const Color(0xFFFFFFFF);
   static Color black = const Color(0xFF000000);
+  static const Color redCancelText = Color(0xffEA5858);
+
   static Color transparent = const Color(0x00000000);
 
   // Feedback Colors

@@ -110,7 +110,7 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
       _isSubscriptionPlanExpanded = false;
       _isLocationConfirmationExpanded = false;
       // --- New: Fetch subscription data when entering final confirmation ---
-      _subscriptionFuture = _apiService.fetchSubscriptionDetails();
+      _subscriptionFuture = _apiService.fetchSubscriptionDetails(_selectedPackageId.toString());
       // --- End New ---
     });
   }

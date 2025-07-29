@@ -2,12 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'dart:async';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:tawsilii/presentation/Notifications/Api-service.dart';
+ import 'package:tawsilii/presentation/Notifications/Api-service.dart'; // Old import
 import 'package:shared_preferences/shared_preferences.dart'; // Import SharedPreferences
+import 'package:flutter_riverpod/flutter_riverpod.dart'; // Import Riverpod
 
+import '../Authentication/Login/auth_service-login.dart';
 import '../resources/color_manager.dart';
 import '../resources/routes_manager.dart';
 import '../../domain/models/Notification/model.dart';
+
+// Define the NotificationApiService provider here or in a central providers.dart file
+// This is crucial for fixing the error.
+final notificationApiServiceProvider = Provider<NotificationApiService>((ref) {
+  final authService = ref.watch(authServiceProvider); // Get AuthService from its provider
+  return NotificationApiService(authService); // Pass it to NotificationApiService
+});
+
 
 enum NotificationType {
   subscribed,
@@ -202,20 +212,22 @@ class AppNotification {
   }
 }
 
-class NotificationScreen extends StatefulWidget {
+// Changed to ConsumerStatefulWidget
+class NotificationScreen extends ConsumerStatefulWidget {
   final RemoteMessage? initialMessage;
 
   const NotificationScreen({super.key, this.initialMessage});
 
   @override
-  State<NotificationScreen> createState() => _NotificationScreenState();
+  ConsumerState<NotificationScreen> createState() => _NotificationScreenState(); // Changed return type
 }
 
-class _NotificationScreenState extends State<NotificationScreen> {
+// Changed to ConsumerState
+class _NotificationScreenState extends ConsumerState<NotificationScreen> {
   List<AppNotification> _notifications = [];
   bool _isLoading = true;
-  final NotificationApiService _apiService = NotificationApiService();
-  int _currentPage = 1; // Added for pagination
+  late NotificationApiService _apiService; // Declare as late, initialized in initState
+  int _currentPage = 1;
 
   StreamSubscription<RemoteMessage>? _onMessageSubscription;
   StreamSubscription<RemoteMessage>? _onMessageOpenedAppSubscription;
@@ -223,6 +235,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
   @override
   void initState() {
     super.initState();
+    _apiService = ref.read(notificationApiServiceProvider); // Get the service instance from Riverpod
     _initializeFirebaseAndLoadNotifications();
     _setupFirebaseMessaging();
   }
@@ -235,8 +248,10 @@ class _NotificationScreenState extends State<NotificationScreen> {
   }
 
   Future<String?> _getClientToken() async {
-    // This is a placeholder. Replace with your actual token retrieval logic.
-    // For example, from SharedPreferences after user login:
+    // This method is now effectively redundant since _apiService gets its token via AuthService.
+    // However, if you still have logic here that *directly* needs the token, you can use:
+    // final authService = ref.read(authServiceProvider);
+    // return authService.getToken();
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString('client_token'); // Assuming you save it under 'client_token'
   }
@@ -246,8 +261,14 @@ class _NotificationScreenState extends State<NotificationScreen> {
       await Firebase.initializeApp();
     }
 
-    // 1. Fetch the client token
-    final String? token = await _getClientToken();
+    // The _apiService already handles getting the token internally via AuthService
+    // when it's initialized through the provider.
+    // So, the explicit _apiService.setClientToken(token) might not be strictly necessary
+    // for every API call if _initializeDio() is called on construction and token changes.
+    // However, keeping it doesn't hurt and adds a layer of certainty if token can change mid-session.
+
+    // 1. Fetch the client token (This part is less critical now as _apiService handles it internally)
+    final String? token = await _getClientToken(); // You could remove this if _apiService always fetches its own
     if (token != null) {
       _apiService.setClientToken(token); // Set the token in the API service
       print('Client token successfully set in API service.');

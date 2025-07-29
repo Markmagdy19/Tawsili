@@ -1,7 +1,8 @@
 import 'package:dio/dio.dart';
 import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart'; // Import SharedPreferences
 import '../../app/constants.dart';
-
+import 'package:pretty_dio_logger/pretty_dio_logger.dart'; // Added PrettyDioLogger import
 
 class subscriptionHistorie {
   final String planId;
@@ -151,8 +152,40 @@ class subscriptionHistorie {
     );
   }
 }
+
+
+///////////////////////////////////////////////////////////
+
+
+
 class SubscriptionApi {
-  final Dio _dio = Dio(); // Initialize Dio instance
+  // Initialize Dio instance with BaseOptions for headers and redirect handling
+  final Dio _dio = Dio(
+    BaseOptions(
+      followRedirects: true,
+      maxRedirects: 5,
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+    ),
+  )..interceptors.add(PrettyDioLogger( // Pretty Dio Logger added here
+    requestHeader: true,
+    requestBody: true,
+    responseBody: true,
+    responseHeader: false,
+    error: true,
+    compact: true,
+    maxWidth: 90,
+  ));
+
+  static const String _tokenKey = 'client_token'; // Key for the client token
+
+  // Helper method to retrieve the token
+  Future<String?> _getToken() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_tokenKey);
+  }
 
   // A simple mapping from service type string to ID (YOU NEED TO VERIFY THESE IDs WITH YOUR BACKEND)
   final Map<String, int> _serviceTypeToIdMap = {
@@ -206,18 +239,26 @@ class SubscriptionApi {
       queryParams['service_type_id'] = _serviceTypeToIdMap[serviceType];
     }
 
+    // Get the client token
+    final token = await _getToken();
+    if (token == null || token.isEmpty) {
+      throw Exception('Authentication token not found. Please log in.');
+    }
 
     try {
-      // Make a GET request to the ride logs endpoint using Constants.baseUrl
-      // Use queryParameters to automatically handle URL encoding
+
       final response = await _dio.get(
-        '${Constants.baseUrl}/v1/history/subscriptions?page&service_type_id&date_from&date_to',
-        queryParameters: queryParams, // Pass parameters here
+        '${Constants.baseUrl1}/client/subscriptions/history?page=1',
+        queryParameters: queryParams,
+        options: Options(
+          headers: {
+            'Authorization': 'Bearer $token', // Add the Authorization header
+          },
+        ),
       );
 
-      // Check if the request was successful (status code 200)
       if (response.statusCode == 200) {
-        // Access the 'data' object first, then the 'subscriptions' array within it
+
         final Map<String, dynamic> responseBody = response.data;
 
         if (responseBody.containsKey('data') && responseBody['data'].containsKey('subscriptions')) {

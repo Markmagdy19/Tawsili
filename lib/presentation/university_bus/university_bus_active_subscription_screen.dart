@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../complaint/test.dart';
+import '../complaint/curves&edges.dart';
 import '../privateCar/Subscription_private_car_package/cancelled_subscription/cancelled_subscription_details.dart';
 import '../resources/color_manager.dart';
 import 'active_university_bus_subscription/active-subscription.dart';
@@ -488,7 +488,7 @@ class _SubscriptionTileState extends State<SubscriptionTile> {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => const CancelledSubscriptionDetailsScreen(),
+              builder: (context) =>  CancelledSubscriptionDetailsScreen(subscriptionId: widget.id,),
             ),
           );
         } else {
@@ -498,6 +498,7 @@ class _SubscriptionTileState extends State<SubscriptionTile> {
               builder: (context) => ActiveUniversityBusSubscription(
                 subscriptionTitle: widget.title,
                 subscriptionId: widget.id,
+                universityId: "1",
               ),
             ),
           );
@@ -522,7 +523,7 @@ class _SubscriptionTileState extends State<SubscriptionTile> {
           subtitle: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-               Text("Subscription_ID_No".tr()),
+              Text("Subscription_ID_No".tr()),
               Text(
                 widget.id,
                 style: TextStyle(color: ColorManager.darkGray, fontWeight: FontWeight.bold),

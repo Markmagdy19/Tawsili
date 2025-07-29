@@ -2,6 +2,8 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:dio/dio.dart';
 import '../../app/constants.dart';
+import 'package:pretty_dio_logger/pretty_dio_logger.dart'; // Added PrettyDioLogger import
+import 'package:shared_preferences/shared_preferences.dart'; // Import SharedPreferences
 
 final dioProvider = Provider<Dio>((ref) {
   return Dio(BaseOptions(
@@ -10,20 +12,50 @@ final dioProvider = Provider<Dio>((ref) {
   ));
 });
 
-
 final apiServiceProvider = Provider<ApiService>((ref) {
   return ApiService(ref.read(dioProvider));
 });
 
 class ApiService {
-  final Dio _dio;
+  final Dio _dio; // Removed direct initialization here
 
-  ApiService(this._dio);
+  static const String _tokenKey = 'client_token'; // Key for the client token
+
+  ApiService(this._dio) { // Initialize _dio in the constructor
+    _dio.options = BaseOptions(
+      followRedirects: true,
+      maxRedirects: 5,
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'Accept-Language': 'en', // Added Accept-Language header
+      },
+    );
+    _dio.interceptors.add(PrettyDioLogger(
+      requestHeader: true,
+      requestBody: true,
+      responseBody: true,
+      responseHeader: false,
+      error: true,
+      compact: true,
+      maxWidth: 90,
+    ));
+  }
+
+  // Helper method to retrieve the token
+  Future<String?> _getToken() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_tokenKey);
+  }
+
   Future<Response> submitProfile(dynamic profileData) async {
+    final token = await _getToken();
+    if (token == null || token.isEmpty) {
+      throw Exception('Authentication token not found. Please log in.');
+    }
     try {
       final response = await _dio.put(
-        '${Constants.baseUrl}/v1/auth/client/edit_profile',
-
+        '${Constants.baseUrl1}/client/edit-profile',
         data: profileData,
         options: Options(
           headers: {
@@ -50,10 +82,6 @@ class ApiService {
     }
   }
 }
-
-
-
-
 
 class ProfileState {
   final bool isLoading;

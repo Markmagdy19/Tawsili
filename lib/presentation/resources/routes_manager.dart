@@ -4,6 +4,7 @@ import 'package:tawsilii/presentation/live_tracking/map.dart';
 import 'package:tawsilii/presentation/resources/strings_manager.dart';
 import '../Authentication/OTP/otp_page.dart';
 import '../Authentication/Login/login_page.dart';
+import '../Authentication/newPassword/reset_password_screen.dart';
 import '../FAQS/FAQS.dart';
 import '../Historical Data & Reports/filter_screen.dart';
 import '../Home/Home_screen.dart';
@@ -11,13 +12,14 @@ import '../Notifications/Notification_screen.dart';
 import '../School_bus/school-bus-tracking.dart';
 import '../School_bus/subscription_code_entry.dart';
 import '../Terms-privacy-policy/terms-privacy-policy.dart';
-import '../cancel-subscription/cancel subscription_screen.dart';
-import '../cancel-subscription/cancel_confirmation_screen.dart';
+
 import '../complaint/complaint.dart';
 import '../knoweldge-base/knoweldge-base-details-screen.dart';
 import '../knoweldge-base/knoweldge_base.dart';
 import '../onBoarding/onBoarding_view.dart';
 import '../privateCar/Subscription_private_car_package/subscription_details.dart';
+import '../privateCar/cancel-private-car-subscription/cancel subscription_screen.dart';
+import '../privateCar/cancel-private-car-subscription/cancel_confirmation_screen.dart';
 import '../profile_setup/profile_setup/profile_setup_page.dart';
 import '../profile_setup/welcome_profile/welcome_profile_screen.dart';
 import '../settings/settings_page.dart';
@@ -54,7 +56,7 @@ class Routes {
   static const String FAQSDetailsRoute = '/FAQSDetails';
   static const String SchoolBusTrackRoute = '/SchoolBusTrack';
   static const String PrivacyPolicyRoute = '/PrivacyPolicy';
-
+  static const String  resetPasswordRoute = '/resetPassword';
 
 }
 
@@ -69,6 +71,13 @@ class RouteGenerator {
       case Routes.loginRoute:
         return MaterialPageRoute(builder: (_) => SignInScreen ());           //SignInScreen());
     //////////////////////////////////////////////////////////NavigationBottom
+
+
+      case Routes.resetPasswordRoute:
+        return MaterialPageRoute(builder: (_) => ResetPasswordScreen ());           //SignInScreen());
+    //////////////////////////////////////////////////////////NavigationBottom
+
+
 
 
       case Routes.ProfileSetup:
@@ -88,9 +97,14 @@ class RouteGenerator {
       case Routes.WelcomeRoute:
         return MaterialPageRoute(builder: (_) => WelcomeScreen());
     //////////////////////////////////////////////////////////
-      case Routes.CancelRoute:
-        return MaterialPageRoute(builder: (_) => CancellationScreen());
-    ///////////////////////////////////////////////CancellationScreen///////////
+
+
+      // case Routes.CancelRoute:
+      //   return MaterialPageRoute(builder: (_) => CancellationScreen());
+      //
+      //
+
+
       case Routes.filterRoute:
         return MaterialPageRoute(builder: (_) => FilterScreen());
     ///////////////////////////////////////////////CancellationScreen///////////
@@ -102,8 +116,10 @@ class RouteGenerator {
 
 
       case Routes.PrivCardetailsRoute:
-        return MaterialPageRoute(builder: (_) => PrivateCarSubscriptionDetailsScreen());
-    ///////////////////////////////////////////////CancellationScreen///////////
+        return MaterialPageRoute(builder: (_) => PrivateCarSubscriptionDetailsScreen(subscriptioncode:"",));
+
+
+        ///////////////////////////////////////////////CancellationScreen///////////
 
 
 
@@ -132,10 +148,10 @@ class RouteGenerator {
         return MaterialPageRoute(builder: (_) => SchoolBusTracking());
     ///////////////////////////////////////////////CancellationScreen///////////
 
-
-      case Routes.KnoweledgeBaseDetailsRoute:
-        return MaterialPageRoute(builder: (_) => KnowledgeBaseDetailsScreen());
-    ///////////////////////////////////////////////CancellationScreen///////////
+    //
+    //   case Routes.KnoweledgeBaseDetailsRoute:
+    //     return MaterialPageRoute(builder: (_) => KnowledgeBaseDetailsScreen());
+    // ///////////////////////////////////////////////CancellationScreen///////////
 
 
 
@@ -156,9 +172,8 @@ class RouteGenerator {
 
 
 
-      case Routes.CancelRoute2:
-        return MaterialPageRoute(builder: (_) => CancellationSuccessScreen());
-    ///////////////////////////////////////////////CancellationScreen///////////
+      // case Routes.CancelRoute2:
+      //   return MaterialPageRoute(builder: (_) => CancellationSuccessScreen());
 
 
       case Routes.verifySchoolBusTrackingService:

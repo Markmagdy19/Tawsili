@@ -2,6 +2,10 @@
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:dio/dio.dart'; // Import the dio package
+import 'package:pretty_dio_logger/pretty_dio_logger.dart'; // Added PrettyDioLogger import
+import 'package:shared_preferences/shared_preferences.dart'; // Import SharedPreferences
+import 'dart:convert'; // Import for jsonEncode
+import 'package:intl/intl.dart'; // Import for DateFormat
 
 import '../../app/constants.dart';
 import '../resources/color_manager.dart'; // Import file_picker
@@ -62,7 +66,66 @@ class _UniversityBusPaymentContentState extends State<UniversityBusPaymentConten
 
   // Method to call the API and create a subscription
   Future<void> _createSubscription() async {
-    final Dio dio = Dio();
+    final Dio _dio = Dio(
+      BaseOptions(
+        followRedirects: true,
+        maxRedirects: 5,
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+      ),
+    )..interceptors.add(PrettyDioLogger( // Pretty Dio Logger added here
+      requestHeader: true,
+      requestBody: true,
+      responseBody: true,
+      responseHeader: false,
+      error: true,
+      compact: true,
+      maxWidth: 90,
+    ));
+
+    const String _tokenKey = 'client_token'; // Key for the client token
+
+    // Helper method to retrieve the token
+    Future<String?> _getToken() async {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getString(_tokenKey);
+    }
+
+    // These IDs must be valid and exist in your backend database
+    final int departureRouteId = 1; // Replace with actual valid departure route ID
+    final int departurePickUpId = 16; // Replace with actual valid departure pick up ID
+    final int returnRouteId = 4;     // Replace with actual valid return route ID
+    final int returnPickUpId = 19;    // Replace with actual valid return pick up ID
+    final int returnDropOffId = 20;   // Replace with actual valid return drop off ID
+
+    // Parse the time and format it to "HH:mm:ss"
+    String formatTime(String time) {
+      final inputFormat = DateFormat('h:mm a'); // e.g., 7:04 AM
+      final outputFormat = DateFormat('HH:mm:ss'); // e.g., 07:04:00
+      final dateTime = inputFormat.parse(time);
+      return outputFormat.format(dateTime);
+    }
+
+    final formattedPickUpTime = formatTime(widget.pickUpTime);
+    final formattedDropOffTime = formatTime(widget.dropOffTime);
+
+
+    // Construct the departure_schedule and return_schedule based on the new format
+    Map<String, String> departureDays = {};
+    for (String day in widget.selectedDaysOfWeek) {
+      departureDays[day.toLowerCase()] = formattedPickUpTime; // Assuming time is the same for all selected days
+    }
+
+    Map<String, String> returnDays = {};
+    for (String day in widget.selectedDaysOfWeek) {
+      returnDays[day.toLowerCase()] = formattedDropOffTime; // Assuming time is the same for all selected days
+    }
+
+    final String departureScheduleJson = jsonEncode(departureDays);
+    final String returnScheduleJson = jsonEncode(returnDays);
+
 
     // Prepare the data to be sent to the API
     final Map<String, dynamic> requestData = {
@@ -76,7 +139,16 @@ class _UniversityBusPaymentContentState extends State<UniversityBusPaymentConten
       "drop_off_time": widget.dropOffTime,
       "selected_days_per_week": widget.selectedDaysOfWeek,
       "package_id": widget.packageId,
-      // Add payment method details based on _isOnlinePaymentSelected
+
+      // Use the actual JSON strings and valid IDs here
+      "departure_schedule": departureScheduleJson,
+      "departure_route_id": departureRouteId,
+      "departure_pick_up_id": departurePickUpId,
+      "return_schedule": returnScheduleJson,
+      "return_route_id": returnRouteId,
+      "return_pick_up_id": returnPickUpId,
+      "return_drop_off_id": returnDropOffId,
+
       "payment_method": _isOnlinePaymentSelected == true ? "online_payment" : "wire_transfer",
       if (_isOnlinePaymentSelected == true) ...{
         "card_first_name": _firstNameController.text,
@@ -91,12 +163,20 @@ class _UniversityBusPaymentContentState extends State<UniversityBusPaymentConten
         // In a real app, you would also send the actual file.
       }
     };
-
+    final token = await _getToken();
+    if (token == null || token.isEmpty) {
+      throw Exception('Authentication token not found. Please log in.');
+    }
     try {
       // Make the POST request
-      final Response response = await dio.post(
-        '${Constants.baseUrl}/v1/subscription/client/uni_bus',
+      final Response response = await _dio.post(
+        '${Constants.baseUrl1}/client/subscriptions/university/submit',
         data: requestData,
+        options: Options(
+          headers: {
+            'Authorization': 'Bearer $token', // Add the Authorization header
+          },
+        ),
       );
 
       // Print the response data

@@ -1,17 +1,43 @@
-// api-service-time.dart (Updated)
-
+import 'package:pretty_dio_logger/pretty_dio_logger.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dio/dio.dart';
 import 'package:intl/intl.dart';
-
 import '../../../app/constants.dart';
-// Removed the conflicting import:
-// import '../../../domain/models/school_bus_subscription/subscription.dart';
-import 'models.dart'; // Assuming Constants.baseUrl is defined here
+import 'models.dart';
+
 
 class ApiServicesUniBus {
-  final Dio _dio = Dio();
+  final Dio _dio = Dio(
+    BaseOptions(
+      followRedirects: true,
+      maxRedirects: 5,
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+    ),
+  )..interceptors.add(PrettyDioLogger(
+    requestHeader: true,
+    requestBody: true,
+    responseBody: true,
+    responseHeader: false,
+    error: true,
+    compact: true,
+    maxWidth: 90,
+  ));
 
-  final String _activeSubscriptionsEndpoint = '${Constants.baseUrl}/v1/subscription/client/uni_bus';
+  static const String _tokenKey = 'client_token';
+
+  // Helper method to retrieve the token
+  Future<String?> _getToken() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_tokenKey);
+  }
+
+  // Changed to a method that accepts universityId
+  String _getActiveSubscriptionsEndpoint(String universityId) {
+    return '${Constants.baseUrl1}/client/subscriptions/university/$universityId';
+  }
 
   ApiServicesUniBus() {
     _dio.interceptors.add(
@@ -27,43 +53,49 @@ class ApiServicesUniBus {
   }
 
 
-  Future<String> fetchUpcomingRideTime(String subscriptionCode) async {
-    try {
+  Future<String> fetchUpcomingRideTime(String subscriptionCode, String universityId) async { // Added universityId parameter
 
-      final response = await _dio.post(_activeSubscriptionsEndpoint);
+    final token = await _getToken();
+    if (token == null || token.isEmpty) {
+      throw Exception('Authentication token not found. Please log in.');
+    }
+
+    try {
+      // Use the method to get the endpoint with the dynamic universityId
+      final response = await _dio.post(_getActiveSubscriptionsEndpoint(universityId),
+        options: Options(
+          headers: {
+            'Authorization': 'Bearer $token',
+          },
+        ),
+      );
 
       if (response.statusCode == 200) {
         final Map<String, dynamic> responseData = response.data;
-
 
         final Map<String, dynamic>? dataWrapper = responseData['data'];
         final List<dynamic>? subscriptionsList = dataWrapper?['subscriptions'];
 
         if (subscriptionsList != null && subscriptionsList.isNotEmpty) {
-
           final Map<String, dynamic>? targetSubscription = subscriptionsList.firstWhere(
                 (sub) => sub['code'] == subscriptionCode,
-            orElse: () => null, // Return null if no matching subscription is found
+            orElse: () => null,
           );
 
           if (targetSubscription != null && targetSubscription.containsKey('time')) {
             final List<dynamic>? times = targetSubscription['time'];
 
             if (times != null && times.isNotEmpty) {
-
               final Map<String, dynamic>? timeEntryForAddressId2 = times.firstWhere(
-                    (timeMap) => timeMap['address_id'] == 2, // Changed back to 2
-                orElse: () => null, // Return null if no entry with address_id 2 is found
+                    (timeMap) => timeMap['address_id'] == 2,
+                orElse: () => null,
               );
 
               if (timeEntryForAddressId2 != null) {
                 final String? dateTimeString = timeEntryForAddressId2['time'] as String?;
 
                 if (dateTimeString != null && dateTimeString.isNotEmpty) {
-                  // Parse the full date-time string.
                   final DateTime parsedDateTime = DateTime.parse(dateTimeString);
-
-                  // Format to only show the clock time (e.g., "04:00 PM").
                   return DateFormat('hh:mm a').format(parsedDateTime);
                 }
               }
@@ -72,7 +104,6 @@ class ApiServicesUniBus {
         }
         return 'Time not available';
       } else {
-        // API returned a non-200 status code.
         throw DioException(
           requestOptions: response.requestOptions,
           response: response,
@@ -80,21 +111,20 @@ class ApiServicesUniBus {
         );
       }
     } on DioException catch (e) {
-      // Handle Dio-specific errors like network issues or server responses with errors.
       if (e.response != null) {
         print('DioError: Server responded with status ${e.response?.statusCode} and data: ${e.response?.data}');
-        return 'Server error: ${e.response?.statusCode}'; // Return a user-friendly server error message.
+        return 'Server error: ${e.response?.statusCode}';
       } else {
         print('DioError: Network or request error: ${e.message}');
-        return 'Network error: ${e.message}'; // Return a user-friendly network error message.
+        return 'Network error: ${e.message}';
       }
     } catch (e) {
-      // Catch any other unexpected errors during parsing or execution.
       print('An unexpected error occurred: $e');
-      return 'Failed to get time due to unexpected error.'; // Generic error message for other exceptions.
+      return 'Failed to get time due to unexpected error.';
     }
   }
 }
+
 class FetchUniBusApiServiceDetails {
 
   Future<UniSubscription> fetchSubscriptionDetails() async {
@@ -102,11 +132,10 @@ class FetchUniBusApiServiceDetails {
 
     try {
       final response = await _dio.post(
-          '${Constants.baseUrl}/v1/subscription/client/uni_bus');
+          '${Constants.baseUrl1}/v1/subscription/client/uni_bus');
 
       if (response.statusCode == 200) {
         final jsonResponse = response.data;
-        // Ensure SubscriptionResponse is from models.dart
         final subscriptionResponse = SubscriptionResponse.fromJson(
             jsonResponse);
         return subscriptionResponse.data.subscription;

@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:dio/dio.dart';
+import 'package:dio/dio.dart'; // Ensure Dio is imported for DioException
 
 import '../../../app/constants.dart';
 import '../../resources/color_manager.dart';
 import '../../resources/routes_manager.dart';
 import '../../resources/strings_manager.dart';
 import '../../resources/values_manager.dart';
-import 'Auth_service.dart';
+import 'Auth_service.dart'; // Make sure this path is correct for AuthServiceForget
 
 
 class ForgetPasswordPage extends StatefulWidget {
@@ -17,7 +17,8 @@ class ForgetPasswordPage extends StatefulWidget {
 }
 
 class _ForgetPasswordPageState extends State<ForgetPasswordPage> {
-  final TextEditingController _PhoneController = TextEditingController();
+  // FIX 1: Renamed _PhoneController to _phoneController for Dart naming conventions
+  final TextEditingController _phoneController = TextEditingController();
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final AuthServiceForget _authService = AuthServiceForget();
 
@@ -25,9 +26,22 @@ class _ForgetPasswordPageState extends State<ForgetPasswordPage> {
 
   @override
   void dispose() {
-    _PhoneController.dispose();
+    // FIX 2: Disposing the correctly named controller
+    _phoneController.dispose();
     super.dispose();
   }
+
+  // Helper method to show SnackBars consistently (already good)
+  void _showSnackBar(String message, {Color? backgroundColor}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: backgroundColor ?? Colors.red, // Default to red for errors
+      ),
+    );
+  }
+
+  // Inside your _ForgetPasswordPageState in forget_password_page.dart
 
   Future<void> _onContinuePressed() async {
     if (_formKey.currentState!.validate()) {
@@ -35,32 +49,21 @@ class _ForgetPasswordPageState extends State<ForgetPasswordPage> {
         _isLoading = true; // Show loading indicator
       });
 
-      final String phoneNumber = _PhoneController.text.trim();
-      // The apiUrl variable here is not used in AuthServiceForget and can be removed if not needed elsewhere.
-      // const String apiUrl ='${Constants.baseUrl}/v1/auth/client/forget_password';
+      // FIX 3: Using the correctly named controller
+      final String phoneNumber = _phoneController.text.trim();
+      // const String apiUrl ='${Constants.baseUrl1}/client/auth/forgot-password'; // This variable is not used and can be removed.
+      // The API URL is now managed within AuthServiceForget
 
-      // Define your 12 headers here. Replace placeholder values with actual ones.
+      // Define necessary headers. Only include what's truly needed for this request.
       final Map<String, dynamic> customHeaders = {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
-        'X-Requested-With': 'XMLHttpRequest',
-        'Authorization': 'Bearer YOUR_AUTH_TOKEN', // IMPORTANT: Replace with your actual token
-        'Custom-Header-1': 'Value1',
-        'Custom-Header-2': 'Value2',
-        'Custom-Header-3': 'Value3',
-        'Custom-Header-4': 'Value4',
-        'Custom-Header-5': 'Value5',
-        'Custom-Header-6': 'Value6',
-        'Custom-Header-7': 'Value7',
-        'Custom-Header-8': 'Value8',
-        'Custom-Header-9': 'Value9',
-        'Custom-Header-10': 'Value10',
-        'Custom-Header-11': 'Value11',
-        'Custom-Header-12': 'Value12',
+        // 'X-Requested-With': 'XMLHttpRequest', // Add if your API specifically requires it
+        // 'Authorization': 'Bearer YOUR_AUTH_TOKEN', // Add if this endpoint requires authentication
       };
 
       try {
-        // Pass the phoneNumber and customHeaders to the service
+        // Call the service method. The service itself will construct the URL and make the POST request.
         Map<String, dynamic> apiResponse = await _authService.sendOtpAndCheckNumber(phoneNumber, customHeaders);
 
         print('\n--- API Response Details ---');
@@ -70,37 +73,35 @@ class _ForgetPasswordPageState extends State<ForgetPasswordPage> {
 
         if (apiResponse['status'] == true) { // Check for status true for success
           // Navigate to OTP screen only on successful OTP send
-          Navigator.pushNamed(context, Routes.OTP);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('OTP sent successfully to: $phoneNumber')),
-          );
+          if (mounted) { // Check if the widget is still mounted before navigating
+            // FIX 4: Ensure phoneNumber is correctly passed as argument
+            Navigator.pushNamed(
+              context,
+              Routes.resetPasswordRoute, // Navigate to resetPasswordRoute
+              arguments: phoneNumber, // Pass the phoneNumber as an argument
+            );
+
+            _showSnackBar('OTP sent successfully to: $phoneNumber', backgroundColor: Colors.green);
+          }
         } else {
           // Handle cases where status is false but no DioException was thrown
           String message = apiResponse['message'] ?? 'Phone number not found or OTP could not be sent.';
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(message)),
-          );
+          _showSnackBar(message, backgroundColor: Colors.orange); // Indicate a non-critical issue
         }
       } on DioException catch (e) {
-        // Handle Dio errors (network issues, API-specific errors like 4xx, 5xx)
+        // This catch block remains the same as it handles DioExceptions re-thrown from AuthServiceForget
         String errorMessage = 'Failed to connect to the server. Please check your internet connection.';
         if (e.response != null) {
-          // Try to parse error message from API response if available
           if (e.response!.data is Map<String, dynamic> && e.response!.data.containsKey('message')) {
             errorMessage = e.response!.data['message'];
           } else {
             errorMessage = 'API error: ${e.response!.statusCode} - ${e.response!.statusMessage}';
           }
         }
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(errorMessage)),
-        );
+        _showSnackBar(errorMessage, backgroundColor: Colors.red);
         print('Error during phone number check: $e');
       } catch (e) {
-        // Handle any other unexpected errors
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('An unexpected error occurred. Please try again.')),
-        );
+        _showSnackBar('An unexpected error occurred. Please try again.', backgroundColor: Colors.red);
         print('Unexpected error: $e');
       } finally {
         setState(() {
@@ -143,7 +144,8 @@ class _ForgetPasswordPageState extends State<ForgetPasswordPage> {
                 ),
                 const SizedBox(height: AppSize.s60),
                 TextFormField(
-                  controller: _PhoneController,
+                  // FIX 5: Using the correctly named controller
+                  controller: _phoneController,
                   keyboardType: TextInputType.phone,
                   decoration: InputDecoration(
                     hintText: AppStrings.MobileNumberHint,
@@ -178,7 +180,8 @@ class _ForgetPasswordPageState extends State<ForgetPasswordPage> {
                     return null;
                   },
                 ),
-                SizedBox(height: AppSize.s32),
+                // FIX 6: Added const where appropriate for performance
+                const SizedBox(height: AppSize.s32),
                 SizedBox(
                   width: double.infinity,
                   height: AppSize.s60,
@@ -192,10 +195,10 @@ class _ForgetPasswordPageState extends State<ForgetPasswordPage> {
                       elevation: 0,
                     ),
                     child: _isLoading
-                        ? CircularProgressIndicator(color: Colors.white)
+                        ? const CircularProgressIndicator(color: Colors.white) // FIX 7: Added const
                         : Text(
                       AppStrings.continueText,
-                      style: TextStyle(
+                      style: const TextStyle( // FIX 8: Added const
                         fontSize: AppSize.s16,
                         color: Colors.white,
                         fontWeight: FontWeight.w600,

@@ -14,15 +14,30 @@ import 'FAQS_model.dart';
 
 class FAQDetailsScreen extends StatefulWidget {
   final int faqId;
+  final int currentPage; // Add currentPage parameter
 
-  const FAQDetailsScreen({super.key, required this.faqId});
+  const FAQDetailsScreen({super.key, required this.faqId, this.currentPage = 1}); // Initialize currentPage
 
   @override
   _FAQDetailsScreenState createState() => _FAQDetailsScreenState();
 }
 
 class _FAQDetailsScreenState extends State<FAQDetailsScreen> {
-  final Dio _dio = Dio(); // Keep Dio instance local or use a provider
+  static final Dio _dio = Dio(BaseOptions(
+    followRedirects: true,
+    maxRedirects: 5,
+    headers: {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+      // 'User-Agent': 'YourApp/1.0.0 (iOS/Android)',
+      // 'Accept-Encoding': 'gzip, deflate, br',
+      // 'Connection': 'keep-alive',
+      // 'Accept-Language': 'en-US,en;q=0.9',
+      // 'Cache-Control': 'no-cache',
+      // 'Pragma': 'no-cache',
+      // 'Origin': Constants.baseUrl1, // Example, adjust if your app has different origins.
+    },
+  ));
   late final AuthService _authService; // Declare AuthService
 
   String _question = 'Loading...';
@@ -66,20 +81,19 @@ class _FAQDetailsScreenState extends State<FAQDetailsScreen> {
         return;
       }
 
-      final Uri baseUrlUri = Uri.parse(Constants.baseUrl1);
-      final String host = baseUrlUri.host;
+      // Host header is often managed by Dio automatically based on the URL.
+      // If you explicitly need it, you can add it, but it's often redundant.
+      // final Uri baseUrlUri = Uri.parse(Constants.baseUrl1);
+      // final String host = baseUrlUri.host;
 
       final response = await _dio.get(
-        '${Constants.baseUrl1}/client/faqs?page=1',
+        '${Constants.baseUrl1}/client/faqs?page=${widget.currentPage}', // Use widget.currentPage
         options: Options(
           headers: {
-            'Host': host,
-            'User-Agent': 'YourApp/1.0.0 (iOS/Android)',
-            'Accept': 'application/json',
-            'Accept-Encoding': 'gzip, deflate, br',
-            'Connection': 'keep-alive',
-            'Accept-Language': 'en-US,en;q=0.9',
+            // 'Host': host, // Can be removed as it's often automatic or part of BaseOptions
             'Authorization': 'Bearer $clientToken',
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',// Authorization is dynamic, so it's set here
           },
         ),
       );

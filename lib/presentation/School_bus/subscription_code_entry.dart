@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tawsilii/presentation/School_bus/school-bus-subscription-details-screen.dart';
 import 'package:tawsilii/presentation/School_bus/suscription_code_notifier.dart';
-
-import '../resources/color_manager.dart';
-
+import 'package:tawsilii/presentation/resources/color_manager.dart';
+import 'package:tawsilii/presentation/profile_setup/welcome_profile/api_service.dart';
 
 class SubscriptionCodeState {
   final bool isLoading;
@@ -32,50 +31,60 @@ class SubscriptionCodeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(subscriptionCodeProvider);
-
-    // Listen for state changes to navigate (This is an alternative approach for navigation)
-    // ref.listen<SubscriptionCodeState>(
-    //   subscriptionCodeProvider,
-    //   (previous, current) {
-    //     if (current.isSuccess) {
-    //       // Navigate to home screen on success
-    //       Navigator.of(context).pushReplacement(
-    //         MaterialPageRoute(builder: (context) => HomeScreen()), // Replace with your Home Screen widget
-    //       );
-    //     }
-    //   },
-    // );
-
+    // Watch the userProfileProvider to get the AsyncValue
+    final userProfileAsyncValue = ref.watch(userProfileProvider); //
 
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
           icon: Icon(Icons.arrow_back),
           onPressed: () {
-            // Handle back button press
             Navigator.pop(context);
           },
         ),
-        title: const Text(""), // Empty title as per design
-        elevation: 0, // No shadow
-        backgroundColor: Colors.transparent, // Transparent app bar
+        title: const Text(""),
+        elevation: 0,
+        backgroundColor: Colors.transparent,
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center, // Align content to the start
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             RichText(
               text:TextSpan(
                 children: [
-                  TextSpan(text:'Welcome,',style:TextStyle(fontSize: 20,fontWeight: FontWeight.w600,color: ColorManager.black)),
-                  TextSpan(text:' Hazem!',style:TextStyle(fontSize: 20,fontWeight: FontWeight.w300,color: ColorManager.black)),
-
+                  TextSpan(text:'Welcome, ',style:TextStyle(fontSize: 20,fontWeight: FontWeight.w600,color: ColorManager.black)),
+                  // Display user name from API here
+                  userProfileAsyncValue.when( //
+                    data: (user) => TextSpan( //
+                      text: user.first_name ?? 'Mark Magdy', //
+                      style: TextStyle( //
+                        fontSize: 20, // Adjusted font size to match "Welcome,"
+                        fontWeight: FontWeight.w300, // Adjusted font weight
+                        color: ColorManager.black, //
+                      ),
+                    ),
+                    loading: () =>  TextSpan( //
+                      text: 'Loading...', //
+                      style: TextStyle( //
+                        fontSize: 20, // Adjusted font size
+                        fontWeight: FontWeight.w300, // Adjusted font weight
+                        color: ColorManager.black, //
+                      ),
+                    ),
+                    error: (err, stack) =>  TextSpan( //
+                      text: 'User Name', //
+                      style: TextStyle( //
+                        fontSize: 20, // Adjusted font size
+                        fontWeight: FontWeight.w300, // Adjusted font weight
+                        color: ColorManager.black, //
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
-
-
             const SizedBox(height: 8),
             const Text(
               "To School Bus Tracking Service.",
@@ -91,7 +100,6 @@ class SubscriptionCodeScreen extends ConsumerWidget {
               child: Row(
                 children: [
                   Image.asset('assets/images/png/Group 625814.png'),
-                  // Icon(Icons.directions_bus, size: 40), // Bus icon
                   SizedBox(width: 10),
                   Expanded(
                     child: Column(
@@ -110,7 +118,6 @@ class SubscriptionCodeScreen extends ConsumerWidget {
                             fontSize: 14,
                             color: Colors.black,
                             fontWeight: FontWeight.w600,
-
                           ),
                         ),
                       ],
@@ -125,14 +132,14 @@ class SubscriptionCodeScreen extends ConsumerWidget {
               width: 345,
               child: Container(
                 decoration: BoxDecoration(
-                  color: ColorManager.BlueNotification, // Light grey background for the text field
+                  color: ColorManager.BlueNotification,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: TextField(
                   controller: _codeController,
                   decoration: const InputDecoration(
                     labelText: "Enter Code",
-                    border: InputBorder.none, // No border
+                    border: InputBorder.none,
                     contentPadding: EdgeInsets.symmetric(horizontal: 23, vertical: 15),
                   ),
                 ),
@@ -147,21 +154,19 @@ class SubscriptionCodeScreen extends ConsumerWidget {
                   ref.read(subscriptionCodeProvider.notifier).onSubmit(
                     _codeController.text,
                     context,
-                    // *** ADD THE THIRD ARGUMENT HERE ***
                         () {
-                      // This callback will be executed on successful verification
                       Navigator.of(context).pushReplacement(
-                        MaterialPageRoute(builder: (context) => SchoolBusSubscriptionDetailsScreen()), // Replace with your Home Screen widget
+                        MaterialPageRoute(builder: (context) => SchoolBusSubscriptionDetailsScreen()),
                       );
                     },
                   );
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: ColorManager.blue, // Blue background for the button
-                  foregroundColor: Colors.white, // White text color
+                  backgroundColor: ColorManager.blue,
+                  foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 15),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20), // Rounded corners
+                    borderRadius: BorderRadius.circular(20),
                   ),
                 ),
                 child: state.isLoading

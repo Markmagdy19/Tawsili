@@ -19,9 +19,26 @@ class FAQSScreen extends StatefulWidget {
 }
 
 class _FAQSScreenState extends State<FAQSScreen> {
-  final Dio _dio = Dio(); // Keep Dio instance local or use a provider if available globally
-  // Initialize AuthService with the local Dio instance for now,
-  // or use Riverpod's ConsumerStatefulWidget if you want to use authServiceProvider.
+  // Initialize Dio with BaseOptions including common headers
+  static final Dio _dio = Dio(BaseOptions(
+    followRedirects: true,
+    maxRedirects: 5,
+    headers: {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+      // Add other common headers here
+      // 'User-Agent': 'YourApp/1.0.0 (iOS/Android)',
+      // 'Accept-Encoding': 'gzip, deflate, br',
+      // 'Connection': 'keep-alive',
+      // 'Accept-Language': 'en-US,en;q=0.9',
+      // 'Cache-Control': 'no-cache',
+      // 'Pragma': 'no-cache',
+      // 'Origin' header is often dynamic and might be better added per request if needed
+      // but for consistency, adding it here. Be mindful if your app has different origins.
+      // 'Origin': Constants.baseUrl1,
+    },
+  ));
+
   late final AuthService _authService;
 
   List<FAQ> _faqs = [];
@@ -33,7 +50,7 @@ class _FAQSScreenState extends State<FAQSScreen> {
   @override
   void initState() {
     super.initState();
-    _authService = AuthService(_dio); // Initialize AuthService here
+    _authService = AuthService(_dio);
 
     _dio.interceptors.add(
       PrettyDioLogger(
@@ -55,7 +72,6 @@ class _FAQSScreenState extends State<FAQSScreen> {
     });
 
     try {
-      // Use AuthService to get the token
       final String? clientToken = await _authService.getToken();
 
       if (clientToken == null) {
@@ -66,20 +82,20 @@ class _FAQSScreenState extends State<FAQSScreen> {
         return;
       }
 
-      final Uri baseUrlUri = Uri.parse(Constants.baseUrl1);
-      final String host = baseUrlUri.host;
-
+      // Headers are now largely managed by BaseOptions,
+      // only specific ones like Authorization might need to be overridden or added
+      // directly in the request options if not static for all requests.
+      // Here, Authorization is dynamic, so it's added here.
       final response = await _dio.get(
         '${Constants.baseUrl1}/client/faqs?page=$_currentPage',
         options: Options(
           headers: {
-            'Host': host,
-            'User-Agent': 'YourApp/1.0.0 (iOS/Android)',
-            'Accept': 'application/json',
-            'Accept-Encoding': 'gzip, deflate, br',
-            'Connection': 'keep-alive',
-            'Accept-Language': 'en-US,en;q=0.9',
             'Authorization': 'Bearer $clientToken',
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            // Note: 'Host' is typically handled by Dio automatically based on the URL.
+            // If you explicitly need it, you can add it, but it's often redundant.
+            // 'Host': Uri.parse(Constants.baseUrl1).host, // Example if you still need it
           },
         ),
       );
@@ -109,7 +125,6 @@ class _FAQSScreenState extends State<FAQSScreen> {
           final faqResponse = FAQResponse.fromJson(responseData);
           setState(() {
             _faqs = faqResponse.data.faqs;
-
             _lastPage = faqResponse.data.pagination.lastPage;
             _isLoading = false;
           });
@@ -246,7 +261,10 @@ class _FAQSScreenState extends State<FAQSScreen> {
               itemBuilder: (context, index) {
                 final faq = _faqs[index];
                 return FAQSListItem(
-                    faqId: faq.id, questionText: faq.question);
+                  faqId: faq.id,
+                  questionText: faq.question,
+                  currentPage: _currentPage, // Pass currentPage here
+                );
               },
             ),
           ),
@@ -277,8 +295,9 @@ class _FAQSScreenState extends State<FAQSScreen> {
 class FAQSListItem extends StatelessWidget {
   final int faqId;
   final String questionText;
+  final int currentPage; // Add currentPage to FAQSListItem
 
-  const FAQSListItem({super.key, required this.faqId, required this.questionText});
+  const FAQSListItem({super.key, required this.faqId, required this.questionText, required this.currentPage}); // Update constructor
 
   @override
   Widget build(BuildContext context) {
@@ -287,7 +306,7 @@ class FAQSListItem extends StatelessWidget {
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => FAQDetailsScreen(faqId: faqId),
+            builder: (context) => FAQDetailsScreen(faqId: faqId, currentPage: currentPage), // Pass currentPage
           ),
         );
         debugPrint('Item tapped! FAQ ID: $faqId');

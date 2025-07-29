@@ -11,8 +11,8 @@ import '../models.dart';
 
 
 class CancelledSubscriptionDetailsScreen extends StatefulWidget {
-  const CancelledSubscriptionDetailsScreen({super.key});
-
+  final String subscriptionId; // Add this line
+  const CancelledSubscriptionDetailsScreen({super.key, required this.subscriptionId});
   @override
   State<CancelledSubscriptionDetailsScreen> createState() => _CancelledSubscriptionDetailsScreenState();
 }
@@ -24,7 +24,7 @@ class _CancelledSubscriptionDetailsScreenState extends State<CancelledSubscripti
   @override
   void initState() {
     super.initState();
-    _subscriptionFuture = _apiService.fetchSubscriptionDetails(); // Use ApiService to fetch data
+    _subscriptionFuture = _apiService.fetchSubscriptionDetails(widget.subscriptionId);
   }
 
   // Helper function to format date strings

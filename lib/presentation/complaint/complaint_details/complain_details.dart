@@ -3,7 +3,7 @@ import 'package:file_picker/file_picker.dart';
 import '../../resources/color_manager.dart';
 import 'package:google_fonts/google_fonts.dart'; // Import for GoogleFonts
 
-import '../test.dart';
+import '../curves&edges.dart';
 
 class ComplaintConfirmationScreen extends StatelessWidget {
   final Map<String, dynamic> complaintDetails;
@@ -12,10 +12,13 @@ class ComplaintConfirmationScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String serviceType = complaintDetails['serviceType'];
-    final String subscriptionId = complaintDetails['subscriptionId'];
+    // Use the correct keys that are passed from ComplaintSupportScreen
+    final String serviceType = complaintDetails['subscription_type']; // Changed from 'serviceType'
+    final String subscriptionId = complaintDetails['subscription_id']; // Changed from 'subscriptionId'
     final String subject = complaintDetails['subject'];
-    final String complainAbout = complaintDetails['complainAbout'];
+    // For 'complainAbout', you'll need to reverse the mapping if you want the string name
+    // For now, we'll display the category_id, or you can pass the string directly from the previous screen.
+    final String complainAbout = complaintDetails['category_id'].toString(); // Changed from 'complainAbout'
     final String description = complaintDetails['description'];
     final List<PlatformFile> attachments =
         complaintDetails['attachments'] ?? [];
@@ -227,7 +230,7 @@ class ComplaintConfirmationScreen extends StatelessWidget {
                       isSelected: false,
                       onTap: () {
 // Navigator.push(context, MaterialPageRoute(builder: (context) => ComplainChatScreen()));
-}
+                      }
 
 
                       ,
@@ -577,7 +580,7 @@ class ComplaintConfirmationScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 4.0),
               child: Row(
                 children: [
-                 Image.asset('assets/images/png/file-upload.png', color: Colors.black87,width: 24,height: 31),
+                  Image.asset('assets/images/png/file-upload.png', color: Colors.black87,width: 24,height: 31),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(

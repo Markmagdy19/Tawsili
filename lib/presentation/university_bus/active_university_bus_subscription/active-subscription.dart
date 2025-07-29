@@ -9,11 +9,13 @@ import 'api_service.dart'; // Import for date formatting
 class ActiveUniversityBusSubscription extends StatefulWidget {
   final String subscriptionTitle;
   final String subscriptionId;
+  final String universityId; // Add universityId here
 
   const ActiveUniversityBusSubscription({
     super.key,
     required this.subscriptionTitle,
     required this.subscriptionId,
+    required this.universityId, // Make it required
   });
 
   @override
@@ -38,6 +40,7 @@ class _ActiveUniversityBusSubscriptionState
     try {
       final time = await _apiService.fetchUpcomingRideTime(
         widget.subscriptionId,
+        widget.universityId, // Pass the universityId here
       );
       setState(() {
         _upcomingRideTime = time;

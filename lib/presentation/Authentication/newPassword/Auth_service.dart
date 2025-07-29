@@ -5,25 +5,32 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/constants.dart';
 
 class ApiServiceReset {
-  final Dio _dio;
+  // Make _dio static final and initialize it with BaseOptions
+  static final Dio _dio = Dio(
+    BaseOptions(
+      followRedirects: true,
+      maxRedirects: 5,
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+    ),
+  );
 
-
-
-  ApiServiceReset() : _dio = Dio() {
+  ApiServiceReset() {
     if (kDebugMode) {
       _dio.interceptors.add(LogInterceptor(requestBody: true, responseBody: true, error: true));
     }
   }
 
-  Future<Map<String, dynamic>> resetPassword(String newPassword, String confirmPassword) async {
+  Future<Map<String, dynamic>> resetPassword(String newPassword, String confirmPassword, String phone) async {
     try {
       final response = await _dio.post(
-        '${Constants.baseUrl}/v1/auth/client/new_password',
-
-
+        '${Constants.baseUrl1}/client/auth/reset-password',
         data: {
           'new_password': newPassword,
           'confirm_password': confirmPassword,
+          'phone': phone,
         },
       );
 
@@ -54,13 +61,6 @@ class ApiServiceReset {
     }
   }
 }
-
-
-
-
-
-
-
 
 final apiServiceProvider = Provider<ApiServiceReset>((ref) {
   return ApiServiceReset();
@@ -99,11 +99,11 @@ class ResetPasswordNotifier extends StateNotifier<ResetPasswordState> {
     state = state.copyWith(message: null, isSuccess: null);
   }
 
-  Future<void> submitPasswordReset(String newPassword, String confirmPassword) async {
+  Future<void> submitPasswordReset(String newPassword, String confirmPassword, String phone) async {
     state = state.copyWith(isSubmitting: true, message: null, isSuccess: null);
 
     try {
-      final result = await _apiService.resetPassword(newPassword, confirmPassword);
+      final result = await _apiService.resetPassword(newPassword, confirmPassword, phone);
 
       state = state.copyWith(
         isSubmitting: false,

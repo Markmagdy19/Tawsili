@@ -218,7 +218,7 @@ class _RideLogsHistoryScreenState extends State<RideLogsHistoryScreen> {
             Row(
               children: [
                 Expanded(
-                  child: Row( // Changed to Row to place Date & Time beside its title
+                  child: Row(
                     children: [
                       Text(
                         'Date & Time',
@@ -227,7 +227,7 @@ class _RideLogsHistoryScreenState extends State<RideLogsHistoryScreen> {
                           fontFamily: 'Poppins',
                         ),
                       ),
-                      const SizedBox(width: 120.0), // Space between title and value
+                      const Spacer(), // Replaced SizedBox with Spacer to prevent overflow
                       Text(
                         '${log.date} ${log.time}',
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
