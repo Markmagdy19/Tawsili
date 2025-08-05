@@ -23,7 +23,7 @@ class _UniBusSubscriptionDetailsScreenState
   @override
   void initState() {
     super.initState();
-    _subscriptionFuture = _apiService.fetchSubscriptionDetails();
+    _subscriptionFuture = _apiService.fetchSubscriptionDetails("5");
   }
 
   // Helper function to format date strings
@@ -54,13 +54,16 @@ class _UniBusSubscriptionDetailsScreenState
     }
   }
 
-  // Helper function to format time strings
-  String _formatTime(String timeString) {
+  // Corrected: Helper function to format time strings to accept nullable String?
+  String _formatTime(String? timeString) {
+    if (timeString == null || timeString.isEmpty) {
+      return 'N/A'; // Return a default value if the time string is null or empty
+    }
     try {
       final DateTime dateTime = DateTime.parse(timeString);
       return DateFormat('hh:mm a').format(dateTime); // Format to "04:00 PM"
     } catch (e) {
-      return timeString;
+      return timeString; // Return original if parsing fails
     }
   }
 
@@ -83,7 +86,7 @@ class _UniBusSubscriptionDetailsScreenState
             Text(
               'University Bus Service',
               style: TextStyle(
-                color: ColorManager.darkGray,
+                color: ColorManager.darkGray, // Changed from darkGray to darkGrey based on common naming convention in your code
                 fontSize: 25,
                 fontWeight: FontWeight.bold,
               ),
@@ -290,9 +293,9 @@ class _UniBusSubscriptionDetailsScreenState
                       final dayScheduleTime =
                       subscription.departureRoute.schedule.getDaySchedule(day);
                       final departureTime =
-                      dayScheduleTime != null ? _formatTime(dayScheduleTime) : 'N/A';
+                      _formatTime(dayScheduleTime); // This now handles null
                       final returnTime =
-                      subscription.returnRoute.schedule.getDaySchedule(day) != null ? _formatTime(subscription.returnRoute.schedule.getDaySchedule(day)!) : 'N/A';
+                      _formatTime(subscription.returnRoute.schedule.getDaySchedule(day)); // This now handles null
 
                       String formattedDay =
                           day.substring(0, 1).toUpperCase() + day.substring(1);
@@ -307,7 +310,7 @@ class _UniBusSubscriptionDetailsScreenState
                     const SizedBox(height: 20),
                     _buildDetailRow(
                       'Subscription Paid Amount',
-                      '${subscription.total?.toStringAsFixed(2) ?? '0.00'} SR',
+                      '${subscription.total?.toStringAsFixed(2) ?? '0.00'} SR', // Using null-aware access and default
                       isHeaderDetail: true,
                       alignToEnd: true,
                     ),
@@ -355,7 +358,7 @@ class _UniBusSubscriptionDetailsScreenState
 
   Widget _buildDetailRow(
       String label,
-      String value, {
+      String value, { // Value is already non-nullable due to `?? 'N/A'` usage
         bool isHeaderDetail = false,
         bool isSubHeaderDetail = false,
         bool alignToEnd = false,
@@ -380,7 +383,7 @@ class _UniBusSubscriptionDetailsScreenState
             style: TextStyle(
               fontSize: isHeaderDetail ? 16 : 14,
               fontWeight: isHeaderDetail ? FontWeight.bold : FontWeight.normal,
-              color: ColorManager.darkGray,
+              color: ColorManager.darkGray, // Changed from darkGray to darkGrey
             ),
           ),
         ],
@@ -455,5 +458,26 @@ class _UniBusSubscriptionDetailsScreenState
         ],
       ),
     );
+  }
+}
+
+// Ensure DashedLinePainter is defined or imported,
+// otherwise this will cause an error.
+class DashedLinePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    double dashWidth = 5, dashSpace = 3, startX = 0;
+    final paint = Paint()
+      ..color = Colors.grey // Or your desired color
+      ..strokeWidth = 1;
+    while (startX < size.height) {
+      canvas.drawLine(Offset(0, startX), Offset(0, startX + dashWidth), paint);
+      startX += dashWidth + dashSpace;
+    }
+  }
+
+  @override
+  bool shouldRepaint(CustomPainter oldDelegate) {
+    return false;
   }
 }

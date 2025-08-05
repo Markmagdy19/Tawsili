@@ -2,9 +2,14 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:dio/dio.dart';
 import '../../app/constants.dart';
-import 'package:pretty_dio_logger/pretty_dio_logger.dart'; // Added PrettyDioLogger import
-import 'package:shared_preferences/shared_preferences.dart'; // Import SharedPreferences
+import 'package:pretty_dio_logger/pretty_dio_logger.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:io';
 
+import '../../domain/models/user.dart';
+import '../Authentication/Login/auth_service-login.dart';
+
+// Dio Provider (can be shared across multiple services)
 final dioProvider = Provider<Dio>((ref) {
   return Dio(BaseOptions(
     connectTimeout: const Duration(seconds: 30),
@@ -12,23 +17,19 @@ final dioProvider = Provider<Dio>((ref) {
   ));
 });
 
-final apiServiceProvider = Provider<ApiService>((ref) {
-  return ApiService(ref.read(dioProvider));
-});
-
-class ApiService {
-  final Dio _dio; // Removed direct initialization here
-
+// UpdateApiService: Handles all API calls related to profile updates
+class UpdateApiService {
+  final Dio _dio;
   static const String _tokenKey = 'client_token'; // Key for the client token
 
-  ApiService(this._dio) { // Initialize _dio in the constructor
+  UpdateApiService(this._dio) {
     _dio.options = BaseOptions(
       followRedirects: true,
       maxRedirects: 5,
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
-        'Accept-Language': 'en', // Added Accept-Language header
+        'Accept-Language': 'en',
       },
     );
     _dio.interceptors.add(PrettyDioLogger(
@@ -42,118 +43,298 @@ class ApiService {
     ));
   }
 
-  // Helper method to retrieve the token
   Future<String?> _getToken() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(_tokenKey);
   }
 
-  Future<Response> submitProfile(dynamic profileData) async {
+  Future<Response> updateProfile({
+    required String firstName,
+    required String lastName,
+    required String email,
+    required String phone,
+    String? address,
+    int? defaultPaymentMethod,
+    File? profilePicture,
+    String? gender,
+    String? birthDate,
+    String? preferredLanguage,
+  }) async {
     final token = await _getToken();
     if (token == null || token.isEmpty) {
       throw Exception('Authentication token not found. Please log in.');
     }
+
     try {
-      final response = await _dio.put(
+      FormData formData = FormData.fromMap({
+        'first_name': firstName, // Changed from 'firstName' to 'first_name'
+        'last_name': lastName,   // Changed from 'lastName' to 'last_name'
+        'email': email,
+        'phone': phone,          // Changed from 'phoneNumber' to 'phone'
+        if (address != null && address.isNotEmpty) 'address': address,
+        if (defaultPaymentMethod != null) 'defaultPaymentMethod': defaultPaymentMethod,
+        if (gender != null && gender.isNotEmpty) 'gender': gender,
+        if (birthDate != null && birthDate.isNotEmpty) 'birthDate': birthDate,
+        if (preferredLanguage != null && preferredLanguage.isNotEmpty) 'preferredLanguage': preferredLanguage,
+        if (profilePicture != null)
+          'profileImage': await MultipartFile.fromFile(
+            profilePicture.path,
+            filename: profilePicture.path.split('/').last,
+          ),
+      });
+
+      _dio.options.headers['Content-Type'] = 'multipart/form-data';
+      _dio.options.headers['Authorization'] = 'Bearer $token';
+
+      final response = await _dio.post(
         '${Constants.baseUrl1}/client/edit-profile',
-        data: profileData,
-        options: Options(
-          headers: {
-            'Content-Type': 'multipart/form-data',
-          },
-        ),
+        data: formData,
       );
       return response;
     } on DioException catch (e) {
-      if (e.response != null) {
-        final statusCode = e.response!.statusCode;
-        final errorData = e.response!.data;
-
-        if (statusCode == 404) {
-          throw 'Endpoint not found. Please check the API URL';
-        } else if (errorData is Map && errorData.containsKey('message')) {
-          throw errorData['message'];
-        } else {
-          throw 'Server error: $statusCode';
-        }
-      } else {
-        throw 'Network error: ${e.message}';
+      debugPrint('Dio error in UpdateApiService: $e');
+      debugPrint('Response data: ${e.response?.data}');
+      if (e.response != null && e.response!.data != null && e.response!.data is Map && e.response!.data.containsKey('message')) {
+        throw e.response!.data['message'];
       }
+      throw 'Failed to update profile: ${e.message}';
+    } catch (e) {
+      debugPrint('General error in UpdateApiService: $e');
+      throw 'An unexpected error occurred: $e';
     }
   }
 }
 
-class ProfileState {
+// ProfileUpdateState: Represents the state of a profile update operation
+class ProfileUpdateState {
   final bool isLoading;
-  final String? error;
+  final String? errorMessage;
   final bool isSuccess;
+  final int? statusCode;
+  final String? statusMessage;
+  final dynamic responseData;
 
-  ProfileState({
+  ProfileUpdateState({
     this.isLoading = false,
-    this.error,
+    this.errorMessage,
     this.isSuccess = false,
+    this.statusCode,
+    this.statusMessage,
+    this.responseData,
   });
 
-  ProfileState copyWith({
+  ProfileUpdateState copyWith({
     bool? isLoading,
-    String? error,
+    String? errorMessage,
     bool? isSuccess,
+    int? statusCode,
+    String? statusMessage,
+    dynamic responseData,
   }) {
-    return ProfileState(
+    return ProfileUpdateState(
       isLoading: isLoading ?? this.isLoading,
-      error: error ?? this.error,
+      errorMessage: errorMessage ?? this.errorMessage,
       isSuccess: isSuccess ?? this.isSuccess,
+      statusCode: statusCode ?? this.statusCode,
+      statusMessage: statusMessage ?? this.statusMessage,
+      responseData: responseData ?? this.responseData,
     );
   }
 }
 
-class ProfileNotifier extends StateNotifier<ProfileState> {
-  final Ref ref;
 
-  ProfileNotifier(this.ref) : super(ProfileState());
 
-  Future<void> submitProfile(Map<String, dynamic> profileData) async {
+class ProfileUpdateNotifier extends StateNotifier<ProfileUpdateState> {
+  final UpdateApiService _updateApiService;
+
+  ProfileUpdateNotifier(this._updateApiService) : super(ProfileUpdateState());
+
+  Future<void> updateProfile({
+    required String firstName,
+    required String lastName,
+    required String email,
+    required String phone,
+    String? address,
+    int? defaultPaymentMethod,
+    File? profilePicture,
+    String? gender,
+    String? birthDate,
+    String? preferredLanguage,
+    double? addressLat,
+    double? addressLng,
+
+  }) async {
     try {
-      state = state.copyWith(isLoading: true, error: null, isSuccess: false);
+      state = state.copyWith(isLoading: true, errorMessage: null, isSuccess: false);
 
-      dynamic dataToSend;
-      if (profileData['profileImage'] != null) {
-        dataToSend = FormData.fromMap({
-          'firstName': profileData['firstName'],
-          'lastName': profileData['lastName'],
-          'email': profileData['email'],
-          'phoneNumber': profileData['phoneNumber'],
-          'gender': profileData['gender'],
-          'birthDate': profileData['birthDate'],
-          'preferredLanguage': profileData['preferredLanguage'],
-          'profileImage': await MultipartFile.fromFile(
-            profileData['profileImage'],
-            filename: 'profile_${DateTime.now().millisecondsSinceEpoch}.jpg',
-          ),
-        });
-      } else {
-        dataToSend = profileData;
-      }
-
-      await ref.read(apiServiceProvider).submitProfile(dataToSend);
-      state = state.copyWith(isLoading: false, isSuccess: true);
-    } catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        error: e.toString(),
+      final response = await _updateApiService.updateProfile(
+        firstName: firstName,
+        lastName: lastName,
+        email: email,
+        phone: phone,
+        address: address,
+        defaultPaymentMethod: defaultPaymentMethod,
+        profilePicture: profilePicture,
+        gender: gender,
+        birthDate: birthDate,
+        preferredLanguage: preferredLanguage,
       );
 
-      if (e.toString().contains('404')) {
-        debugPrint('API endpoint not found. Please check the URL');
+      state = state.copyWith(
+        isLoading: false,
+        isSuccess: true,
+        statusCode: response.statusCode,
+        statusMessage: response.statusMessage,
+        responseData: response.data,
+      );
+    } on DioException catch (e) {
+      debugPrint('Dio error in ProfileUpdateNotifier: $e');
+      debugPrint('Response data: ${e.response?.data}');
+      String? errorMessage;
+      if (e.response != null && e.response!.data != null && e.response!.data is Map && e.response!.data.containsKey('message')) {
+        errorMessage = e.response!.data['message'];
+      } else {
+        errorMessage = e.message;
       }
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: errorMessage ?? 'An unknown error occurred',
+        statusCode: e.response?.statusCode,
+        statusMessage: e.response?.statusMessage,
+        responseData: e.response?.data,
+      );
+    } catch (e) {
+      debugPrint('General error in ProfileUpdateNotifier: $e');
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: e.toString(),
+      );
     }
   }
 
   void resetState() {
-    state = ProfileState();
+    state = ProfileUpdateState();
   }
 }
 
-final profileNotifierProvider = StateNotifierProvider<ProfileNotifier, ProfileState>((ref) {
-  return ProfileNotifier(ref);
+// Riverpod Provider for UpdateApiService
+final updateApiServiceProvider = Provider<UpdateApiService>((ref) {
+  return UpdateApiService(ref.read(dioProviderr));
+});
+
+// Riverpod Provider for ProfileUpdateNotifier
+final profileUpdateNotifierProvider = StateNotifierProvider<ProfileUpdateNotifier, ProfileUpdateState>((ref) {
+  final updateApiService = ref.watch(updateApiServiceProvider);
+  return ProfileUpdateNotifier(updateApiService);
+});
+
+
+
+
+
+////////////////////////////////////////////////////////////////
+
+
+
+
+
+class UserApiService {
+  final Dio _dio;
+  final AuthService _authService;
+
+  UserApiService(this._dio, this._authService);
+
+  Future<User> fetchUserProfile() async {
+    try {
+      final user = await _authService.getUserProfileFromLocal();
+      if (user == null) {
+        throw Exception('User profile not found locally. Please log in again.');
+      }
+      return user;
+    } catch (e) {
+      print('Error retrieving user profile from local storage: $e');
+      throw Exception('Failed to load user profile: $e');
+    }
+  }
+
+  Future<User> completeProfile({
+    File? profilePicture,
+    required bool enableNotifications,
+    required String preferredLanguage,
+  }) async {
+    try {
+      final String? token = await _authService.getToken(); // Assuming you have a method to get the token
+      if (token == null) {
+        throw Exception('Authentication token not found. Please log in again.');
+      }
+
+      FormData formData = FormData.fromMap({
+        'enable_notifications': enableNotifications ? 1 : 0,
+        'preferred_lang': preferredLanguage, // Changed from 'preferred_language' to 'preferred_lang'
+      });
+
+      if (profilePicture != null) {
+        formData.files.add(MapEntry(
+          'profile_picture',
+          await MultipartFile.fromFile(profilePicture.path, filename: profilePicture.path.split('/').last),
+        ));
+      }
+
+      final response = await _dio.post(
+        '${Constants.baseUrl1}/client/complete-profile',
+        data: formData,
+        options: Options(
+          headers: {
+            'Authorization': 'Bearer $token',
+            'Content-Type': 'multipart/form-data',
+          },
+        ),
+      );
+
+      if (response.statusCode == 200) {
+        // Assuming your API returns the updated user object
+        return User.fromJson(response.data);
+      } else {
+        throw Exception('Failed to complete profile: ${response.statusCode} ${response.statusMessage}');
+      }
+    } catch (e) {
+      print('Error completing profile: $e');
+      throw Exception('Failed to complete profile: $e');
+    }
+  }
+}
+
+final dioProviderr = Provider<Dio>((ref) {
+  final dio = Dio(BaseOptions(
+    connectTimeout: const Duration(seconds: 10),
+    receiveTimeout: const Duration(seconds: 10),
+    headers: {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+    },
+  ));
+
+  dio.interceptors.add(
+    PrettyDioLogger(
+      requestHeader: true,
+      requestBody: true,
+      responseBody: true,
+      responseHeader: false,
+      error: true,
+      compact: false,
+    ),
+  );
+
+  return dio;
+});
+
+final userApiServiceProvider = Provider<UserApiService>((ref) {
+  final dio = ref.read(dioProviderr);
+  final authService = ref.read(authServiceProvider);
+  return UserApiService(dio, authService);
+});
+
+final userProfileProvider = FutureProvider<User>((ref) async {
+  final userApiService = ref.read(userApiServiceProvider);
+  return userApiService.fetchUserProfile();
 });

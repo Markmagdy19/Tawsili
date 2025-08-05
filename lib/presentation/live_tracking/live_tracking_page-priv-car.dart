@@ -149,7 +149,7 @@ class _LiveTrackingPageState extends State<LiveTrackingPage> {
 
   // This will now primarily manage the transition to final destination
   void startVehicleSimulation() {
-    _vehicleMovementTimer = Timer.periodic(const Duration(seconds: 3), (timer) {
+    _vehicleMovementTimer = Timer.periodic(const Duration(seconds: 5), (timer) {
       if (userLocation == null) return;
 
       // Calculate distance between vehicle and user

@@ -1,16 +1,15 @@
+// profile_provider.dart
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:dio/dio.dart';
+import '../profile_Notifier.dart'; // Ensure this import points to the correct file containing ApiService and UpdateApiService
 
-import 'api_service.dart'; // Corrected import for ApiService
-
-// State for our profile update operation
 class ProfileUpdateState {
   final bool isLoading;
   final String? errorMessage;
   final bool isSuccess;
-  final int? statusCode; // New: To store HTTP status code
-  final String? statusMessage; // New: To store HTTP status message
-  final dynamic responseData; // New: To store actual response data
+  final int? statusCode;
+  final String? statusMessage;
+  final dynamic responseData;
 
   ProfileUpdateState({
     this.isLoading = false,
@@ -42,12 +41,16 @@ class ProfileUpdateState {
 
 // Notifier to manage the profile update state
 class ProfileNotifier extends StateNotifier<ProfileUpdateState> {
-  final ApiService _apiService;
+  // We no longer need ApiService here if its only purpose was to provide Dio.
+  // If ApiService has other methods ProfileNotifier uses, keep it.
+  // For this fix, let's assume UpdateApiService is the primary API interaction here.
+  final UpdateApiService _updateApiService; // Now directly inject UpdateApiService
 
-  ProfileNotifier(this._apiService) : super(ProfileUpdateState());
+  ProfileNotifier(this._updateApiService) : super(ProfileUpdateState()); // Constructor takes UpdateApiService directly
 
   Future<void> updateProfile({
-    required String fullName,
+    required String firstName,
+    required String lastName,
     required String email,
     required String phone,
     String? address,
@@ -57,13 +60,14 @@ class ProfileNotifier extends StateNotifier<ProfileUpdateState> {
       isLoading: true,
       errorMessage: null,
       isSuccess: false,
-      statusCode: null, // Reset previous response details
+      statusCode: null,
       statusMessage: null,
       responseData: null,
     );
     try {
-      final response = await _apiService.updateProfile( // Capture the response
-        fullName: fullName,
+      final response = await _updateApiService.updateProfile( // Use the correctly initialized _updateApiService
+        firstName: firstName,
+        lastName: lastName,
         email: email,
         phone: phone,
         address: address,
@@ -72,9 +76,9 @@ class ProfileNotifier extends StateNotifier<ProfileUpdateState> {
       state = state.copyWith(
         isLoading: false,
         isSuccess: true,
-        statusCode: response.statusCode, // Store status code
-        statusMessage: response.statusMessage, // Store status message
-        responseData: response.data, // Store response data
+        statusCode: response.statusCode,
+        statusMessage: response.statusMessage,
+        responseData: response.data,
       );
     } catch (e) {
       state = state.copyWith(isLoading: false, errorMessage: e.toString());
@@ -89,13 +93,19 @@ class ProfileNotifier extends StateNotifier<ProfileUpdateState> {
 // Providers for Riverpod
 final dioProvider = Provider<Dio>((ref) => Dio());
 
-final apiServiceProvider = Provider<ApiService>((ref) {
+final apiServiceProvider = Provider<UpdateApiService>((ref) {
   final dio = ref.watch(dioProvider);
-  return ApiService(dio);
+  return UpdateApiService(dio);
+});
+
+// New provider for UpdateApiService
+final updateApiServiceProvider = Provider<UpdateApiService>((ref) {
+  final dio = ref.watch(dioProvider); // Get the Dio instance from dioProvider
+  return UpdateApiService(dio);
 });
 
 final profileNotifierProvider =
 StateNotifierProvider<ProfileNotifier, ProfileUpdateState>((ref) {
-  final apiService = ref.watch(apiServiceProvider);
-  return ProfileNotifier(apiService);
+  final updateApiService = ref.watch(updateApiServiceProvider); // Watch the new provider
+  return ProfileNotifier(updateApiService); // Pass UpdateApiService directly
 });

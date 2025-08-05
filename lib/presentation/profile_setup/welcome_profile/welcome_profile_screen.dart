@@ -5,12 +5,13 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:tawsilii/presentation/profile_setup/welcome_profile/api_service.dart';
-
 import '../../resources/color_manager.dart';
 import '../../resources/language/language_manager.dart';
 import '../../resources/language/language_notifier.dart';
 import '../../resources/routes_manager.dart';
+import 'package:tawsilii/presentation/profile_setup/profile_Notifier.dart'; // Ensure this path is correct
+
+
 
 class WelcomeScreen extends ConsumerStatefulWidget {
   const WelcomeScreen({super.key});
@@ -21,33 +22,32 @@ class WelcomeScreen extends ConsumerStatefulWidget {
 
 class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
   bool _notificationsEnabled = true;
-  late String _selectedLanguage; // Stores 'English' or 'العربية' for UI radio button selection
+  late String _selectedLanguage;
   File? _profileImage;
-  final _formKey = GlobalKey<FormState>();
+  // final _formKey = GlobalKey<FormState>(); // This is not used in the provided code
 
   @override
   void initState() {
     super.initState();
-    _selectedLanguage = ''; // Initialize to empty string, didChangeDependencies will set it
-    print('DEBUG: [WelcomeScreen] initState called.'); // Debug print
+    _selectedLanguage = '';
+    print('DEBUG: [WelcomeScreen] initState called.');
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final currentLocaleCode = context.locale.languageCode;
-    print('DEBUG: [WelcomeScreen] didChangeDependencies: context.locale.languageCode is: ${currentLocaleCode}'); // Debug print
+    print('DEBUG: [WelcomeScreen] didChangeDependencies: context.locale.languageCode is: ${currentLocaleCode}');
 
-    // Map the language code ('en' or 'ar') to the display string ('English' or 'العربية')
     final newSelectedLanguage =
-    (currentLocaleCode == ENGLISH_CODE) // Use constants from language_manager.dart
+    (currentLocaleCode == ENGLISH_CODE)
         ? 'English'
         : 'العربية';
 
     if (_selectedLanguage != newSelectedLanguage) {
       setState(() {
         _selectedLanguage = newSelectedLanguage;
-        print('DEBUG: [WelcomeScreen] _selectedLanguage updated to $_selectedLanguage for UI.'); // Debug print
+        print('DEBUG: [WelcomeScreen] _selectedLanguage updated to $_selectedLanguage for UI.');
       });
     }
   }
@@ -65,9 +65,29 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    print('DEBUG: [WelcomeScreen] build called. Current _selectedLanguage for UI: $_selectedLanguage'); // Debug print
+    print('DEBUG: [WelcomeScreen] build called. Current _selectedLanguage for UI: $_selectedLanguage');
     final localeNotifier = ref.read(localeProvider.notifier);
     final userProfileAsyncValue = ref.watch(userProfileProvider);
+    final profileUpdateNotifier = ref.read(profileUpdateNotifierProvider.notifier);
+    final profileUpdateState = ref.watch(profileUpdateNotifierProvider);
+    final userApiService = ref.read(userApiServiceProvider); // Get the userApiService
+
+    // Listen to profile update state changes for feedback
+    ref.listen<ProfileUpdateState>(profileUpdateNotifierProvider, (previous, current) {
+      if (current.isSuccess) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Profile updated successfully!')),
+        );
+        Navigator.pushNamed(context, Routes.HomeRoute);
+        profileUpdateNotifier.resetState();
+      } else if (current.errorMessage != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error updating profile: ${current.errorMessage}')),
+        );
+        profileUpdateNotifier.resetState();
+      }
+    });
+
 
     return Scaffold(
       body: SingleChildScrollView(
@@ -90,13 +110,13 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                           ),
                           children: [
                             TextSpan(
-                              text: 'Welcome, '.tr(), // Use .tr() if this is meant to be translated too
+                              text: 'Welcome, '.tr(),
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
                             TextSpan(
-                              text: user.first_name ?? 'there'.tr(), // Use .tr()
+                              text: user.first_name ?? 'there'.tr(),
                             ),
                           ],
                         ),
@@ -145,7 +165,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                     ),
                     SizedBox(height: 20),
                     Text(
-                      user.first_name ?? 'no_name_provided'.tr(), // Use .tr() for default text
+                      user.first_name ?? 'no_name_provided'.tr(),
                       style:  TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.bold,
@@ -154,19 +174,19 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                     ),
                     SizedBox(height: 4),
                     Text(
-                      user.email ?? 'no_email_provided'.tr(), // Use .tr() for default text
+                      user.email ?? 'no_email_provided'.tr(),
                       style: TextStyle(fontSize: 14, color: ColorManager.darkGray),
                     ),
                     SizedBox(height: 4),
                     Text(
-                      user.phone ?? 'no_phone_number_provided'.tr(), // Use .tr() for default text
+                      user.phone ?? 'no_phone_number_provided'.tr(),
                       style: TextStyle(fontSize: 14, color: ColorManager.darkGray),
                     ),
                   ],
                 ),
               ),
-              loading: () => Center(child: CircularProgressIndicator()),
-              error: (err, stack) => Center(child: Text('Error loading profile: ${err}')),
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (err, stack) => Center(child: Text('Error loading profile: $err')),
             ),
 
             Padding(
@@ -268,8 +288,8 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                       if (value != null) {
                         setState(() {
                           _selectedLanguage = value;
-                          print('DEBUG: [WelcomeScreen] English radio selected. Calling setLocale with ENGLISH_LOCAL.'); // Debug print
-                          localeNotifier.setLocale(context, ENGLISH_LOCAL); // Use constant
+                          print('DEBUG: [WelcomeScreen] English radio selected. Calling setLocale with ENGLISH_LOCAL.');
+                          localeNotifier.setLocale(context, ENGLISH_LOCAL);
                         });
                       }
                     },
@@ -294,8 +314,8 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                       if (value != null) {
                         setState(() {
                           _selectedLanguage = value;
-                          print('DEBUG: [WelcomeScreen] Arabic radio selected. Calling setLocale with ARABIC_LOCAL.'); // Debug print
-                          localeNotifier.setLocale(context, ARABIC_LOCAL); // Use constant
+                          print('DEBUG: [WelcomeScreen] Arabic radio selected. Calling setLocale with ARABIC_LOCAL.');
+                          localeNotifier.setLocale(context, ARABIC_LOCAL);
                         });
                       }
                     },
@@ -321,13 +341,32 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
                       TextButton(
-                        onPressed: () {
-                          Navigator.pushNamed(context, Routes.HomeRoute);
+                        onPressed: profileUpdateState.isLoading ? null : () async {
+                          // Determine the preferred language code ('en' or 'ar')
+                          final String preferredLangCode = context.locale.languageCode;
+
+                          try {
+                            await userApiService.completeProfile(
+                              profilePicture: _profileImage,
+                              enableNotifications: _notificationsEnabled,
+                              preferredLanguage: preferredLangCode,
+                            );
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Profile completed successfully!')),
+                            );
+                            Navigator.pushNamed(context, Routes.HomeRoute);
+                          } catch (e) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Error completing profile: $e')),
+                            );
+                          }
                         },
                         style: TextButton.styleFrom(
                           foregroundColor: ColorManager.blue,
                         ),
-                        child: Row(
+                        child: profileUpdateState.isLoading // Show loading indicator in button
+                            ? const CircularProgressIndicator(color: Colors.white)
+                            : Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(

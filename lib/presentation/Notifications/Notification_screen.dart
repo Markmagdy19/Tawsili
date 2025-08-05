@@ -2,20 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'dart:async';
 import 'package:firebase_messaging/firebase_messaging.dart';
- import 'package:tawsilii/presentation/Notifications/Api-service.dart'; // Old import
-import 'package:shared_preferences/shared_preferences.dart'; // Import SharedPreferences
-import 'package:flutter_riverpod/flutter_riverpod.dart'; // Import Riverpod
+import 'package:tawsilii/presentation/Notifications/Api-service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../Authentication/Login/auth_service-login.dart';
 import '../resources/color_manager.dart';
-import '../resources/routes_manager.dart';
+import '../resources/routes_manager.dart'; // Make sure this is imported
 import '../../domain/models/Notification/model.dart';
 
 // Define the NotificationApiService provider here or in a central providers.dart file
 // This is crucial for fixing the error.
 final notificationApiServiceProvider = Provider<NotificationApiService>((ref) {
-  final authService = ref.watch(authServiceProvider); // Get AuthService from its provider
-  return NotificationApiService(authService); // Pass it to NotificationApiService
+  final authService = ref.watch(authServiceProvider);
+  return NotificationApiService(authService);
 });
 
 
@@ -405,21 +405,38 @@ class NotificationCard extends StatelessWidget {
 
     return InkWell(
       onTap: () {
-        if (notification.routeName != null) {
+        // Existing routeName logic takes precedence
+        if (notification.routeName != null && notification.routeName!.isNotEmpty) {
           Navigator.of(context).pushNamed(notification.routeName!);
         } else {
+          // New switch case for navigation based on notification type
           switch (notification.type) {
             case NotificationType.subscribed:
             case NotificationType.subscriptionExpired:
             case NotificationType.subscriptionCancelled:
+            // Navigate to a subscription details screen, passing the notification data
+              Navigator.of(context).pushNamed(Routes.PrivCardetailsRoute, arguments: notification);
+              break;
             case NotificationType.upcomingRide:
             case NotificationType.vehicleOnWay:
-            case NotificationType.driverMessage:
             case NotificationType.arrivedDestination:
-            case NotificationType.public: // Added for the new notification type
+
+              Navigator.of(context).pushNamed(Routes.RideDetailsprivRoute, arguments: notification);
+              break;
+            case NotificationType.driverMessage:
+
+              Navigator.of(context).pushNamed(Routes.chatDriverRoute, arguments: notification);
+              break;
+            case NotificationType.public:
+
+              Navigator.of(context).pushNamed(Routes.HomeRoute, arguments: notification);
+              break;
             case NotificationType.unknown:
             default:
               print('No specific navigation defined for this notification type: ${notification.type}');
+              // Optionally, you can navigate to a generic notification detail screen
+              // or show a dialog/snackbar for unknown types.
+              // Example: Navigator.of(context).pushNamed(Routes.GenericNotificationDetailsRoute, arguments: notification);
               break;
           }
         }

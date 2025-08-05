@@ -31,6 +31,7 @@
 "You_can_easily_Subscribe": "يمكنك بسهولة الاشتراك في خدمة أو اثنتين، إذا كنت \nموظفاً و والداً.",
 "Hello": "أهلا بك,",
  "Tawsili_Services":"خدمات توصيلي",
+  "Services": "خدمات",
   "Private_Car":"سيارة خاصة",
   "Employees": "الموظفون",
   "University_Bus":"باص الجامعة",
@@ -88,15 +89,15 @@
   "Total_Subscription_Fees":"إجمالي رسوم الاشتراك ",
 
 
-  "Pick_Up": "موقع الالتقاط:",
-  "Drop_off": "موقع التوصيل:",
+  "Pick_Up": "موقع الالتقاط",
+  "Drop_off": "موقع التوصيل",
 "Confirm": " التأكيد",
 "Done": "تم ",
   "All_transactions_are_secure_and_encrypted":"جميع المعاملات آمنة ومشفرة.",
 
   "Choose_your_payment_method": " اختر طريقة الدفع الخاصة بك ",
 "Online_Payment": "الدفع عبر الإنترنت ",
-
+"online": "متصل",
   "Wire_Transfer": "التحويل البنكي",
 
 "First_name": "اسمك الأول",
@@ -121,8 +122,8 @@
 "Leave_Comment": "اترك تعليقا ",
 "Voucher_Code": "رمز القسيمة",
 "Cancel": " الإلغاء",
-
-  "submit_Code": " إرسال الرمز",
+"Submit":"إرسال",
+  "submit_Code": "إرسال الرمز",
   "Monthly_Subscription_Fees": "رسوم الاشتراك الشهري ",
   "Voucher_Discount": "خصم القسيمة",
 "Subscribe": "الاشتراك",
@@ -140,7 +141,7 @@
   "8:00_AM": "8:00 صياحا",
   "Reschedule": "أعد جدولة",
   "Your_Driver": "السائق ",
-  "is_on_his_way": "فى الطريق إليك",
+  "on_way": "فى الطريق إليك",
   "4_mins": "٤ دقائق",
   "Mohamed_Rezk":"محمد رزق",
   "Track_Vehicle": "تعقب المركبه",
@@ -158,8 +159,17 @@
   "Here_you_can_view_Your_canceled_subscriptions_details": "هنا يمكنك عرض \nتفاصيل اشتراكاتك الملغاة.",
 
 
-  "University_Bus_Service": "خدمة باص الجامعة"
+  "University_Bus_Service": "خدمة باص الجامعة",
 
+  "Active_Subscriptions": "اشتراكات نشطة",
+"6:45_AM": "6:45 صباحا",
+  "No_cancelled_subscriptions": "ليس هناك أشتراكات ملغاه",
+  "Welcome": "مرحبا,",
+  "To_School_Bus_Tracking_Service": "الى خدمة تعقب باص المدرسة",
+  "Get_full_access_to_the_tracking_service": "أحصل على خدمة تعقب باص المدرسة",
+  "Enter_the_subscription_Code_below": "ادخل رمز الاشتراك بالاسفل",
+  "Choose_your_subscription_plan": "أختر خطة الاشتراك:",
+  "days": "أيام",
 
-
+  "Enter_Code": "أدخل الرمز"
 }

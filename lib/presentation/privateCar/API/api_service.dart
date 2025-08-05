@@ -1,12 +1,18 @@
-// api_service.dart
+import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
-
 import '../../../app/constants.dart';
 
-final Dio _dio = Dio();
+
+
+
+final Dio _dio = Dio(
+  BaseOptions(
+    baseUrl: Constants.baseUrl1,
+  ),
+);
 
 void setupDio() {
   _dio.interceptors.add(PrettyDioLogger(
@@ -18,6 +24,11 @@ void setupDio() {
     compact: false,
     maxWidth: 90,
   ));
+}
+
+
+void initializeApiService() {
+  setupDio();
 }
 
 Future<void> applyVoucher(BuildContext context, String voucherCode, Function(double amount, String type) onVoucherApplied) async {
@@ -131,7 +142,7 @@ Future<void> subscribeToService(
     List<String> schedule,
     double discount,
     ) async {
-  const String apiUrl = '${Constants.baseUrl1}/client/subscriptions/car/submit';
+  const String apiUrl = '/client/subscriptions/car/submit'; //
 
   ScaffoldMessenger.of(context).showSnackBar(
     const SnackBar(content: Text('Subscribing...')),
@@ -148,29 +159,23 @@ Future<void> subscribeToService(
       return;
     }
 
+
+
     Response response = await _dio.post(
       apiUrl,
-      data: {
-        'total_amount': totalAmount,
-        'payment_method': paymentMethod,
-        'package_id': packageId,
-        'addresses': addresses,
-        'schedule': schedule,
-        'weekdays': [
-          "sunday",
-          "monday",
-          "tuesday",
-          "wednesday",
-          "thursday"
-        ],
-        'subscription_fees': 500.0, // This should ideally be passed or calculated
-        'discount': discount,
-      },
+      data: jsonEncode({
+
+        'package_id': "1",
+        'schedule': ["sunday", "monday", "tuesday", "wednesday", "thursday"],
+        'addresses': [{"13":"08:30:00"},{"14":"18:00:00"}],
+
+      }),
       options: Options(
         headers: {
           'Content-Type': 'application/json',
           'Authorization': 'Bearer $clientToken',
         },
+
       ),
     );
 
@@ -201,10 +206,12 @@ Future<void> subscribeToService(
           backgroundColor: Colors.red,
         ),
       );
+      print('API Error: Status ${response.statusCode}, Message: ${response.statusMessage}');
+      print('Response Data: ${response.data}');
     }
   } on DioException catch (e) {
     if (e.response != null) {
-      print('DioError: Status ${e.response?.statusCode}, Data: ${e.response?.data}');
+      print('DioError: Status ${e.response?.statusCode}, Data: ${e.response?.data}'); //
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('API Error: ${e.response?.data['message'] ?? 'Something went wrong on the server.'}'),
@@ -212,7 +219,7 @@ Future<void> subscribeToService(
         ),
       );
     } else {
-      print('DioError: Request failed: ${e.message}');
+      print('DioError: Request failed: ${e.message}'); //
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Network Error: ${e.message ?? 'Could not connect to the server.'}'),

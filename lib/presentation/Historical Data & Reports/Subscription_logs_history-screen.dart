@@ -104,7 +104,7 @@ class _SubscriptionLogsHistoryScreenState extends State<SubscriptionLogsHistoryS
             developer.log('Error fetching ride logs: ${snapshot.error}', error: snapshot.error, name: 'RideLogsHistoryScreen');
             return Center(child: Text('Error: ${snapshot.error}'));
           } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-            return const Center(child: Text('No ride logs found with current filters.'));
+            return const Center(child: Text('No Subscription logs found with current filters.'));
           } else {
             // Data has been loaded successfully, display the list
             final List<subscriptionHistorie> rideLogs = snapshot.data!;

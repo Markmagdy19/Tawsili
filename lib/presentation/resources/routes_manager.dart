@@ -1,6 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:tawsilii/presentation/live_tracking/map.dart';
 import 'package:tawsilii/presentation/resources/strings_manager.dart';
 import '../Authentication/OTP/otp_page.dart';
 import '../Authentication/Login/login_page.dart';
@@ -12,19 +11,21 @@ import '../Notifications/Notification_screen.dart';
 import '../School_bus/school-bus-tracking.dart';
 import '../School_bus/subscription_code_entry.dart';
 import '../Terms-privacy-policy/terms-privacy-policy.dart';
-
+import '../chat/chat_driver/chat_driver_screen.dart';
 import '../complaint/complaint.dart';
-import '../knoweldge-base/knoweldge-base-details-screen.dart';
+import '../complaint/support/support_screen.dart';
 import '../knoweldge-base/knoweldge_base.dart';
+import '../live_tracking/live-tracking-page-uni-bus.dart';
+import '../live_tracking/live_tracking_page-priv-car.dart';
 import '../onBoarding/onBoarding_view.dart';
+import '../privateCar/PrivateCar_subscription/private_car.dart';
 import '../privateCar/Subscription_private_car_package/subscription_details.dart';
-import '../privateCar/cancel-private-car-subscription/cancel subscription_screen.dart';
-import '../privateCar/cancel-private-car-subscription/cancel_confirmation_screen.dart';
+import '../privateCar/ride-details-screen/ride-details-screen.dart';
 import '../profile_setup/profile_setup/profile_setup_page.dart';
 import '../profile_setup/welcome_profile/welcome_profile_screen.dart';
 import '../settings/settings_page.dart';
-import '../support/support_screen.dart';
 import '../university_bus/active_university_bus_subscription/uni-bus-subscription-details.dart';
+import '../university_bus/university_bus_subscription_screen.dart';
 
 
 
@@ -57,6 +58,13 @@ class Routes {
   static const String SchoolBusTrackRoute = '/SchoolBusTrack';
   static const String PrivacyPolicyRoute = '/PrivacyPolicy';
   static const String  resetPasswordRoute = '/resetPassword';
+  static const String   chatDriverRoute = '/Driverchat';
+  static const String   AddPrivCarRoute = '/addprivCar';
+  static const String RideDetailsprivRoute = '/rideDetailpriv';
+  static const String TrackRouteUniBus = 'trackUniBus';
+  static const String   AddUniBusRoute = '/addunibus';
+
+
 
 }
 
@@ -86,6 +94,28 @@ class RouteGenerator {
 
 
 
+      case Routes.AddPrivCarRoute:
+        return MaterialPageRoute(builder: (_) => PrivateCarServiceScreen());
+    //////////////////////////////////////////////////////////
+
+
+      case Routes.TrackRouteUniBus:
+        return MaterialPageRoute(builder: (_) => LiveTrackingPageUniBus());
+    //////////////////////////////////////////////////////////
+
+
+
+      case Routes.AddUniBusRoute:
+        return MaterialPageRoute(builder: (_) => UniversityBusServiceScreen());
+    //////////////////////////////////////////////////////////
+
+
+
+
+
+
+    //////////////////////////////////
+
 
 
 
@@ -99,10 +129,7 @@ class RouteGenerator {
     //////////////////////////////////////////////////////////
 
 
-      // case Routes.CancelRoute:
-      //   return MaterialPageRoute(builder: (_) => CancellationScreen());
-      //
-      //
+
 
 
       case Routes.filterRoute:
@@ -138,7 +165,7 @@ class RouteGenerator {
 
 
       case Routes.TrackRoute:
-        return MaterialPageRoute(builder: (_) => MapSscreen());
+        return MaterialPageRoute(builder: (_) => LiveTrackingPage());
     ///////////////////////////////////////////////CancellationScreen///////////
 
 
@@ -171,6 +198,18 @@ class RouteGenerator {
 
 
 
+      case Routes.chatDriverRoute:
+        return MaterialPageRoute(builder: (_) => ChatDriverScreen());
+    ///////////////////////////////////////////////CancellationScreen///////////
+
+      case Routes.RideDetailsprivRoute:
+        return MaterialPageRoute(builder: (_) => PrivRideDetailsScreen());
+        ///////////////////////////////////////////////CancellationScreen///////////
+
+
+
+
+
 
       // case Routes.CancelRoute2:
       //   return MaterialPageRoute(builder: (_) => CancellationSuccessScreen());
@@ -194,7 +233,7 @@ class RouteGenerator {
 
       case Routes.HomeRoute:
         return MaterialPageRoute(builder: (_) =>  HomeScreen());
-    //////////////////////////////////////////////////////////
+    ////////////////////////////RideDetailsScreen////////HomeScreen//////////////////////
 
       case Routes.settingsRoute:
         return MaterialPageRoute(builder: (_) => SettingsScreen());

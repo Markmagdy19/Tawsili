@@ -1,9 +1,12 @@
-
 import "package:flutter/material.dart";
 
-import "../complaint/complaint_forms_support_history.dart";
-import "../resources/color_manager.dart";
-import "../resources/routes_manager.dart";
+import "../../resources/color_manager.dart";
+import "../../resources/routes_manager.dart";
+import "../complaint.dart";
+import "../complaint_forms_support_history.dart";
+
+
+
 
 
 class SupportPage extends StatelessWidget {
@@ -72,7 +75,7 @@ class SupportPage extends StatelessWidget {
                 );
               },
             ),
-            const Divider(
+            Divider(
               height: 23,
               thickness: 1,
               indent: 20,
@@ -92,14 +95,14 @@ class SupportPage extends StatelessWidget {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) => const ComplaintFormSupportScreenHistory(),
+                    builder: (context) => const ComplaintSupportScreen(),
                   ),
                 );
                 print('Subscription History tapped');
               },
             )
             ,
-            const Divider(
+             Divider(
               height: 23.5,
               thickness: 1,
               indent: 20,

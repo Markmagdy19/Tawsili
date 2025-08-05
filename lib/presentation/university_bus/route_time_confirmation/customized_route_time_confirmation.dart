@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 
 import '../../live_tracking/map.dart';
 import '../../resources/color_manager.dart';
+import '../API/route-api-service.dart';
 
 class CustomizedRouteTimeConfirmationContent extends StatefulWidget {
   final String pickUpAddress;
   final String dropOffAddress;
   final VoidCallback onChangeDestination;
-  final VoidCallback onNext;
+  // Corrected the type of onNext to accept List<Point>
+  final Function(List<Point>) onNext;
   final int? selectedRoute; // New: Selected route from previous screen
   final List<String> selectedDaysPerWeek; // New: Selected days from previous screen
 
@@ -33,8 +35,10 @@ class _CustomizedRouteTimeConfirmationContentState extends State<CustomizedRoute
   // State variables for selected departure and return times for each route and each day
   // Structure: Map<RouteNumber, Map<Day, Time>>
   final Map<int, Map<String, String?>> _selectedDepartureTimes = {};
-  final Map<int, Map<String, String?>> _selectedReturnTimes = {};
   String _formattedDays = '';
+
+  // Assuming this variable holds the selected points, which will be passed to onNext
+  List<Point> _selectedPoints = [];
 
 
   @override
@@ -46,18 +50,15 @@ class _CustomizedRouteTimeConfirmationContentState extends State<CustomizedRoute
 
     if (_selectedRoute != null) {
       _selectedDepartureTimes[_selectedRoute!] = {};
-      _selectedReturnTimes[_selectedRoute!] = {};
 
       // Iterate directly over the List<String>
       for (var day in widget.selectedDaysPerWeek) {
         // Pre-select a default time for the selected route and day, if available
-        // For example, if Route 2 and Sundays are selected, pre-fill with '9:00 AM' and '3:00 PM'
+        // For example, if Route 2 and Sundays are selected, pre-fill with '9:00 AM'
         if (_selectedRoute == 2 && day == 'Sundays') { // 'day' is now directly the string
           _selectedDepartureTimes[_selectedRoute!]![day] = '9:00 AM';
-          _selectedReturnTimes[_selectedRoute!]![day] = '3:00 PM';
         } else {
           _selectedDepartureTimes[_selectedRoute!]![day] = null;
-          _selectedReturnTimes[_selectedRoute!]![day] = null;
         }
       }
     }
@@ -69,8 +70,7 @@ class _CustomizedRouteTimeConfirmationContentState extends State<CustomizedRoute
     if (_selectedRoute == null) return false;
 
     for (var day in widget.selectedDaysPerWeek) {
-      if (_selectedDepartureTimes[_selectedRoute!]?[day] == null ||
-          _selectedReturnTimes[_selectedRoute!]?[day] == null) {
+      if (_selectedDepartureTimes[_selectedRoute!]?[day] == null) {
         return false;
       }
     }
@@ -96,7 +96,12 @@ class _CustomizedRouteTimeConfirmationContentState extends State<CustomizedRoute
             width: 160,
             height: 60,
             child: ElevatedButton(
-              onPressed: _areAllFieldsValid() ? widget.onNext : null, // Disable if not valid
+              onPressed: _areAllFieldsValid()
+                  ? () {
+                // Corrected: Pass the points to the onNext callback
+                widget.onNext(_selectedPoints);
+              }
+                  : null, // Disable if not valid
               style: ElevatedButton.styleFrom(
                 backgroundColor: ColorManager.blue,
                 padding: EdgeInsets.symmetric(horizontal: 0, vertical: 15),
@@ -181,7 +186,6 @@ class _CustomizedRouteTimeConfirmationContentState extends State<CustomizedRoute
     required int routeNumber,
     required String pickUpPoint,
     required List<String> departureTimes,
-    required List<String> returnTimes,
     required bool isSmallScreen,
     required String formattedDays, // New: to display selected days
   }) {
@@ -231,7 +235,7 @@ class _CustomizedRouteTimeConfirmationContentState extends State<CustomizedRoute
                 const SizedBox(height: 10),
 
                 Text(
-                  'Days: $formattedDays', // Display selected days here
+                  'Days: $formattedDays',
                   style: TextStyle(fontSize: isSmallScreen ? 13 : 14, color: ColorManager.darkGray),
                 ),
                 Text(
@@ -251,13 +255,12 @@ class _CustomizedRouteTimeConfirmationContentState extends State<CustomizedRoute
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Only build day sections for the selected days
+
                     for (var day in widget.selectedDaysPerWeek) // Iterate directly over the List<String>
                       _buildDaySection(
                         routeNumber: routeNumber,
                         day: day, // 'day' is now directly the string
                         departureTimes: departureTimes,
-                        returnTimes: returnTimes,
                         isSmallScreen: isSmallScreen,
                       ),
                   ],
@@ -274,15 +277,11 @@ class _CustomizedRouteTimeConfirmationContentState extends State<CustomizedRoute
     required int routeNumber,
     required String day,
     required List<String> departureTimes,
-    required List<String> returnTimes,
     required bool isSmallScreen,
   }) {
     // Ensure the inner map for the route exists for this day
     if (!_selectedDepartureTimes.containsKey(routeNumber)) {
       _selectedDepartureTimes[routeNumber] = {};
-    }
-    if (!_selectedReturnTimes.containsKey(routeNumber)) {
-      _selectedReturnTimes[routeNumber] = {};
     }
 
     return Column(
@@ -315,25 +314,6 @@ class _CustomizedRouteTimeConfirmationContentState extends State<CustomizedRoute
           },
         ),
         const SizedBox(height: 15),
-        Text(
-          'Return',
-          style: TextStyle(
-              fontSize: isSmallScreen ? 13 : 14,
-              color: ColorManager.darkGray),
-        ),
-        const SizedBox(height: 8),
-        _buildTimeButtons(
-          times: returnTimes,
-          isSmallScreen: isSmallScreen,
-          selectedTime: _selectedReturnTimes[routeNumber]?[day],
-          onTimeSelected: (time) {
-            setState(() {
-              _selectedReturnTimes[routeNumber]![day] = time;
-              _areAllFieldsValid(); // Re-evaluate validity
-            });
-          },
-        ),
-        const SizedBox(height: 15), // Add spacing between day sections
       ],
     );
   }
@@ -396,7 +376,6 @@ class _CustomizedRouteTimeConfirmationContentState extends State<CustomizedRoute
               routeNumber: _selectedRoute!,
               pickUpPoint: widget.pickUpAddress, // Use the passed pickUpAddress
               departureTimes: ['8:00 AM', '9:00 AM', '10:00 AM', '11:00 AM', '12:00 PM', '1:00 PM'],
-              returnTimes: ['1:00 PM', '2:00 PM', '3:00 PM', '4:00 PM'],
               isSmallScreen: isSmallScreen,
               formattedDays: _formattedDays, // Pass formatted days
             ),
@@ -466,4 +445,21 @@ class _CustomizedRouteTimeConfirmationContentState extends State<CustomizedRoute
       ),
     );
   }
+}
+
+class DashedLinePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    double dashWidth = 5, dashSpace = 3, startY = 0;
+    final paint = Paint()
+      ..color = ColorManager.blue
+      ..strokeWidth = 1;
+    while (startY < size.height) {
+      canvas.drawLine(Offset(0, startY), Offset(0, startY + dashWidth), paint);
+      startY += dashWidth + dashSpace;
+    }
+  }
+
+  @override
+  bool shouldRepaint(CustomPainter oldDelegate) => false;
 }

@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart'; // Import flutter_riverpod
 import '../../../resources/color_manager.dart';
 import '../../../resources/strings_manager.dart';
-import '../../../resources/values_manager.dart'; // Make sure this is imported if AppSize is used
 import '../../Login/auth_service-login.dart';
 import '../../OTP/otp_service.dart'; // Make sure this path is correct
 

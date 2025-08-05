@@ -1,9 +1,12 @@
+// university_bus_subscription_screen.dart
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:tawsilii/presentation/university_bus/payment-content.dart';
 import 'package:tawsilii/presentation/university_bus/route_pick_up_point_confirmation.dart';
 import 'package:tawsilii/presentation/university_bus/route_time_confirmation/customized_route_time_confirmation.dart';
 import 'package:tawsilii/presentation/university_bus/route_time_confirmation/route_time_confirmation.dart';
 import 'package:tawsilii/presentation/university_bus/subscription_plan_University_Bus.dart';
+import 'package:tawsilii/presentation/university_bus/API/route-api-service.dart';
 
 import '../Home/Home_screen.dart';
 import '../base/Navigation_Bottom/navigation_bottom.dart';
@@ -39,27 +42,28 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
   bool _isPaymentCompleted = false;
   bool _isFinalConfirmationCompleted = false;
 
-  bool _hideUIElements = false; // New state variable
+  bool _hideUIElements = false;
 
   String _pickUpAddress = '';
   String _dropOffAddress = '';
   String _pickUpTime = '';
   String _dropOffTime = '';
-  List<String> _selectedDaysPerWeek = []; // Changed to List<String>
+  List<String> _selectedDaysPerWeek = [];
   int? _selectedRoute;
 
-  // New state variables to hold latitude and longitude
   double? _pickUpLat;
   double? _pickUpLng;
   double? _dropOffLat;
   double? _dropOffLng;
 
-  int? _packageId; // New state variable to hold the selected packageId
-  List<Package>? _availablePackages; // New state variable to hold fetched packages
+  List<Point> _selectedRoutePoints = [];
+
+  int? _packageId;
+  List<Package>? _availablePackages;
 
   Future<Subscription>? _subscriptionFuture;
   final ApiServiceDetails _apiService = ApiServiceDetails();
-  final UniversityBusApiService _universityBusApiService = UniversityBusApiService(); // New API service instance
+  final UniversityBusApiService _universityBusApiService = UniversityBusApiService();
 
   int _selectedIndex = 0;
 
@@ -68,7 +72,7 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
   @override
   void initState() {
     super.initState();
-    _fetchPackages(); // Call the new method to fetch packages
+    _fetchPackages();
   }
 
   Future<void> _fetchPackages() async {
@@ -76,15 +80,13 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
       final packages = await _universityBusApiService.fetchPackages();
       setState(() {
         _availablePackages = packages;
-        // Optionally, pre-select the first package if available
         if (packages.isNotEmpty) {
           _packageId = packages.first.id;
         }
       });
-      print('Fetched packages: ${_availablePackages?.length}'); // For debugging
+      print('Fetched packages: ${_availablePackages?.length}');
     } catch (e) {
       print('Error fetching packages: $e');
-      // Handle error, e.g., show a snackbar
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Failed to load package data: $e')),
       );
@@ -97,20 +99,18 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
     });
   }
 
-  void _onCustomizeRouteTime(int? selectedRoute, String pickUpAddress, List<String> selectedDays){ // Changed selectedDays to List<String>
+  void _onCustomizeRouteTime(int? selectedRoute, String pickUpAddress, List<String> selectedDays){
     setState(() {
       _isCustomizingRouteTime = true;
-      _isRouteTimeConfirmationExpanded = true; // Keep this expanded to show the customized content
-      _isRoutePickUpPointConfirmationExpanded = false; // Close next steps
+      _isRouteTimeConfirmationExpanded = true;
+      _isRoutePickUpPointConfirmationExpanded = false;
       _isPaymentExpanded = false;
       _isFinalConfirmationExpanded = false;
-      // You might want to pass the selected route and other details to the CustomizedRouteTimeConfirmationContent
-      // This is already being handled by the `content` property of _buildServiceStep for 'Route & Time Confirmation'.
     });
   }
 
   void _goToDaysDestination({
-    required int selectedSubscriptionId, // Now required as it comes from selection
+    required int selectedSubscriptionId,
     String? subscriptionPlanName,
     List<Map<String, String>>? selectedFrequency
   }) {
@@ -123,8 +123,8 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
       _isFinalConfirmationExpanded = false;
       _hideUIElements = false;
       _isCustomizingRouteTime = false;
-      _packageId = selectedSubscriptionId; // Store the selected subscription ID
-      print('Selected Package ID: $_packageId'); // For debugging
+      _packageId = selectedSubscriptionId;
+      print('Selected Package ID: $_packageId');
     });
 
   }
@@ -211,8 +211,8 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
             Navigator.pop(context);
           },
         ),
-        title: const Text(
-          'University Bus Service',
+        title:  Text(
+          'University_Bus_Service'.tr(),
           style: TextStyle(
             color: Colors.black,
             fontWeight: FontWeight.bold,
@@ -227,39 +227,36 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (!_hideUIElements) _buildInfoCard(), // Conditionally render
+            if (!_hideUIElements) _buildInfoCard(),
             const SizedBox(height: 20.0),
 
             _buildServiceStep(
-              title: 'Subscription Plan',
+              title: 'Subscription_Plan'.tr(),
               isExpanded: _isSubscriptionPlanExpanded,
               isCompleted: _isSubscriptionPlanCompleted,
               onTap: () {
                 setState(() {
-                  // Only expand, don't collapse if not arrow.
+
                   if (!_isSubscriptionPlanExpanded) {
                     _isSubscriptionPlanExpanded = true;
-                    _isDaysDestinationExpanded = false; // Close others
-                    _isRouteTimeConfirmationExpanded = false; // Close others
+                    _isDaysDestinationExpanded = false;
+                    _isRouteTimeConfirmationExpanded = false;
                     _isRoutePickUpPointConfirmationExpanded = false;
                     _isPaymentExpanded = false;
                     _isFinalConfirmationExpanded = false;
                   }
-                  // Update _hideUIElements based on expanded and completed state
                   _hideUIElements = _isSubscriptionPlanExpanded || _isSubscriptionPlanCompleted;
                 });
               },
               onArrowTap: () {
                 setState(() {
                   _isSubscriptionPlanExpanded = !_isSubscriptionPlanExpanded;
-                  // Update _hideUIElements when arrow is tapped
                   _hideUIElements = _isSubscriptionPlanExpanded || _isSubscriptionPlanCompleted;
                 });
               },
-              // Pass the fetched packages to the SubscriptionPlanUniversityBusContent
               content: SubscriptionPlanUniversityBusContent(
                 onNext: _goToDaysDestination,
-                packages: _availablePackages, // Pass the list of packages here
+                packages: _availablePackages,
               ),
             ),
 
@@ -274,13 +271,13 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
                 setState(() {
                   if (!_isDaysDestinationExpanded) {
                     _isDaysDestinationExpanded = true;
-                    _isSubscriptionPlanExpanded = false; // Close others
-                    _isRouteTimeConfirmationExpanded = false; // Close others
+                    _isSubscriptionPlanExpanded = false;
+                    _isRouteTimeConfirmationExpanded = false;
                     _isRoutePickUpPointConfirmationExpanded = false;
                     _isPaymentExpanded = false;
                     _isFinalConfirmationExpanded = false;
                   }
-                  _hideUIElements = false; // Show UI elements when this step is expanded
+                  _hideUIElements = false;
                 });
               }
                   : () {
@@ -299,13 +296,13 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
               content: DaysDestinationContent(onNext: ({
                 required String pickUpAddress,
                 required String dropOffAddress,
-                required double pickUpLat, // Added to receive latitude
-                required double pickUpLng, // Added to receive longitude
-                required double dropOffLat, // Added to receive latitude
-                required double dropOffLng, // Added to receive longitude
+                required double pickUpLat,
+                required double pickUpLng,
+                required double dropOffLat,
+                required double dropOffLng,
                 required String pickUpTime,
                 required String dropOffTime,
-                required List<String> selectedDaysPerWeek, // Changed type to List<String>
+                required List<String> selectedDaysPerWeek,
               }) {
                 setState(() {
                   _isDaysDestinationCompleted = true;
@@ -319,7 +316,6 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
                   _dropOffTime = dropOffTime;
                   _selectedDaysPerWeek = selectedDaysPerWeek;
 
-                  // Store the received lat/lng values
                   _pickUpLat = pickUpLat;
                   _pickUpLng = pickUpLng;
                   _dropOffLat = dropOffLat;
@@ -330,6 +326,7 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
             const SizedBox(height: 7.0),
 
             _buildServiceStep(
+
               title: 'Route & Time Confirmation',
               isExpanded: _isRouteTimeConfirmationExpanded,
               isCompleted: _isRouteTimeConfirmationComplete,
@@ -361,41 +358,47 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
                 });
               },
               content: _isCustomizingRouteTime
-                  ? CustomizedRouteTimeConfirmationContent( // Display Customized content
+                  ? CustomizedRouteTimeConfirmationContent(
                 pickUpAddress: _pickUpAddress,
                 dropOffAddress: _dropOffAddress,
                 onChangeDestination: _changeDaysDestination,
-                onNext: () {
+                onNext: (List<Point> points) {
                   setState(() {
                     _isRouteTimeConfirmationComplete = true;
                     _isRoutePickUpPointConfirmationExpanded = true;
                     _isRouteTimeConfirmationExpanded = false;
-                    _isCustomizingRouteTime = false; // Reset customization when moving to next step
+                    _isCustomizingRouteTime = false;
+                    _selectedRoutePoints = points;
                   });
                 },
                 selectedDaysPerWeek: _selectedDaysPerWeek,
-                selectedRoute: _selectedRoute, // Pass the selected route
+                selectedRoute: _selectedRoute,
               )
-                  : RouteTimeConfirmationContent( // Display Standard content
-                onNext: () {
+                  : RouteTimeConfirmationContent(
+                onNext: (List<Point> points) {
                   setState(() {
                     _isRouteTimeConfirmationComplete = true;
                     _isRoutePickUpPointConfirmationExpanded = true;
                     _isRouteTimeConfirmationExpanded = false;
-                    _isCustomizingRouteTime = false; // Reset customization when moving to next step
+                    _isCustomizingRouteTime = false;
+                    _selectedRoutePoints = points;
                   });
                 },
                 pickUpAddress: _pickUpAddress,
                 dropOffAddress: _dropOffAddress,
                 onChangeDestination: _changeDaysDestination,
-                onCustomize: (selectedRoute, pickUpAddress, selectedDays) { // Modified to receive selectedRoute
+                // CORRECTED: The callback function signature has been fixed to match the expected parameters.
+                onCustomize: (int? selectedRoute, String pickUpAddress, List<String> selectedDays) {
                   setState(() {
                     _isCustomizingRouteTime = true;
-                    // Store the selected route from the standard view to pass to the customized view
-                    _selectedRoute = selectedRoute; // Add this line
+                    _selectedRoute = selectedRoute;
                   });
                 },
                 selectedDaysPerWeek: _selectedDaysPerWeek,
+                pickUpLat: _pickUpLat ?? 0.0,
+                pickUpLng: _pickUpLng ?? 0.0,
+                dropOffLat: _dropOffLat ?? 0.0,
+                dropOffLng: _dropOffLng ?? 0.0,
               ),
             ),
             const SizedBox(height: 7.0),
@@ -441,6 +444,7 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
                 dropOffTime: _dropOffTime,
                 selectedDaysPerWeek: _selectedDaysPerWeek,
                 onConfirm: _goToPayment,
+                points: _selectedRoutePoints,
               ),
             ),
             const SizedBox(height: 7.0),
@@ -478,15 +482,15 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
               content: UniversityBusPaymentContent(
                 onPayNow: _goToFinalConfirmation,
                 pickUpAddress: _pickUpAddress,
-                pickUpLat: _pickUpLat ?? 0.0, // Use null-aware operator with default, or use ! if always guaranteed
+                pickUpLat: _pickUpLat ?? 0.0,
                 pickUpLng: _pickUpLng ?? 0.0,
                 dropOffAddress: _dropOffAddress,
                 dropOffLat: _dropOffLat ?? 0.0,
                 dropOffLng: _dropOffLng ?? 0.0,
                 pickUpTime: _pickUpTime,
                 dropOffTime: _dropOffTime,
-                selectedDaysOfWeek: _selectedDaysPerWeek, // Now List<String>
-                packageId: _packageId ?? 0, // Pass the selected packageId here, provide a default if null
+                selectedDaysOfWeek: _selectedDaysPerWeek,
+                packageId: _packageId ?? 0,
               ),
             ),
             const SizedBox(height: 7.0),
@@ -532,7 +536,7 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
                     return Center(child: Text('Error loading subscription: ${snapshot.error}'));
                   } else if (snapshot.hasData) {
                     return FinalConfirmationContentUniversityBus(
-                      subscription: snapshot.data!,// Pass the fetched Subscription object
+                      subscription: snapshot.data!,
                       onDone: _onFinalConfirmationDone,
                     );
                   } else {
@@ -551,7 +555,7 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
 
 
 
-      bottomNavigationBar: _hideUIElements ? null : NavigationBottom( // Conditionally render
+      bottomNavigationBar: _hideUIElements ? null : NavigationBottom(
         selectedIndex: _selectedIndex,
         onItemTapped: _onItemTapped,
       ),
@@ -581,8 +585,8 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'For an easy booking process,',
+                Text(
+                  'For_an_easy_booking_process'.tr(),
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w500,
@@ -590,7 +594,7 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
                   ),
                 ),
                 Text(
-                  'Continue with the following steps!',
+                  'Continue_with_the_following_steps'.tr(),
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
@@ -613,7 +617,7 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
     required VoidCallback onArrowTap,
     required Widget content,
   }) {
-    return Container( // Changed from GestureDetector to Container
+    return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 15.0),
       decoration: BoxDecoration(
         gradient: isExpanded
@@ -673,8 +677,8 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
                   ),
                 ),
               ),
-              GestureDetector( // Wrap the arrow icon in its own GestureDetector
-                onTap: onArrowTap, // This will handle closing the expanded widget
+              GestureDetector(
+                onTap: onArrowTap,
                 child: Icon(
                   isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
                   color: ColorManager.black,
@@ -692,8 +696,8 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
         ],
       ) : SizedBox(
         height: 45,
-        child: GestureDetector( // Wrap the entire non-expanded row in a GestureDetector
-          onTap: onTap, // This will handle expanding the widget
+        child: GestureDetector(
+          onTap: onTap,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -715,7 +719,7 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
                           color: Colors.white,
                         ),
                       )
-                          : const Center( // Changed from `isExpanded ? null : ...`
+                          : const Center(
                         child: Icon(
                           Icons.circle,
                           size: 25,
@@ -737,7 +741,7 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
                   ],
                 ),
               ),
-              Icon( // This icon is now correctly placed within the Row's children
+              Icon(
                 isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
                 color: Colors.grey[600],
                 size: 24,

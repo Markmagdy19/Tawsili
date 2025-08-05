@@ -1,10 +1,13 @@
-// Api_service.dart
+import 'dart:developer';
 
+import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:dio/dio.dart';
 import '../../app/constants.dart';
 import '../../domain/models/user.dart';
 import '../Authentication/Login/auth_service-login.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
 
 class LoginResponse {
   final String message;
@@ -57,7 +60,6 @@ final allSubscriptionsProvider = FutureProvider<Subscriptions>((ref) async {
   }
 });
 
-// (You can keep or remove subscribedPackagesProvider based on your needs)
 final subscribedPackagesProvider = FutureProvider<int>((ref) async {
   // Access the AuthService to get the logged-in user's profile from local storage
   final authService = ref.watch(authServiceProvider);
@@ -74,12 +76,32 @@ final subscribedPackagesProvider = FutureProvider<int>((ref) async {
 
 class ApiService {
   static const String _apiUrl = '${Constants.baseUrl1}/client/auth/login';
-  static const String _cancelSchoolBusRideUrl = '${Constants.baseUrl}/v1/subscription/client/school_bus/ride/1/cancel';
-  static const String _recordAbsenceUrl = '${Constants.baseUrl}/v1/subscription/client/school_bus/1/absent';
-  static final Dio _dio = Dio(); // Create a Dio instance
+  static const String _cancelSchoolBusRideUrl = '${Constants.baseUrl1}/client/subscriptions/school/rides/3/cancel';
+  static const String _recordAbsenceUrl = '${Constants.baseUrl1}/v1/subscription/client/school_bus/1/absent';
+
+
+  final Dio _dio = Dio(
+    BaseOptions(
+      followRedirects: true,
+      maxRedirects: 5,
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+    ),
+  )..interceptors.add(PrettyDioLogger(
+    requestHeader: true,
+    requestBody: true,
+    responseBody: true,
+    responseHeader: false,
+    error: true,
+    compact: true,
+    maxWidth: 90,
+  ));
+
 
   // Method to directly fetch LoginResponse from the API
-  static Future<LoginResponse> fetchLoginData(String phoneNumber, String password, {String? fcmToken, String? deviceName}) async {
+   Future<LoginResponse> fetchLoginData(String phoneNumber, String password, {String? fcmToken, String? deviceName}) async {
     try {
       final response = await _dio.post(
         _apiUrl,
@@ -114,31 +136,67 @@ class ApiService {
         throw Exception('Network Error: ${e.message}');
       }
     }
+
+  }
+  static const String _tokenKey = 'client_token';
+
+  Future<void> saveToken(String token) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_tokenKey, token);
+    log('Token saved to SharedPreferences: $token');
   }
 
-  static Future<Map<String, dynamic>> cancelSchoolBusRide() async {
+  Future<String?> getToken() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_tokenKey);
+  }
+
+
+  // Modify the method to include an authentication token.
+// You might get this token from a secure storage helper class.
+  Future<void> cancelSchoolBusRide() async {
     try {
-      final response = await _dio.post(_cancelSchoolBusRideUrl);
-      return response.data;
-    } on DioException catch (e) {
-      if (e.response != null) {
-        print('Error canceling school bus ride: ${e.response?.data}');
-        throw Exception('Failed to cancel school bus ride: ${e.response?.data['message'] ?? e.message}');
-      } else {
-        print('Error sending cancel request: $e');
-        throw Exception('Failed to cancel school bus ride: ${e.message}');
+      // Replace this with your actual method to get the token.
+      final String? token = await getToken(); // Example
+      if (token == null) {
+        throw Exception("Authentication token not found.");
       }
+
+      final response = await _dio.post(
+        '/client/subscriptions/school/rides/3/cancel',
+        options: Options(
+          headers: {
+            'Authorization': 'Bearer $token',
+          },
+        ),
+      );
+
+      if (response.statusCode == 200) {
+        // Success
+        print('School bus ride cancelled successfully');
+      } else {
+        throw Exception('Failed to cancel school bus ride: ${response.statusCode}');
+      }
+    } on DioError catch (e) {
+      // Handle Dio-specific errors
+      if (e.response?.statusCode == 401) {
+        throw Exception('Unauthenticated: Please log in again.');
+      }
+      throw Exception('Error during API call: ${e.message}');
+    } catch (e) {
+      // Handle other exceptions
+      throw Exception('An unexpected error occurred: $e');
     }
   }
 
-  static Future<Map<String, dynamic>> recordChildAbsence(
+   Future<Map<String, dynamic>> recordChildAbsence(
       String absenceType, String childId) async {
     try {
       final response = await _dio.post(
         _recordAbsenceUrl,
         data: {
-          'child_id': childId, // Assuming childId is needed
-          'absence_type': absenceType, // 'all', 'pickup', or 'dropoff'
+          'child_id': childId,
+          'absence_type': absenceType,
         },
       );
 

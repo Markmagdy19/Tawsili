@@ -1,91 +1,14 @@
-// subscribe_plan_Private_car.dart
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart'; // Import Riverpod
-import '../../map/search_location_screen.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../map/private/search_location_screen_priv_car.dart';
 import '../../resources/color_manager.dart';
-import 'location-provider.dart'; // Import your LocationProvider
-
-// Remove the following duplicated LocationType enum definition
-// enum LocationType { pickUp, dropOff }
-
-// Remove the following Dummy LocationState and LocationNotifier classes entirely
-// @immutable
-// class LocationState {
-//   final String? selectedPickUpAddress;
-//   final double? selectedPickUpLat;
-//   final double? selectedPickUpLng;
-//   final String? selectedDropOffAddress;
-//   final double? selectedDropOffLat;
-//   final double? selectedDropOffLng;
-//   final LocationType? currentLocationTypeBeingSet;
-
-//   const LocationState({
-//     this.selectedPickUpAddress,
-//     this.selectedPickUpLat,
-//     this.selectedPickUpLng,
-//     this.selectedDropOffAddress,
-//     this.selectedDropOffLat,
-//     this.selectedDropOffLng,
-//     this.currentLocationTypeBeingSet,
-//   });
-
-//   LocationState copyWith({
-//     String? selectedPickUpAddress,
-//     double? selectedPickUpLat,
-//     double? selectedPickUpLng,
-//     String? selectedDropOffAddress,
-//     double? selectedDropOffLat,
-//     double? selectedDropOffLng,
-//     LocationType? currentLocationTypeBeingSet,
-//   }) {
-//     return LocationState(
-//       selectedPickUpAddress: selectedPickUpAddress ?? this.selectedPickUpAddress,
-//       selectedPickUpLat: selectedPickUpLat ?? this.selectedPickUpLat,
-//       selectedPickUpLng: selectedPickUpLng ?? this.selectedPickUpLng,
-//       selectedDropOffAddress: selectedDropOffAddress ?? this.selectedDropOffAddress,
-//       selectedDropOffLat: selectedDropOffLat ?? this.selectedDropOffLat,
-//       selectedDropOffLng: selectedDropOffLng ?? this.selectedDropOffLng,
-//       currentLocationTypeBeingSet: currentLocationTypeBeingSet ?? this.currentLocationTypeBeingSet,
-//     );
-//   }
-// }
-
-// class LocationNotifier extends StateNotifier<LocationState> {
-//   LocationNotifier() : super(const LocationState());
-
-//   void setPickUpLocation(String address, double lat, double lng) {
-//     state = state.copyWith(selectedPickUpAddress: address, selectedPickUpLat: lat, selectedPickUpLng: lng);
-//   }
-
-//   void setDropOffLocation(String address, double lat, double lng) {
-//     state = state.copyWith(selectedDropOffAddress: address, selectedDropOffLat: lat, selectedDropOffLng: lng);
-//   }
-
-//   void setCurrentLocationTypeBeingSet(LocationType type) {
-//     state = state.copyWith(currentLocationTypeBeingSet: type);
-//   }
-
-//   // Example of how SearchLocationScreen might update the location
-//   // This would typically be in SearchLocationScreen after a location is selected.
-//   void updateLocationBasedOnType(String address, double lat, double lng) {
-//     if (state.currentLocationTypeBeingSet == LocationType.pickUp) {
-//       setPickUpLocation(address, lat, lng);
-//     } else if (state.currentLocationTypeBeingSet == LocationType.dropOff) {
-//       setDropOffLocation(address, lat, lng);
-//     }
-//     state = state.copyWith(currentLocationTypeBeingSet: null); // Clear type after setting
-//   }
-// }
-
-// Remove the following line as the locationProvider from location-provider.dart will be used
-// final locationProvider = StateNotifierProvider<LocationNotifier, LocationState>((ref) {
-//   return LocationNotifier();
-// });
-// End of Dummy LocationState and LocationNotifier
+import 'location-provider.dart';
 
 
-// Change to ConsumerStatefulWidget
+
+final searchQueryProvider = StateProvider<String>((ref) => '');
+
 class SubscriptionPlanPrivateCarContent extends ConsumerStatefulWidget {
   final Function({
   required String pickUpAddress,
@@ -96,7 +19,7 @@ class SubscriptionPlanPrivateCarContent extends ConsumerStatefulWidget {
   required double dropOffLng,
   required String pickUpTime,
   required String dropOffTime,
-  required List<String> selectedDaysOfWeek, // Changed to List<String> directly
+  required List<String> selectedDaysOfWeek,
   })? onNext;
 
   const SubscriptionPlanPrivateCarContent({super.key, this.onNext});
@@ -106,19 +29,17 @@ class SubscriptionPlanPrivateCarContent extends ConsumerStatefulWidget {
       _SubscriptionPlanPrivateCarContentState();
 }
 
-// Change to ConsumerState
-class _SubscriptionPlanPrivateCarContentState extends ConsumerState<SubscriptionPlanPrivateCarContent> {
+class _SubscriptionPlanPrivateCarContentState
+    extends ConsumerState<SubscriptionPlanPrivateCarContent> {
   final Set<String> _selectedDaysOfWeek = {};
   final TextEditingController _homeAddressController = TextEditingController();
-  final TextEditingController _dropOffLocationController = TextEditingController();
+  final TextEditingController _dropOffLocationController =
+  TextEditingController();
 
-  // State for lat/lng, will be updated from provider
-  // Change these to non-nullable double and initialize to 0.0 to match LocationState defaults
   double _pickUpLat = 0.0;
   double _pickUpLng = 0.0;
   double _dropOffLat = 0.0;
   double _dropOffLng = 0.0;
-
 
   TimeOfDay _pickUpTime = TimeOfDay(hour: 0, minute: 0);
   TimeOfDay _dropOffTime = TimeOfDay(hour: 0, minute: 0);
@@ -145,65 +66,39 @@ class _SubscriptionPlanPrivateCarContentState extends ConsumerState<Subscription
   }
 
   void _updateAddressFromProvider(LocationState locationState) {
-    // Update controllers based on the current state from the provider
     if (locationState.selectedPickUpAddress != null &&
         _homeAddressController.text != locationState.selectedPickUpAddress) {
       _homeAddressController.text = locationState.selectedPickUpAddress!;
     }
-    // Directly update lat/lng. Since LocationState has non-nullable doubles, they will be 0.0 if not set.
     _pickUpLat = locationState.selectedPickUpLat;
     _pickUpLng = locationState.selectedPickUpLng;
 
     if (locationState.selectedDropOffAddress != null &&
-        _dropOffLocationController.text != locationState.selectedDropOffAddress) {
+        _dropOffLocationController.text !=
+            locationState.selectedDropOffAddress) {
       _dropOffLocationController.text = locationState.selectedDropOffAddress!;
     }
-    // Directly update lat/lng. Since LocationState has non-nullable doubles, they will be 0.0 if not set.
     _dropOffLat = locationState.selectedDropOffLat;
     _dropOffLng = locationState.selectedDropOffLng;
 
-    _validateInputs(); // Re-validate inputs after updating address
-  }
-
-  DateTime _normalizeDate(DateTime date) {
-    return DateTime(date.year, date.month, date.day);
-  }
-
-  void _adjustTime(
-      TimeOfDay currentTime,
-      String segment,
-      int change,
-      Function(TimeOfDay) updateState,
-      ) {
-    int newHour = currentTime.hour;
-    int newMinute = currentTime.minute;
-
-    if (segment == 'hour') {
-      newHour = (currentTime.hour + change) % 24;
-      if (newHour < 0) newHour += 24;
-    } else if (segment == 'minute') {
-      newMinute = (currentTime.minute + change) % 60;
-      if (newMinute < 0) newMinute += 60;
-    } else if (segment == 'period') {
-      newHour = (currentTime.hour >= 12)
-          ? currentTime.hour - 12
-          : currentTime.hour + 12;
-    }
-    updateState(TimeOfDay(hour: newHour, minute: newMinute));
+    _validateInputs();
   }
 
   bool _areAllFieldsValid() {
-    final bool isPickUpTimeSet = !(_pickUpTime.hour == 0 && _pickUpTime.minute == 0 && !_showPickUpTimePicker);
-    final bool isDropOffTimeSet = !(_dropOffTime.hour == 0 && _dropOffTime.minute == 0 && !_showDropOffTimePicker);
+    final bool isPickUpTimeSet =
+    !(_pickUpTime.hour == 0 && _pickUpTime.minute == 0 && !_showPickUpTimePicker);
+    final bool isDropOffTimeSet =
+    !(_dropOffTime.hour == 0 && _dropOffTime.minute == 0 && !_showDropOffTimePicker);
 
-    // Check that lat/lng are not their default 0.0 values, indicating a location has been selected.
     return _homeAddressController.text.isNotEmpty &&
         _dropOffLocationController.text.isNotEmpty &&
         _selectedDaysOfWeek.isNotEmpty &&
         isPickUpTimeSet &&
         isDropOffTimeSet &&
-        _pickUpLat != 0.0 && _pickUpLng != 0.0 &&
-        _dropOffLat != 0.0 && _dropOffLng != 0.0;
+        _pickUpLat != 0.0 &&
+        _pickUpLng != 0.0 &&
+        _dropOffLat != 0.0 &&
+        _dropOffLng != 0.0;
   }
 
   void _validateInputs() {
@@ -214,7 +109,6 @@ class _SubscriptionPlanPrivateCarContentState extends ConsumerState<Subscription
     if (_selectedDaysOfWeek.isEmpty) {
       return [];
     }
-    // Example: Convert 'SUN' to 'sunday' if your backend expects lowercase full names
     final Map<String, String> dayMapping = {
       'SUN': 'sunday',
       'MON': 'monday',
@@ -224,29 +118,32 @@ class _SubscriptionPlanPrivateCarContentState extends ConsumerState<Subscription
       'FRI': 'friday',
       'SAT': 'saturday',
     };
-    return _selectedDaysOfWeek.map((day) => dayMapping[day] ?? day.toLowerCase()).toList();
+    return _selectedDaysOfWeek
+        .map((day) => dayMapping[day] ?? day.toLowerCase())
+        .toList();
   }
 
-  // Helper to format TimeOfDay to "HH:mm:ss" string
   String _formatTimeOfDay(TimeOfDay tod) {
     final now = DateTime.now();
     final dt = DateTime(now.year, now.month, now.day, tod.hour, tod.minute);
-    final format = DateFormat('HH:mm:ss'); // Use HH for 24-hour format
+    final format = DateFormat('HH:mm:ss');
     return format.format(dt);
   }
-
 
   @override
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
     final bool isSmallScreen = screenWidth < _smallScreenBreakpoint;
 
-    // Watch the location state from the provider
     final locationState = ref.watch(locationProvider);
-    // Access the notifier to call methods
     final locationNotifier = ref.read(locationProvider.notifier);
 
-    // Update text controllers and lat/lng when the provider's state changes
+    // Watch the search query provider
+    final searchQuery = ref.watch(searchQueryProvider);
+
+    // Watch the address list provider
+    final addressesAsyncValue = ref.watch(addressListProvider);
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _updateAddressFromProvider(locationState);
     });
@@ -259,8 +156,7 @@ class _SubscriptionPlanPrivateCarContentState extends ConsumerState<Subscription
           horizontal: horizontalPadding, vertical: verticalPadding),
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          minHeight:
-          MediaQuery.of(context).size.height - (verticalPadding * 2),
+          minHeight: MediaQuery.of(context).size.height - (verticalPadding * 2),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -273,7 +169,69 @@ class _SubscriptionPlanPrivateCarContentState extends ConsumerState<Subscription
               endIndent: 20,
               color: ColorManager.divider,
             ),
-            _buildDestinationSection(isSmallScreen, locationNotifier), // Pass notifier
+            _buildDestinationSection(isSmallScreen, locationNotifier),
+            addressesAsyncValue.when(
+              data: (addresses) {
+                // Determine the current query based on the active text field
+                final currentQuery =
+                locationState.currentLocationTypeBeingSet == LocationType.pickUp
+                    ? _homeAddressController.text
+                    : locationState.currentLocationTypeBeingSet == LocationType.dropOff
+                    ? _dropOffLocationController.text
+                    : '';
+
+                // Filter addresses based on the current text field's input
+                List<Address> filteredAddresses = addresses.where((address) {
+                  final bool matchesQuery = currentQuery.isEmpty ||
+                      address.address.toLowerCase().contains(currentQuery.toLowerCase());
+                  bool isPickUpAddress = address.address == locationState.selectedPickUpAddress;
+                  bool isDropOffAddress = address.address == locationState.selectedDropOffAddress;
+
+                  if (locationState.currentLocationTypeBeingSet == LocationType.pickUp) {
+                    return matchesQuery && !isDropOffAddress;
+                  } else if (locationState.currentLocationTypeBeingSet == LocationType.dropOff) {
+                    return matchesQuery && !isPickUpAddress;
+                  }
+                  return matchesQuery;
+                }).toList();
+
+                bool showSuggestions = locationState.currentLocationTypeBeingSet != null &&
+                    (currentQuery.isNotEmpty || filteredAddresses.isNotEmpty);
+
+                return showSuggestions
+                    ? _buildAddressList(filteredAddresses, locationNotifier)
+                    : const SizedBox.shrink();
+              },
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (err, stack) => Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      'Error loading addresses: ${err.toString()}',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.red, fontSize: 16),
+                    ),
+                    const SizedBox(height: 10),
+                    ElevatedButton.icon(
+                      onPressed: () {
+                        ref.invalidate(addressListProvider);
+                      },
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Retry'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.blue,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
             const Divider(
               height: 23,
               thickness: 1,
@@ -313,58 +271,127 @@ class _SubscriptionPlanPrivateCarContentState extends ConsumerState<Subscription
     );
   }
 
+  Widget _buildAddressList(List<Address> addresses, LocationNotifier locationNotifier) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 10),
+        const Text(
+          'Saved Addresses',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            color: Colors.black87,
+          ),
+        ),
+        const SizedBox(height: 5),
+        ListView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: addresses.length,
+          itemBuilder: (context, index) {
+            final address = addresses[index];
+            return ListTile(
+              title: Text(address.address,style: const TextStyle(fontSize: 15),),
+              onTap: () {
+                final currentLocationType =
+                    locationNotifier.state.currentLocationTypeBeingSet;
+                if (currentLocationType == LocationType.pickUp) {
+                  _homeAddressController.text = address.address;
+                  _pickUpLat = address.latitude;
+                  _pickUpLng = address.longitude;
+                  FocusScope.of(context).unfocus();
+                  locationNotifier.clearLocationTypeBeingSet();
+                  // Clear the search query when an address is selected
+                  ref.read(searchQueryProvider.notifier).state = '';
+                } else if (currentLocationType == LocationType.dropOff) {
+                  _dropOffLocationController.text = address.address;
+                  _dropOffLat = address.latitude;
+                  _dropOffLng = address.longitude;
+                  FocusScope.of(context).unfocus();
+                  locationNotifier.clearLocationTypeBeingSet();
+                  // Clear the search query when an address is selected
+                  ref.read(searchQueryProvider.notifier).state = '';
+                }
+                _validateInputs();
+              },
+            );
+          },
+        ),
+      ],
+    );
+  }
+// Inside _SubscriptionPlanPrivateCarContentState class
   Widget _buildPlanDetails(bool isSmallScreen) {
     final double titleFontSize = isSmallScreen ? 15 : 18;
     final double subtitleFontSize = isSmallScreen ? 13 : 15;
     final double iconSize = isSmallScreen ? 20 : 24;
 
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.start,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: Row(
+    // Use the ref to watch the new provider
+    final packagesAsyncValue = ref.watch(packageListProvider);
+
+    return packagesAsyncValue.when(
+      data: (packages) {
+        // Assuming you want to display the first package's details
+        if (packages.isNotEmpty) {
+          final firstPackage = packages.first;
+          return Row(
+            mainAxisAlignment: MainAxisAlignment.start,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Monthly'.tr(),
-                style: TextStyle(
-                  fontSize: titleFontSize,
-                  fontWeight: FontWeight.bold,
-                  color: ColorManager.blue,
+              Expanded(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      firstPackage.title.tr(), // Use the package title
+                      style: TextStyle(
+                        fontSize: titleFontSize,
+                        fontWeight: FontWeight.bold,
+                        color: ColorManager.blue,
+                      ),
+                    ),
+                    SizedBox(width: isSmallScreen ? 4 : 5),
+                    Text(
+                      'Subscription'.tr(),
+                      style: TextStyle(
+                        fontSize: subtitleFontSize,
+                        color: ColorManager.blue,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              SizedBox(width: isSmallScreen ? 4 : 5),
-              Text(
-                'Subscription'.tr(),
-                style: TextStyle(
-                  fontSize: subtitleFontSize,
-                  color: ColorManager.blue,
+              IconButton(
+                icon: Icon(
+                  Icons.radio_button_checked,
+                  color: Colors.blue,
+                  size: iconSize,
                 ),
+                onPressed: () {},
               ),
             ],
-          ),
-        ),
-        IconButton(
-          icon: Icon(
-            Icons.radio_button_checked,
-            color: Colors.blue,
-            size: iconSize,
-          ),
-          onPressed: () {},
-        ),
-      ],
+          );
+        } else {
+          return const Text('No packages available.');
+        }
+      },
+      loading: () => const CircularProgressIndicator(),
+      error: (err, stack) => Text('Error: $err'),
     );
   }
 
-  Widget _buildDestinationSection(bool isSmallScreen, LocationNotifier locationNotifier) { // Accept notifier
+
+
+  Widget _buildDestinationSection(
+      bool isSmallScreen, LocationNotifier locationNotifier) {
     final double fieldSpacing = isSmallScreen ? 12 : 15;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Destination'.tr(),
+        const Text(
+          'Destination',
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w700,
@@ -379,7 +406,6 @@ class _SubscriptionPlanPrivateCarContentState extends ConsumerState<Subscription
           isSmallScreen: isSmallScreen,
           locationType: LocationType.pickUp,
           onLocationIconTap: (type) async {
-            // Set the location type in the notifier before navigating
             locationNotifier.setCurrentLocationTypeBeingSet(type);
             await Navigator.push(
               context,
@@ -397,7 +423,6 @@ class _SubscriptionPlanPrivateCarContentState extends ConsumerState<Subscription
           isSmallScreen: isSmallScreen,
           locationType: LocationType.dropOff,
           onLocationIconTap: (type) async {
-            // Set the location type in the notifier before navigating
             locationNotifier.setCurrentLocationTypeBeingSet(type);
             await Navigator.push(
               context,
@@ -439,18 +464,28 @@ class _SubscriptionPlanPrivateCarContentState extends ConsumerState<Subscription
       ),
       child: SizedBox(
         height: 66,
-
         child: TextField(
           controller: controller,
           readOnly: readOnly,
+          onTap: () {
+            ref.read(locationProvider.notifier).setCurrentLocationTypeBeingSet(locationType);
+            // Update the search query state with the current text
+            ref.read(searchQueryProvider.notifier).state = controller.text;
+            setState(() {});
+          },
+          onChanged: (text) {
+            ref.read(locationProvider.notifier).setCurrentLocationTypeBeingSet(locationType);
+            // Update the search query state on every keystroke
+            ref.read(searchQueryProvider.notifier).state = text;
+            _validateInputs();
+          },
           decoration: InputDecoration(
             hintText: hintText,
             border: InputBorder.none,
             suffixIcon: IconButton(
               icon: Icon(Icons.location_on_outlined,
-                  color: Colors.black, size: iconSize),
+                  color: Colors.black, size: 20),
               onPressed: () async {
-                // Call the onTap function to set the location type in the notifier
                 onLocationIconTap(locationType);
               },
             ),
@@ -479,7 +514,8 @@ class _SubscriptionPlanPrivateCarContentState extends ConsumerState<Subscription
           Expanded(
             child: Text(
               text,
-              style: TextStyle(fontSize: fontSize, color: ColorManager.darkGray),
+              style:
+              TextStyle(fontSize: fontSize, color: ColorManager.darkGray),
               softWrap: true,
             ),
           ),
@@ -516,7 +552,7 @@ class _SubscriptionPlanPrivateCarContentState extends ConsumerState<Subscription
             color: Colors.black87,
           ),
         ),
-        SizedBox(height: 13),
+        const SizedBox(height: 13),
         SizedBox(
           height: 66,
           child: Container(
@@ -533,7 +569,7 @@ class _SubscriptionPlanPrivateCarContentState extends ConsumerState<Subscription
                 children: days.map((day) {
                   final bool isSelected = _selectedDaysOfWeek.contains(day);
                   return Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 0),
+                    padding: const EdgeInsets.symmetric(horizontal: 0),
                     child: GestureDetector(
                       onTap: () {
                         setState(() {
@@ -560,7 +596,7 @@ class _SubscriptionPlanPrivateCarContentState extends ConsumerState<Subscription
                             BoxShadow(
                               color: Colors.blue.shade200.withOpacity(0.5),
                               blurRadius: 4,
-                              offset: Offset(0, 2),
+                              offset: const Offset(0, 2),
                             ),
                           ]
                               : null,
@@ -590,15 +626,15 @@ class _SubscriptionPlanPrivateCarContentState extends ConsumerState<Subscription
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Set_Your_Fixed_Time'.tr(),
+        const Text(
+          'Set_Your_Fixed_Time',
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w700,
             color: Colors.black87,
           ),
         ),
-        SizedBox(height: 10),
+        const SizedBox(height: 10),
         Row(
           children: [
             Expanded(
@@ -683,14 +719,14 @@ class _SubscriptionPlanPrivateCarContentState extends ConsumerState<Subscription
           ),
           decoration: BoxDecoration(
             gradient: isSelected
-                ? LinearGradient(
+                ? const LinearGradient(
               begin: Alignment.bottomCenter,
               end: Alignment.topCenter,
               colors: [
                 Color(0xFF4285F4),
                 Color(0xFFEEF6FF),
               ],
-              stops: const [0.0, 0.9],
+              stops: [0.0, 0.9],
             )
                 : null,
             color: isSelected ? null : Colors.blue.shade50,
@@ -699,10 +735,10 @@ class _SubscriptionPlanPrivateCarContentState extends ConsumerState<Subscription
           ),
           child: Column(
             children: [
-              SizedBox(height: 5),
+              const SizedBox(height: 5),
               Text(
                 title,
-                style: TextStyle(
+                style:  TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: ColorManager.black,
@@ -726,7 +762,7 @@ class _SubscriptionPlanPrivateCarContentState extends ConsumerState<Subscription
     final double ampmFontSize = 20;
 
     return Container(
-      padding: EdgeInsets.symmetric(vertical: 20),
+      padding: const EdgeInsets.symmetric(vertical: 20),
       child: Column(
         children: [
           StatefulBuilder(
@@ -774,7 +810,7 @@ class _SubscriptionPlanPrivateCarContentState extends ConsumerState<Subscription
                   ),
                   SizedBox(width: isSmallScreen ? 8 : 10),
                   _buildTimeWheel(
-                    values: ['AM', 'PM'],
+                    values: const ['AM', 'PM'],
                     initialValue: tempTime.period == DayPeriod.am ? 0 : 1,
                     onSelected: (index) {
                       setInternalState(() {
@@ -801,11 +837,12 @@ class _SubscriptionPlanPrivateCarContentState extends ConsumerState<Subscription
     );
   }
 
-  Widget _buildTimePickerDialog(
-      TimeOfDay initialTime, Function(TimeOfDay) onTimeChanged, bool isSmallScreen) {
+  Widget _buildTimePickerDialog(TimeOfDay initialTime,
+      Function(TimeOfDay) onTimeChanged, bool isSmallScreen) {
     TimeOfDay tempTime = initialTime;
 
-    final double dialogWidth = isSmallScreen ? MediaQuery.of(context).size.width * 0.8 : 400;
+    final double dialogWidth =
+    isSmallScreen ? MediaQuery.of(context).size.width * 0.8 : 400;
     final double dialogHeight = isSmallScreen ? 280 : 350;
     final double borderRadius = isSmallScreen ? 15 : 20;
     final double itemExtent = isSmallScreen ? 40 : 50;
@@ -841,8 +878,8 @@ class _SubscriptionPlanPrivateCarContentState extends ConsumerState<Subscription
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         _buildTimeWheel(
-                          values: List.generate(
-                              12, (index) => (index + 1).toString().padLeft(2, '0')),
+                          values: List.generate(12,
+                                  (index) => (index + 1).toString().padLeft(2, '0')),
                           initialValue: tempTime.hourOfPeriod - 1,
                           onSelected: (index) {
                             int selectedHour = index + 1;
@@ -850,9 +887,7 @@ class _SubscriptionPlanPrivateCarContentState extends ConsumerState<Subscription
                               tempTime = TimeOfDay(
                                 hour: tempTime.period == DayPeriod.am
                                     ? (selectedHour == 12 ? 0 : selectedHour)
-                                    : (selectedHour == 12
-                                    ? 12
-                                    : selectedHour + 12),
+                                    : (selectedHour == 12 ? 12 : selectedHour + 12),
                                 minute: tempTime.minute,
                               );
                             });
@@ -865,8 +900,8 @@ class _SubscriptionPlanPrivateCarContentState extends ConsumerState<Subscription
                             style: TextStyle(
                                 fontSize: fontSize, fontWeight: FontWeight.bold)),
                         _buildTimeWheel(
-                          values: List.generate(
-                              60, (index) => index.toString().padLeft(2, '0')),
+                          values: List.generate(60,
+                                  (index) => index.toString().padLeft(2, '0')),
                           initialValue: tempTime.minute,
                           onSelected: (index) {
                             setDialogState(() {
@@ -880,7 +915,7 @@ class _SubscriptionPlanPrivateCarContentState extends ConsumerState<Subscription
                         ),
                         SizedBox(width: isSmallScreen ? 8 : 10),
                         _buildTimeWheel(
-                          values: ['AM', 'PM'],
+                          values: const ['AM', 'PM'],
                           initialValue: tempTime.period == DayPeriod.am ? 0 : 1,
                           onSelected: (index) {
                             setDialogState(() {
@@ -888,9 +923,7 @@ class _SubscriptionPlanPrivateCarContentState extends ConsumerState<Subscription
                                 hour: tempTime.hour +
                                     (index == 0 && tempTime.hour >= 12
                                         ? -12
-                                        : (index == 1 && tempTime.hour < 12
-                                        ? 12
-                                        : 0)),
+                                        : (index == 1 && tempTime.hour < 12 ? 12 : 0)),
                                 minute: tempTime.minute,
                               );
                             });
@@ -915,7 +948,8 @@ class _SubscriptionPlanPrivateCarContentState extends ConsumerState<Subscription
                           EdgeInsets.symmetric(horizontal: buttonPadding),
                         ),
                         child: Text('Cancel',
-                            style: TextStyle(fontSize: buttonFontSize, color: Colors.grey)),
+                            style: TextStyle(
+                                fontSize: buttonFontSize, color: Colors.grey)),
                       ),
                       ElevatedButton(
                         onPressed: () {
@@ -932,7 +966,8 @@ class _SubscriptionPlanPrivateCarContentState extends ConsumerState<Subscription
                           EdgeInsets.symmetric(horizontal: buttonPadding),
                         ),
                         child: Text('Select',
-                            style: TextStyle(fontSize: buttonFontSize, color: Colors.white)),
+                            style: TextStyle(
+                                fontSize: buttonFontSize, color: Colors.white)),
                       ),
                     ],
                   ),
@@ -1000,7 +1035,8 @@ class _SubscriptionPlanPrivateCarContentState extends ConsumerState<Subscription
         border: Border.all(color: Colors.blue.shade200, width: 1),
         boxShadow: [
           BoxShadow(
-            color: Colors.blue.shade100.withOpacity(isSmallScreen ? 0.4 : 0.5),
+            color: Colors.blue.shade100
+                .withOpacity(isSmallScreen ? 0.4 : 0.5),
             offset: Offset(isSmallScreen ? 3 : 4, isSmallScreen ? 3 : 4),
             blurRadius: isSmallScreen ? 8 : 10,
             spreadRadius: isSmallScreen ? 0.5 : 1,
@@ -1016,10 +1052,10 @@ class _SubscriptionPlanPrivateCarContentState extends ConsumerState<Subscription
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          const Text(
             'Note!',
             style: TextStyle(
-              fontSize: titleFontSize,
+              fontSize: 11,
               fontWeight: FontWeight.bold,
               color: Colors.black,
             ),
@@ -1027,7 +1063,8 @@ class _SubscriptionPlanPrivateCarContentState extends ConsumerState<Subscription
           SizedBox(height: isSmallScreen ? 4 : 5),
           Text(
             'The Driver will only waits 15 minutes',
-            style: TextStyle(fontSize: contentFontSize, color: Colors.grey.shade700),
+            style: TextStyle(
+                fontSize: contentFontSize, color: Colors.grey.shade700),
             softWrap: true,
           ),
         ],
@@ -1049,8 +1086,11 @@ class _SubscriptionPlanPrivateCarContentState extends ConsumerState<Subscription
           print('Selected Drop-Off Time: ${_dropOffTime.format(context)}');
           print('Selected Days of Week: $_selectedDaysOfWeek');
 
-          // Check if coordinates are not their default 0.0 value
-          if (widget.onNext != null && _pickUpLat != 0.0 && _pickUpLng != 0.0 && _dropOffLat != 0.0 && _dropOffLng != 0.0) {
+          if (widget.onNext != null &&
+              _pickUpLat != 0.0 &&
+              _pickUpLng != 0.0 &&
+              _dropOffLat != 0.0 &&
+              _dropOffLng != 0.0) {
             widget.onNext!(
               pickUpAddress: _homeAddressController.text,
               pickUpLat: _pickUpLat,
@@ -1058,13 +1098,15 @@ class _SubscriptionPlanPrivateCarContentState extends ConsumerState<Subscription
               dropOffAddress: _dropOffLocationController.text,
               dropOffLat: _dropOffLat,
               dropOffLng: _dropOffLng,
-              pickUpTime: _formatTimeOfDay(_pickUpTime), // Format time here
-              dropOffTime: _formatTimeOfDay(_dropOffTime), // Format time here
+              pickUpTime: _formatTimeOfDay(_pickUpTime),
+              dropOffTime: _formatTimeOfDay(_dropOffTime),
               selectedDaysOfWeek: _formatSelectedDaysForOutput(),
             );
           } else {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Please ensure all required fields, including location coordinates, are set.')),
+              const SnackBar(
+                  content: Text(
+                      'Please ensure all required fields, including location coordinates, are set.')),
             );
           }
         },

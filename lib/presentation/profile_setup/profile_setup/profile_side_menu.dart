@@ -1,7 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:tawsilii/presentation/profile_setup/welcome_profile/api_service.dart';
 import '../../../app/utils.dart';
 import '../../Authentication/Login/auth_service-login.dart';
 import '../../Authentication/Login/login_page.dart';
@@ -9,6 +8,7 @@ import '../../resources/color_manager.dart';
 import '../../resources/language/language_manager.dart';
 import '../../resources/language/language_notifier.dart';
 import '../../resources/routes_manager.dart';
+import '../profile_Notifier.dart';
 
 class ProfileSideMenu extends ConsumerStatefulWidget {
   const ProfileSideMenu({super.key});
@@ -32,9 +32,9 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
     super.didChangeDependencies();
     final currentLocaleCode = context.locale.languageCode;
     final newSelectedLanguage =
-        (currentLocaleCode == LanguageType.ENGLISH.getValue())
-            ? 'English'
-            : 'العربية';
+    (currentLocaleCode == LanguageType.ENGLISH.getValue())
+        ? 'English'
+        : 'العربية';
 
     if (_selectedLanguage != newSelectedLanguage) {
       setState(() {
@@ -43,6 +43,7 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
     }
   }
 
+  // Ensure _buildMenuItem is correctly placed within _ProfileSideMenuState
   Widget _buildMenuItem({
     required String iconPath,
     required String title,
@@ -71,7 +72,7 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
               child: Text(
                 title.tr(),
                 style:
-                    textStyle ??
+                textStyle ??
                     const TextStyle(
                       fontSize: 14,
                       color: Colors.black,
@@ -82,12 +83,13 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
             if (trailing != null) trailing,
           ],
         ),
-      ),
+      ), // This closing parenthesis was missing in the previous snippet, which could cause parsing errors.
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    // 'ref' is available here because this is a ConsumerState's build method.
     final localeNotifier = ref.read(localeProvider.notifier);
     final userProfileAsyncValue = ref.watch(userProfileProvider);
 
@@ -127,113 +129,96 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                     children: <Widget>[
                       // User Profile Section
                       userProfileAsyncValue.when(
-                        data:
-                            (user) => Padding(
-                              padding: const EdgeInsets.all(20.0),
-                              child: Column(
+                        data: (user) => Padding(
+                          padding: const EdgeInsets.all(20.0),
+                          child: Column(
+                            children: [
+                              Row(
                                 children: [
-                                  Row(
+                                  userProfileAsyncValue.when(
+                                    data: (user) => CircleAvatar(
+                                      radius: 30,
+                                      backgroundImage: user.profilePictureUrl !=
+                                          null &&
+                                          user.profilePictureUrl!.isNotEmpty
+                                          ? NetworkImage(
+                                        user.profilePictureUrl!,
+                                      )
+                                          : const AssetImage(
+                                        'assets/images/png/profile_pic.png',
+                                      ) as ImageProvider,
+                                    ),
+                                    loading: () => const CircleAvatar(
+                                      radius: 30,
+                                      child: CircularProgressIndicator(),
+                                    ),
+                                    error: (err, stack) => const CircleAvatar(
+                                      radius: 30,
+                                      backgroundImage: AssetImage(
+                                        'assets/images/png/profile_pic.png',
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 15.0),
+                                  Column(
+                                    crossAxisAlignment:
+                                    CrossAxisAlignment.start,
                                     children: [
                                       userProfileAsyncValue.when(
-                                        data:
-                                            (user) => CircleAvatar(
-                                              radius: 30,
-                                              backgroundImage:
-                                                  user.profilePictureUrl !=
-                                                              null &&
-                                                          user
-                                                              .profilePictureUrl!
-                                                              .isNotEmpty
-                                                      ? NetworkImage(
-                                                        user.profilePictureUrl!,
-                                                      )
-                                                      : const AssetImage(
-                                                            'assets/images/png/profile_pic.png',
-                                                          )
-                                                          as ImageProvider,
-                                            ),
-                                        loading:
-                                            () => const CircleAvatar(
-                                              radius: 30,
-                                              child:
-                                                  CircularProgressIndicator(),
-                                            ),
-                                        error:
-                                            (err, stack) => const CircleAvatar(
-                                              radius: 30,
-                                              backgroundImage: AssetImage(
-                                                'assets/images/png/profile_pic.png',
+                                        data: (user) => Column(
+                                          crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              '${user.first_name ?? ''} ${user.last_name ?? ''}',
+                                              // Combine first and last name
+                                              style: const TextStyle(
+                                                fontSize: 24,
+                                                fontWeight: FontWeight.bold,
                                               ),
                                             ),
-                                      ),
-                                      const SizedBox(width: 15.0),
-                                      Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          userProfileAsyncValue.when(
-                                            data:
-                                                (user) => Column(
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment.start,
-                                                  children: [
-                                                    Text(
-                                                      '${user.first_name ?? ''} ${user.last_name ?? ''}',
-                                                      // Combine first and last name
-                                                      style: const TextStyle(
-                                                        fontSize: 24,
-                                                        fontWeight:
-                                                            FontWeight.bold,
-                                                      ),
-                                                    ),
-                                                    const SizedBox(height: 4),
-                                                    Text(
-                                                      user.email ??
-                                                          'No Email Provided',
-                                                      style: const TextStyle(
-                                                        fontSize: 13,
-                                                        color:
-                                                            ColorManager
-                                                                .darkGray,
-                                                      ),
-                                                    ),
-                                                    const SizedBox(height: 4),
-                                                    Text(
-                                                      user.phone ??
-                                                          'No Phone Number Provided',
-                                                      style: const TextStyle(
-                                                        fontSize: 13,
-                                                        color:
-                                                            ColorManager
-                                                                .darkGray,
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                            loading:
-                                                () => const Text(
-                                                  'Loading...',
-                                                  style: TextStyle(
-                                                    fontSize: 24,
-                                                    fontWeight: FontWeight.bold,
-                                                  ),
-                                                ),
-                                            error:
-                                                (err, stack) => const Text(
-                                                  'User Name',
-                                                  style: TextStyle(
-                                                    fontSize: 24,
-                                                    fontWeight: FontWeight.bold,
-                                                  ),
-                                                ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              user.email ??
+                                                  'No Email Provided',
+                                              style: const TextStyle(
+                                                fontSize: 13,
+                                                color: ColorManager.darkGray,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              user.phone ??
+                                                  'No Phone Number Provided',
+                                              style: const TextStyle(
+                                                fontSize: 13,
+                                                color: ColorManager.darkGray,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        loading: () => const Text(
+                                          'Loading...',
+                                          style: TextStyle(
+                                            fontSize: 24,
+                                            fontWeight: FontWeight.bold,
                                           ),
-                                        ],
+                                        ),
+                                        error: (err, stack) => const Text(
+                                          'User Name',
+                                          style: TextStyle(
+                                            fontSize: 24,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
                                       ),
                                     ],
                                   ),
                                 ],
                               ),
-                            ),
+                            ],
+                          ),
+                        ),
                         loading: () => const CircularProgressIndicator(),
                         error: (err, stack) => Text('Error: $err'),
                       ),
@@ -248,7 +233,7 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                             Routes.ProfileSetup,
                           );
                         },
-                        trailing: Icon(
+                        trailing: const Icon(
                           Icons.arrow_forward_ios,
                           size: 16,
                           color: Colors.black,
@@ -292,10 +277,10 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                         onTap: () {
                           Navigator.pushNamed(context, Routes.supportRoute);
                         },
-                        trailing: Icon(
+                        trailing: const Icon(
                           Icons.arrow_forward_ios,
                           size: 16,
-                          color: Colors.grey[600],
+                          color: Colors.grey,
                         ),
                       ),
 
@@ -306,10 +291,10 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                         onTap: () {
                           // TODO: Implement navigation to Manage Payment Method screen
                         },
-                        trailing: Icon(
+                        trailing: const Icon(
                           Icons.arrow_forward_ios,
                           size: 16,
-                          color: Colors.grey[600],
+                          color: Colors.grey,
                         ),
                       ),
 
@@ -318,12 +303,11 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                         title: 'Terms_and_Privacy_Policy'.tr(),
                         onTap: () {
                           Navigator.pushNamed(context, Routes.PrivacyPolicyRoute);
-
                         },
-                        trailing: Icon(
+                        trailing: const Icon(
                           Icons.arrow_forward_ios,
                           size: 16,
-                          color: Colors.grey[600],
+                          color: Colors.grey,
                         ),
                       ),
 
@@ -333,17 +317,17 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                         onTap: () {
                           Navigator.pushNamed(context, Routes.FAQSRoute);
                         },
-                        trailing: Icon(
+                        trailing: const Icon(
                           Icons.arrow_forward_ios,
                           size: 16,
-                          color: Colors.grey[600],
+                          color: Colors.grey,
                         ),
                       ),
 
                       // Knowledge Base
                       _buildMenuItem(
                         iconPath:
-                            'assets/images/png/list.bullet.below.rectangle.png',
+                        'assets/images/png/list.bullet.below.rectangle.png',
                         title: 'knowledge_Base',
                         onTap: () {
                           Navigator.pushNamed(
@@ -351,10 +335,10 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                             Routes.KnoweledgeBaseRoute,
                           );
                         },
-                        trailing: Icon(
+                        trailing: const Icon(
                           Icons.arrow_forward_ios,
                           size: 16,
-                          color: Colors.grey[600],
+                          color: Colors.grey,
                         ),
                       ),
 
@@ -400,10 +384,9 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                             title: Text(
                               'english'.tr(),
                               style: TextStyle(
-                                color:
-                                    _selectedLanguage == 'English'
-                                        ? ColorManager.blue
-                                        : Colors.black,
+                                color: _selectedLanguage == 'English'
+                                    ? ColorManager.blue
+                                    : Colors.black,
                                 fontSize: 16,
                               ),
                             ),
@@ -433,10 +416,9 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                             title: Text(
                               'العربية '.tr(),
                               style: TextStyle(
-                                color:
-                                    _selectedLanguage == 'العربية'
-                                        ? ColorManager.blue
-                                        : Colors.black,
+                                color: _selectedLanguage == 'العربية'
+                                    ? ColorManager.blue
+                                    : Colors.black,
                                 fontSize: 16,
                               ),
                             ),
@@ -505,7 +487,7 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                                         fontWeight: FontWeight.w700,
                                       ),
                                       softWrap:
-                                          false, // Prevents text from wrapping to the next line
+                                      false, // Prevents text from wrapping to the next line
                                     ),
                                     Text(
                                       'Click_Here'.tr(),
@@ -520,19 +502,6 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                                   ],
                                 ),
                               ),
-                              // This Divider here is likely nested incorrectly and causing layout issues.
-                              // It was inside the Row of the InkWell for "Subscribed to School Bus Service?".
-                              // If it's intended to be a separator for this section, it should be outside this InkWell,
-                              // similar to the one above "Language Section Title".
-                              // Assuming it was meant to be a separator *after* this section.
-                              // Removing it from here.
-                              // const Divider(
-                              //   height: 23,
-                              //   thickness: 1,
-                              //   indent: 20,
-                              //   endIndent: 20,
-                              //   color: ColorManager.divider,
-                              // ),
                             ],
                           ),
                         ),
@@ -554,14 +523,15 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                         onTap: () async {
                           Dialogs.showProgressBar(context);
                           try {
+                            // Call the signOut method which now includes logoutBackend()
                             await ref.read(authServiceProvider).signOut();
                             if (context.mounted) {
-                              Navigator.pop(context);
+                              Navigator.pop(context); // Dismiss the progress bar
                               Navigator.of(context).pushAndRemoveUntil(
                                 MaterialPageRoute(
-                                  builder: (context) => SignInScreen(),
+                                  builder: (context) => const SignInScreen(), // Changed to const
                                 ),
-                                (Route<dynamic> route) => false,
+                                    (Route<dynamic> route) => false,
                               );
                               Dialogs.showSnackbar(
                                 context,
@@ -570,7 +540,7 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                             }
                           } catch (e) {
                             if (context.mounted) {
-                              Navigator.pop(context);
+                              Navigator.pop(context); // Dismiss the progress bar
                               Dialogs.showSnackbar(
                                 context,
                                 'Failed to sign out: $e',

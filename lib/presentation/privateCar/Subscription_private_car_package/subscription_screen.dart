@@ -48,7 +48,7 @@ class _PrivateSubscriptionScreenState extends State<PrivateSubscriptionScreen> {
 
       setState(() {
         allSubscriptions = response['data']['subscriptions'];
-        activeSubscriptions = allSubscriptions.where((sub) => sub['status'] == 'active').toList();
+        activeSubscriptions = allSubscriptions.where((sub) => sub['status'] == 'pending').toList();
         cancelledSubscriptions = allSubscriptions.where((sub) => sub['status'] == 'cancelled').toList();
         isLoading = false;
       });
@@ -164,8 +164,8 @@ class _PrivateSubscriptionScreenState extends State<PrivateSubscriptionScreen> {
                               const SizedBox(width: 8),
                               Text(
                                 index == 0
-                                    ? "Here you can view\nYour subscription details & Manage your Rides."
-                                    : "Here you can view\nYour canceled subscriptions details.",
+                                    ? "Here_you_can_view_Your_subscription_details_Manage_your_Rides".tr()
+                                    : "Here_you_can_view_Your_canceled_subscriptions_details".tr(),
                                 style: const TextStyle(fontWeight: FontWeight.w500),
                               ),
                             ],
@@ -221,7 +221,7 @@ class _PrivateSubscriptionScreenState extends State<PrivateSubscriptionScreen> {
                             )).toList(),
                           ] else ...[ // Cancelled Subscriptions content
                             if (cancelledSubscriptions.isEmpty)
-                              Center(child: Text('No cancelled subscriptions')),
+                              Center(child: Text('No_cancelled_subscriptions'.tr())),
                             ...cancelledSubscriptions.map((subscription) => SubscriptionTile(
                               title: "${subscription['service_type']?.toString().toTitleCase() ?? 'Private Car'} Plan",
                               id: subscription['code'],
@@ -397,7 +397,7 @@ class HeaderSection extends StatelessWidget {
                       onTap: () => onTabTapped(1),
                       iconPath: 'assets/images/png/cancelled.png',
                       label: ' ',
-                      boldLabel: 'Cancelled',
+                      boldLabel: 'Cancelled'.tr(),
                       selectedColor: ColorManager.red,
                     ),
                   ),

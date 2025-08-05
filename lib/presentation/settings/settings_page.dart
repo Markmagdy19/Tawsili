@@ -4,10 +4,10 @@ import '../Authentication/Login/auth_service-login.dart';
 import '../Authentication/Login/login_page.dart';
 import '../School_bus/subscription_code_entry.dart';
 import '../complaint/complaint.dart';
-import '../live_tracking/live_tracking_page.dart';
+import '../live_tracking/live_tracking_page-priv-car.dart';
 import '../live_tracking/map.dart';
 import '../map/map_page.dart';
-import '../map/search_location_screen.dart';
+import '../map/private/search_location_screen_priv_car.dart';
 import '../../app/utils.dart';
 
 

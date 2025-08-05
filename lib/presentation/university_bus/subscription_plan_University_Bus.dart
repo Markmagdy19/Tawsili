@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../resources/color_manager.dart';
 import 'API/package-API.dart'; // Ensure this import is correct for ColorManager
@@ -75,7 +76,7 @@ class _SubscriptionPlanUniversityBusContentState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Choose your subscription plan:',
+            'Choose_your_subscription_plan'.tr(),
             style: TextStyle(
               fontSize: isSmallScreen ? 16 : 18,
               fontWeight: FontWeight.w600,
@@ -149,7 +150,7 @@ class _SubscriptionPlanUniversityBusContentState
                   ),
                 ),
                 Text(
-                  '${package.days} days', // Display days from package
+                  '${package.days} days'.tr(), // Display days from package
                   style: TextStyle(
                     fontSize: priceFontSize,
                     fontWeight: FontWeight.w700,
@@ -178,7 +179,7 @@ class _SubscriptionPlanUniversityBusContentState
 
     return Center(
       child: Text(
-        'Set your Days & Destination points\nup next',
+        'Set_your_Days_Destination_points_up_next'.tr(),
         textAlign: TextAlign.center,
         style: TextStyle(
           fontSize: contentFontSize,

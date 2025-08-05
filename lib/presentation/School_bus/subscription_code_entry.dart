@@ -1,9 +1,11 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tawsilii/presentation/School_bus/school-bus-subscription-details-screen.dart';
 import 'package:tawsilii/presentation/School_bus/suscription_code_notifier.dart';
 import 'package:tawsilii/presentation/resources/color_manager.dart';
-import 'package:tawsilii/presentation/profile_setup/welcome_profile/api_service.dart';
+
+import '../profile_setup/profile_Notifier.dart';
 
 class SubscriptionCodeState {
   final bool isLoading;
@@ -31,7 +33,7 @@ class SubscriptionCodeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(subscriptionCodeProvider);
-    // Watch the userProfileProvider to get the AsyncValue
+
     final userProfileAsyncValue = ref.watch(userProfileProvider); //
 
     return Scaffold(
@@ -54,7 +56,7 @@ class SubscriptionCodeScreen extends ConsumerWidget {
             RichText(
               text:TextSpan(
                 children: [
-                  TextSpan(text:'Welcome, ',style:TextStyle(fontSize: 20,fontWeight: FontWeight.w600,color: ColorManager.black)),
+                  TextSpan(text:'Welcome'.tr(),style:TextStyle(fontSize: 20,fontWeight: FontWeight.w600,color: ColorManager.black)),
                   // Display user name from API here
                   userProfileAsyncValue.when( //
                     data: (user) => TextSpan( //
@@ -86,8 +88,8 @@ class SubscriptionCodeScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
-              "To School Bus Tracking Service.",
+             Text(
+              "To_School_Bus_Tracking_Service".tr(),
               style: TextStyle(
                 fontSize: 16,
                 color: Colors.black,
@@ -106,14 +108,14 @@ class SubscriptionCodeScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          "Get full access to the tracking service",
+                          "Get_full_access_to_the_tracking_service".tr(),
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w400,
                           ),
                         ),
                         Text(
-                          "Enter the subscription Code below.",
+                          "Enter_the_subscription_Code_below".tr(),
                           style: TextStyle(
                             fontSize: 14,
                             color: Colors.black,
@@ -137,8 +139,8 @@ class SubscriptionCodeScreen extends ConsumerWidget {
                 ),
                 child: TextField(
                   controller: _codeController,
-                  decoration: const InputDecoration(
-                    labelText: "Enter Code",
+                  decoration:  InputDecoration(
+                    labelText: "Enter_Code".tr(),
                     border: InputBorder.none,
                     contentPadding: EdgeInsets.symmetric(horizontal: 23, vertical: 15),
                   ),
@@ -171,8 +173,8 @@ class SubscriptionCodeScreen extends ConsumerWidget {
                 ),
                 child: state.isLoading
                     ? const CircularProgressIndicator(color: Colors.white)
-                    : const Text(
-                  "Submit",
+                    :  Text(
+                  "Submit".tr(),
                   style: TextStyle(fontSize: 18),
                 ),
               ),

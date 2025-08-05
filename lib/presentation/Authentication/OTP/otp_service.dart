@@ -7,14 +7,17 @@ import '../../../app/constants.dart';
 import '../../resources/routes_manager.dart';
 import '../Login/auth_service-login.dart';
 import '../newPassword/reset_password_screen.dart';
-import 'package:shared_preferences/shared_preferences.dart'; // Import SharedPreferences
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:firebase_messaging/firebase_messaging.dart'; // Import FirebaseMessaging
 
 class OTPLogic {
   final BuildContext context;
   final List<TextEditingController> otpControllers;
   final List<FocusNode> otpFocusNodes;
   final String phone;
-  final String? fcmToken;
+  // Make fcmToken non-final to allow setting it internally if needed,
+  // or handle its retrieval externally and ensure it's provided non-null.
+  String? fcmToken; // Removed final to allow internal assignment if fetching here
   final AuthService _authService;
 
   OTPLogic({
@@ -22,7 +25,7 @@ class OTPLogic {
     required this.otpControllers,
     required this.otpFocusNodes,
     required this.phone,
-    this.fcmToken,
+    this.fcmToken, // Keep it nullable in constructor for flexibility
     required AuthService authService,
   }) : _authService = authService;
 
@@ -37,17 +40,28 @@ class OTPLogic {
       otpFocusNodes[index - 1].requestFocus();
     }
   }
-  static const String _tokenKey = 'client_token'; // Key for the client token
 
-  // Helper method to retrieve the token
+  static const String _tokenKey = 'client_token';
+
   Future<String?> _getToken() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(_tokenKey);
   }
-/////////////////////////////////////////////////////////////////////////////////////////
+
+  // Helper method to get FCM token internally if not provided externally
+  Future<void> _getAndSetFcmToken() async {
+    if (fcmToken == null) {
+      try {
+        fcmToken = await FirebaseMessaging.instance.getToken();
+        print('OTPLogic: Fetched FCM Token: $fcmToken'); // For debugging
+      } catch (e) {
+        print('OTPLogic: Error fetching FCM token: $e');
+        // Handle error: perhaps show a snackbar or log it more robustly
+      }
+    }
+  }
 
   Future<void> onResetPasswordPressed() async {
-
     final token = await _getToken();
     if (token == null || token.isEmpty) {
       throw Exception('Authentication token not found. Please log in.');
@@ -74,6 +88,9 @@ class OTPLogic {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Verifying OTP: $fullOtp...')));
 
     try {
+      // Ensure FCM token is available before making the request
+      await _getAndSetFcmToken(); // Call to get and set FCM token
+
       // Modified Dio instance with specified headers
       final Dio dio = Dio(BaseOptions(
         followRedirects: true,
@@ -81,8 +98,7 @@ class OTPLogic {
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
-          'Accept-Language': 'en', // Added Accept-Language header
-
+          'Accept-Language': 'en',
         },
       ));
       dio.interceptors.add(
@@ -109,15 +125,20 @@ class OTPLogic {
         'otp': otpAsInt,
         'phone': phone,
       };
-      if (fcmToken != null) {
-        data['FCM_token'] = fcmToken!;
+      if (fcmToken != null) { // This check is still here, but now fcmToken should be populated
+        data['fcm_token'] = fcmToken!; // Corrected key to 'fcm_token'
+      } else {
+        // If FCM token is still null, it indicates an issue in retrieval
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('FCM token not available. Please try again.')),
+        );
+        return;
       }
 
       final response = await dio.post(
         '${Constants.baseUrl1}/client/auth/forgot-password/validate-otp',
         options: Options(
           headers: <String, String>{
-            // Authorization header is added here, specific to this request
             'Authorization': 'Bearer $clientToken',
           },
         ),
@@ -163,12 +184,13 @@ class OTPLogic {
     }
   }
 
-///////////////////////////////////////////////////////////////////////////////////
-
   Future<void> onResendOTPTapped() async {
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Resending OTP...')));
 
     try {
+      // Ensure FCM token is available before making the request
+      await _getAndSetFcmToken(); // Call to get and set FCM token
+
       // Configure Dio instance with headers similar to _dio in auth_service-login.dart
       final Dio dio = Dio(BaseOptions(
         followRedirects: true,
@@ -192,8 +214,13 @@ class OTPLogic {
       final Map<String, String> data = {
         'phone': phone,
       };
-      if (fcmToken != null) {
-        data['FCM_token'] = fcmToken!;
+      if (fcmToken != null) { // This check is still here, but now fcmToken should be populated
+        data['fcm_token'] = fcmToken!; // Corrected key to 'fcm_token'
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('FCM token not available. Cannot resend OTP.')),
+        );
+        return;
       }
 
       final response = await dio.post(
@@ -246,8 +273,6 @@ class OTPLogic {
     }
   }
 
-/////////////////////////////////////////////////////////////////////////////////////////////////////////
-
   Future<void> onRegistrationOtpPressed() async {
     String fullOtp = otpControllers.map((c) => c.text).join();
 
@@ -268,15 +293,18 @@ class OTPLogic {
     }
 
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Verifying OTP: $fullOtp...')));
-    final token = await _getToken();
-    if (token == null || token.isEmpty) {
-      throw Exception('Authentication token not found. Please log in.');
-    }
+
     try {
-      // FIX: Configure Dio instance to follow redirects
+      // Ensure FCM token is available before making the request
+      await _getAndSetFcmToken(); // Call to get and set FCM token
+
       final Dio dio = Dio(BaseOptions(
         followRedirects: true,
         maxRedirects: 5,
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
       ));
       dio.interceptors.add(
         PrettyDioLogger(
@@ -293,18 +321,18 @@ class OTPLogic {
         'otp': otpAsInt,
         'phone': phone,
       };
-      if (fcmToken != null) {
-        data['FCM_token'] = fcmToken!;
+      if (fcmToken != null) { // This check is still here, but now fcmToken should be populated
+        data['fcm_token'] = fcmToken!; // Corrected key to 'fcm_token'
+      } else {
+        // If FCM token is still null after attempt to fetch, inform the user
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('FCM token is required but could not be obtained.')),
+        );
+        return;
       }
 
       final response = await dio.post(
         '${Constants.baseUrl1}/client/auth/register/validate-otp',
-        options: Options(
-          headers: {
-        'Authorization': 'Bearer $token',
-
-          },
-        ),
         data: data,
       );
 

@@ -1,326 +1,383 @@
-import 'dart:io';
-
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:image_picker/image_picker.dart';
-import 'package:country_code_picker/country_code_picker.dart';
-import 'package:intl/intl.dart';
-import 'package:tawsilii/presentation/profile_setup/profile_Notifier.dart';
-
-import '../resources/routes_manager.dart';
-
-class ProfileSetupScreen extends ConsumerStatefulWidget {
-  @override
-  ConsumerState<ProfileSetupScreen> createState() => _ProfileSetupScreenState();
-}
-
-class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
-  final _formKey = GlobalKey<FormState>();
-  final TextEditingController _firstNameController = TextEditingController();
-  final TextEditingController _lastNameController = TextEditingController();
-  final TextEditingController _emailController = TextEditingController();
-  final TextEditingController _phoneController = TextEditingController();
-  final TextEditingController _birthDateController = TextEditingController();
-
-  File? _profileImage;
-  String? _countryCode = '+966';
-  String? _gender;
-  String? _preferredLanguage = 'English';
-  DateTime? _selectedDate;
-
-  Future<void> _pickImage() async {
-    final picker = ImagePicker();
-    final pickedFile = await picker.pickImage(source: ImageSource.gallery);
-
-    if (pickedFile != null) {
-      setState(() {
-        _profileImage = File(pickedFile.path);
-      });
-    }
-  }
-
-  Future<void> _selectDate(BuildContext context) async {
-    final DateTime? picked = await showDatePicker(
-      context: context,
-      initialDate: DateTime.now(),
-      firstDate: DateTime(1900),
-      lastDate: DateTime.now(),
-    );
-    if (picked != null && picked != _selectedDate) {
-      setState(() {
-        _selectedDate = picked;
-        _birthDateController.text = DateFormat('yyyy-MM-dd').format(picked);
-      });
-    }
-  }
-
-  Future<void> _submitForm() async {
-    if (_formKey.currentState!.validate()) {
-      final profileData = {
-        'firstName': _firstNameController.text,
-        'lastName': _lastNameController.text,
-        'email': _emailController.text,
-        'phoneNumber': '$_countryCode${_phoneController.text}',
-        'gender': _gender,
-        'birthDate': _birthDateController.text,
-        'preferredLanguage': _preferredLanguage,
-        'profileImage': _profileImage?.path,
-      };
-
-      await ref.read(profileNotifierProvider.notifier).submitProfile(profileData);
-
-      final state = ref.read(profileNotifierProvider);
-      if (state.isSuccess && mounted) {
-
-        Navigator.of(context).pushNamedAndRemoveUntil(
-         Routes.HomeRoute,
-              (route) => false,
-        );
-      } else if (state.error != null && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(state.error!)),
-        );
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final state = ref.watch(profileNotifierProvider);
-
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('Profile Setup'),
-        automaticallyImplyLeading: false,
-      ),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.all(16.0),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Profile Picture
-              Center(
-                child: Stack(
-                  children: [
-                    CircleAvatar(
-                      radius: 60,
-                      backgroundImage: _profileImage != null
-                          ? FileImage(_profileImage!)
-                          : AssetImage('assets/default_profile.png') as ImageProvider,
-                    ),
-                    Positioned(
-                      bottom: 0,
-                      right: 0,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: Colors.blue,
-                          shape: BoxShape.circle,
-                        ),
-                        child: IconButton(
-                          icon: Icon(Icons.camera_alt, color: Colors.white),
-                          onPressed: _pickImage,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(height: 20),
-
-              // First Name
-              TextFormField(
-                controller: _firstNameController,
-                decoration: InputDecoration(
-                  labelText: 'First Name',
-                  prefixIcon: Icon(Icons.person),
-                  border: OutlineInputBorder(),
-                ),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please enter your first name';
-                  }
-                  return null;
-                },
-              ),
-              SizedBox(height: 16),
-
-              // Last Name
-              TextFormField(
-                controller: _lastNameController,
-                decoration: InputDecoration(
-                  labelText: 'Last Name',
-                  prefixIcon: Icon(Icons.person),
-                  border: OutlineInputBorder(),
-                ),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please enter your last name';
-                  }
-                  return null;
-                },
-              ),
-              SizedBox(height: 16),
-
-              // Email
-              TextFormField(
-                controller: _emailController,
-                keyboardType: TextInputType.emailAddress,
-                decoration: InputDecoration(
-                  labelText: 'Email',
-                  prefixIcon: Icon(Icons.email),
-                  border: OutlineInputBorder(),
-                ),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please enter your email';
-                  }
-                  if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
-                    return 'Please enter a valid email';
-                  }
-                  return null;
-                },
-              ),
-              SizedBox(height: 16),
-
-              Row(
-                children: [
-                  CountryCodePicker(
-                    onChanged: (country) {
-                      setState(() {
-                        _countryCode = country.dialCode;
-                      });
-                    },
-                    initialSelection: 'SA',
-                    favorite: ['+966', 'SA'],
-                    showCountryOnly: false,
-                    showOnlyCountryWhenClosed: false,
-                    alignLeft: false,
-                  ),
-                  Expanded(
-                    child: TextFormField(
-                      controller: _phoneController,
-                      keyboardType: TextInputType.phone,
-                      decoration: InputDecoration(
-                        labelText: 'Phone Number',
-                        border: OutlineInputBorder(),
-                      ),
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'Please enter your phone number';
-                        }
-                        return null;
-                      },
-                    ),
-                  ),
-                ],
-              ),
-              SizedBox(height: 16),
-
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Gender', style: TextStyle(fontSize: 16)),
-                  Row(
-                    children: [
-                      Radio<String>(
-                        value: 'Male',
-                        groupValue: _gender,
-                        onChanged: (value) {
-                          setState(() {
-                            _gender = value;
-                          });
-                        },
-                      ),
-                      Text('Male'),
-                      Radio<String>(
-                        value: 'Female',
-                        groupValue: _gender,
-                        onChanged: (value) {
-                          setState(() {
-                            _gender = value;
-                          });
-                        },
-                      ),
-                      Text('Female'),
-                    ],
-                  ),
-                ],
-              ),
-              SizedBox(height: 16),
-
-              // Birth Date
-              TextFormField(
-                controller: _birthDateController,
-                decoration: InputDecoration(
-                  labelText: 'Birth Date',
-                  prefixIcon: Icon(Icons.calendar_today),
-                  border: OutlineInputBorder(),
-                ),
-                readOnly: true,
-                onTap: () => _selectDate(context),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please select your birth date';
-                  }
-                  return null;
-                },
-              ),
-              SizedBox(height: 16),
-
-              // Preferred Language
-              DropdownButtonFormField<String>(
-                value: _preferredLanguage,
-                decoration: InputDecoration(
-                  labelText: 'Preferred Language',
-                  prefixIcon: Icon(Icons.language),
-                  border: OutlineInputBorder(),
-                ),
-                items: ['English', 'Arabic']
-                    .map((language) => DropdownMenuItem(
-                  value: language,
-                  child: Text(language),
-                ))
-                    .toList(),
-                onChanged: (value) {
-                  setState(() {
-                    _preferredLanguage = value;
-                  });
-                },
-                validator: (value) {
-                  if (value == null) {
-                    return 'Please select your preferred language';
-                  }
-                  return null;
-                },
-              ),
-              SizedBox(height: 24),
-
-              // Submit Button
-              ElevatedButton(
-                onPressed: state.isLoading ? null : _submitForm,
-                child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 16),
-                  child: state.isLoading
-                      ? CircularProgressIndicator(color: Colors.white)
-                      : Text('Save Profile', style: TextStyle(fontSize: 18)),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  @override
-  void dispose() {
-    _firstNameController.dispose();
-    _lastNameController.dispose();
-    _emailController.dispose();
-    _phoneController.dispose();
-    _birthDateController.dispose();
-    super.dispose();
-  }
-}
+// import 'package:flutter/material.dart';
+// import 'package:flutter_riverpod/flutter_riverpod.dart';
+// import 'package:tawsilii/presentation/profile_setup/profile_Notifier.dart';
+// import 'package:tawsilii/presentation/resources/color_manager.dart';
+// import 'package:tawsilii/presentation/resources/font_manager.dart';
+//
+// import '../resources/routes_manager.dart';
+// import '../resources/strings_manager.dart';
+//
+//
+// class EditProfilePage extends ConsumerStatefulWidget {
+//   const EditProfilePage({super.key});
+//
+//   @override
+//   ConsumerState<EditProfilePage> createState() => _EditProfilePageState();
+// }
+//
+// class _EditProfilePageState extends ConsumerState<EditProfilePage> {
+//   int? _selectedPaymentMethod;
+//   final _firstNameController = TextEditingController();
+//   final _lastNameController = TextEditingController();
+//
+//   final _emailController = TextEditingController();
+//   final _phoneController = TextEditingController();
+//   final _addressController = TextEditingController();
+//   bool _showAddressField = false;
+//
+//   @override
+//   void dispose() {
+//     _firstNameController.dispose();
+//     _lastNameController.dispose();
+//     _phoneController.dispose();
+//     _emailController.dispose();
+//     _addressController.dispose();
+//     super.dispose();
+//   }
+//
+//   @override
+//   void initState() {
+//     super.initState();
+//   }
+//
+//   @override
+//   Widget build(BuildContext context) {
+//     // Use the new notifier and state names
+//     final profileUpdateState = ref.watch(profileUpdateNotifierProvider);
+//     final profileUpdateNotifier = ref.read(profileUpdateNotifierProvider.notifier);
+//
+//     // Listen to ProfileUpdateState
+//     ref.listen<ProfileUpdateState>(profileUpdateNotifierProvider, (previous, current) {
+//       if (current.isLoading) {
+//         // Optionally show a loading indicator, but usually handled by button state
+//       } else if (current.isSuccess) {
+//         ScaffoldMessenger.of(context).showSnackBar(
+//           const SnackBar(content: Text('Profile updated successfully!')),
+//         );
+//         // Print the response details here
+//         print('Profile Update Success:');
+//         print('  Status Code: ${current.statusCode}');
+//         print('  Status Message: ${current.statusMessage}');
+//         print('  Response Data: ${current.responseData}');
+//         profileUpdateNotifier.resetState();
+//       } else if (current.errorMessage != null) { // HERE: Changed 'error' to 'errorMessage'
+//         ScaffoldMessenger.of(context).showSnackBar(
+//           SnackBar(content: Text('Error: ${current.errorMessage}')), // HERE: Changed 'error' to 'errorMessage'
+//         );
+//         // Error details are already printed in ApiService, but you can add more here if needed
+//         print('Profile Update Error: ${current.errorMessage}'); // HERE: Changed 'error' to 'errorMessage'
+//         profileUpdateNotifier.resetState();
+//       }
+//     });
+//
+//     return Scaffold(
+//       appBar: AppBar(
+//         leading: IconButton(
+//           icon: const Icon(Icons.arrow_back),
+//           onPressed: () {
+//             Navigator.pushNamed(context, Routes.WelcomeRoute);
+//           },
+//         ),
+//         title: Padding(
+//           padding: const EdgeInsets.only(top: 8.0),
+//           child: const Text(
+//             'Edit Profile',
+//             style: TextStyle(
+//               fontSize: 25,
+//               fontWeight: FontWeightManager.semiBold,
+//               fontFamily: 'Poppins',
+//             ),
+//           ),
+//         ),
+//         centerTitle: false,
+//         elevation: 0,
+//         foregroundColor: Colors.black,
+//       ),
+//       body: Padding(
+//         padding: const EdgeInsets.all(16.0),
+//         child: SingleChildScrollView(
+//           child: Padding(
+//             padding: const EdgeInsets.only(left: 42.0, right: 43.0),
+//             child: Column(
+//               crossAxisAlignment: CrossAxisAlignment.start,
+//               children: [
+//                 const Text(
+//                   'Personal Information',
+//                   style: TextStyle(
+//                     fontSize: 18,
+//                     fontWeight: FontWeight.bold,
+//                     fontFamily: 'Poppins',
+//                   ),
+//                 ),
+//                 const SizedBox(height: 16),
+//                 TextFormField(
+//                   controller: _firstNameController,
+//                   keyboardType: TextInputType.name,
+//                   decoration: InputDecoration(
+//                     filled: true,
+//                     fillColor: ColorManager.lightBlueBackground,
+//                     hintText: 'first Name',
+//                     hintStyle: const TextStyle(fontFamily: 'Poppins'),
+//                     border: OutlineInputBorder(
+//                       borderRadius: BorderRadius.circular(10.0),
+//                       borderSide: BorderSide.none,
+//                     ),
+//                     focusedBorder: OutlineInputBorder(
+//                       borderRadius: BorderRadius.circular(10.0),
+//                       borderSide:
+//                       BorderSide(color: ColorManager.blue, width: 1.0),
+//                     ),
+//                     enabledBorder: OutlineInputBorder(
+//                       borderRadius: BorderRadius.circular(10.0),
+//                       borderSide: BorderSide.none,
+//                     ),
+//                     contentPadding: const EdgeInsets.symmetric(
+//                         vertical: 16.0, horizontal: 16.0),
+//                   ),
+//                   style: const TextStyle(fontFamily: 'Poppins'),
+//                 ),
+//
+//
+//
+//                 const SizedBox(height: 16),
+//
+//
+//                 TextFormField(
+//                   controller: _lastNameController,
+//                   keyboardType: TextInputType.name,
+//                   decoration: InputDecoration(
+//                     filled: true,
+//                     fillColor: ColorManager.lightBlueBackground,
+//                     hintText: 'last Name',
+//                     hintStyle: const TextStyle(fontFamily: 'Poppins'),
+//                     border: OutlineInputBorder(
+//                       borderRadius: BorderRadius.circular(10.0),
+//                       borderSide: BorderSide.none,
+//                     ),
+//                     focusedBorder: OutlineInputBorder(
+//                       borderRadius: BorderRadius.circular(10.0),
+//                       borderSide:
+//                       BorderSide(color: ColorManager.blue, width: 1.0),
+//                     ),
+//                     enabledBorder: OutlineInputBorder(
+//                       borderRadius: BorderRadius.circular(10.0),
+//                       borderSide: BorderSide.none,
+//                     ),
+//                     contentPadding: const EdgeInsets.symmetric(
+//                         vertical: 16.0, horizontal: 16.0),
+//                   ),
+//                   style: const TextStyle(fontFamily: 'Poppins'),
+//                 ),
+//                 const SizedBox(height: 16),
+//
+//
+//                 TextFormField(
+//                   controller: _emailController,
+//                   keyboardType: TextInputType.emailAddress,
+//                   decoration: InputDecoration(
+//                     filled: true,
+//                     fillColor: ColorManager.lightBlueBackground,
+//                     hintText: AppStrings.email,
+//                     hintStyle: const TextStyle(fontFamily: 'Poppins'),
+//                     border: OutlineInputBorder(
+//                       borderRadius: BorderRadius.circular(10.0),
+//                       borderSide: BorderSide.none,
+//                     ),
+//                     focusedBorder: OutlineInputBorder(
+//                       borderRadius: BorderRadius.circular(10.0),
+//                       borderSide:
+//                       BorderSide(color: ColorManager.blue, width: 1.0),
+//                     ),
+//                     enabledBorder: OutlineInputBorder(
+//                       borderRadius: BorderRadius.circular(10.0),
+//                       borderSide: BorderSide.none,
+//                     ),
+//                     contentPadding: const EdgeInsets.symmetric(
+//                         vertical: 16.0, horizontal: 16.0),
+//                   ),
+//                   style: const TextStyle(fontFamily: 'Poppins'),
+//                 ),
+//                 const SizedBox(height: 16),
+//                 TextFormField(
+//                   controller: _phoneController,
+//                   keyboardType: TextInputType.number,
+//                   decoration: InputDecoration(
+//                     filled: true,
+//                     fillColor: ColorManager.lightBlueBackground,
+//                     hintText: AppStrings.phoneNumber,
+//                     hintStyle: const TextStyle(fontFamily: 'Poppins'),
+//                     border: OutlineInputBorder(
+//                       borderRadius: BorderRadius.circular(10.0),
+//                       borderSide: BorderSide.none,
+//                     ),
+//                     focusedBorder: OutlineInputBorder(
+//                       borderRadius: BorderRadius.circular(10.0),
+//                       borderSide:
+//                       BorderSide(color: ColorManager.blue, width: 1.0),
+//                     ),
+//                     enabledBorder: OutlineInputBorder(
+//                       borderRadius: BorderRadius.circular(10.0),
+//                       borderSide: BorderSide.none,
+//                     ),
+//                     contentPadding: const EdgeInsets.symmetric(
+//                         vertical: 16.0, horizontal: 16.0),
+//                   ),
+//                   style: const TextStyle(fontFamily: 'Poppins'),
+//                 ),
+//                 const SizedBox(height: 29),
+//                 const Divider(height: 30, thickness: 1, indent: 20, endIndent: 20),
+//                 const SizedBox(height: 29),
+//                 Row(
+//                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
+//                   children: [
+//                     const Text(
+//                       'Address',
+//                       style: TextStyle(
+//                         fontSize: 18,
+//                         fontWeight: FontWeight.bold,
+//                         fontFamily: 'Poppins',
+//                       ),
+//                     ),
+//                     IconButton(
+//                       icon: const Icon(Icons.add_circle_outline),
+//                       onPressed: () {
+//                         setState(() {
+//                           _showAddressField = !_showAddressField;
+//                         });
+//                       },
+//                     ),
+//                   ],
+//                 ),
+//                 const SizedBox(height: 8),
+//                 if (_showAddressField) ...[
+//                   TextFormField(
+//                     controller: _addressController,
+//                     keyboardType: TextInputType.streetAddress,
+//                     decoration: InputDecoration(
+//                       filled: true,
+//                       fillColor: ColorManager.lightBlueBackground,
+//                       hintText: 'Enter your address',
+//                       hintStyle: const TextStyle(fontFamily: 'Poppins'),
+//                       border: OutlineInputBorder(
+//                         borderRadius: BorderRadius.circular(10.0),
+//                         borderSide: BorderSide.none,
+//                       ),
+//                       focusedBorder: OutlineInputBorder(
+//                         borderRadius: BorderRadius.circular(10.0),
+//                         borderSide:
+//                         BorderSide(color: ColorManager.blue, width: 1.0),
+//                       ),
+//                       enabledBorder: OutlineInputBorder(
+//                         borderRadius: BorderRadius.circular(10.0),
+//                         borderSide: BorderSide.none,
+//                       ),
+//                       contentPadding: const EdgeInsets.symmetric(
+//                           vertical: 16.0, horizontal: 16.0),
+//                     ),
+//                     style: const TextStyle(fontFamily: 'Poppins'),
+//                   ),
+//                   const SizedBox(height: 16),
+//                 ] else
+//                   const Text(
+//                     'Add an address',
+//                     style: TextStyle(
+//                       color: Colors.grey,
+//                       fontFamily: 'Poppins',
+//                     ),
+//                   ),
+//                 const Divider(height: 30, thickness: 1, indent: 20, endIndent: 20),
+//                 const SizedBox(height: 32),
+//                 const Text(
+//                   'Default Payment Method',
+//                   style: TextStyle(
+//                     fontSize: 18,
+//                     fontWeight: FontWeight.bold,
+//                     fontFamily: 'Poppins',
+//                   ),
+//                 ),
+//                 const SizedBox(height: 16),
+//                 _buildPaymentMethodOption('Method # 1', 1),
+//                 _buildPaymentMethodOption('Method # 2', 2),
+//                 _buildPaymentMethodOption('Method # 3', 3),
+//                 const SizedBox(height: 40),
+//                 Center(
+//                   child: SizedBox(
+//                     width: 168,
+//                     height: 60,
+//                     child: ElevatedButton(
+//                       onPressed: profileUpdateState.isLoading // Use profileUpdateState here
+//                           ? null
+//                           : () {
+//                         profileUpdateNotifier.updateProfile( // Call the renamed method 'updateProfile'
+//                           firstName: _firstNameController.text,
+//                           lastName: _lastNameController.text,
+//                           email: _emailController.text,
+//                           phone: _phoneController.text,
+//                           address: _showAddressField && _addressController.text.isNotEmpty ? _addressController.text : null, // Only send address if the field is shown and not empty
+//                           defaultPaymentMethod: _selectedPaymentMethod,
+//                         );
+//                       },
+//                       style: ElevatedButton.styleFrom(
+//                         backgroundColor: Colors.blue,
+//                         foregroundColor: Colors.white,
+//                         padding: const EdgeInsets.symmetric(vertical: 16),
+//                         shape: RoundedRectangleBorder(
+//                           borderRadius: BorderRadius.circular(10),
+//                         ),
+//                       ),
+//                       child: profileUpdateState.isLoading // Use profileUpdateState here
+//                           ? const CircularProgressIndicator(color: Colors.white)
+//                           : const Text(
+//                         'Save My Info',
+//                         style: TextStyle(
+//                           fontSize: 18,
+//                           fontFamily: 'Poppins',
+//                         ),
+//                       ),
+//                     ),
+//                   ),
+//                 ),
+//               ],
+//             ),
+//           ),
+//         ),
+//       ),
+//     );
+//   }
+//
+//   Widget _buildPaymentMethodOption(String title, int value) {
+//     return Padding(
+//       padding: const EdgeInsets.symmetric(vertical: 5.0),
+//       child: Row(
+//         mainAxisAlignment: MainAxisAlignment.spaceBetween,
+//         children: [
+//           Text(
+//             title,
+//             style: TextStyle(
+//               fontWeight: _selectedPaymentMethod == value
+//                   ? FontWeight.bold
+//                   : FontWeight.w300,
+//               fontSize: 14,
+//
+//
+//               color: _selectedPaymentMethod == value
+//                   ? ColorManager.blue
+//                   : Colors.black,
+//               fontFamily: 'Poppins',
+//             ),
+//           ),
+//           Radio<int>(
+//             value: value,
+//             groupValue: _selectedPaymentMethod,
+//             onChanged: (int? newValue) {
+//               setState(() {
+//                 _selectedPaymentMethod = newValue;
+//               });
+//             },
+//             activeColor: ColorManager.blue,
+//           ),
+//         ],
+//       ),
+//     );
+//   }
+// }

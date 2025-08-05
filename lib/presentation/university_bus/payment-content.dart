@@ -64,6 +64,28 @@ class _UniversityBusPaymentContentState extends State<UniversityBusPaymentConten
   bool _canSubscribe = false;
 
 
+  // Helper function to map day abbreviations to full day names
+  String _getDayFullName(String dayAbbreviation) {
+    switch (dayAbbreviation.toUpperCase()) {
+      case 'SUN':
+        return 'sunday';
+      case 'MON':
+        return 'monday';
+      case 'TUE':
+        return 'tuesday';
+      case 'WED':
+        return 'wednesday';
+      case 'THU':
+        return 'thursday';
+      case 'FRI':
+        return 'friday';
+      case 'SAT':
+        return 'saturday';
+      default:
+        return ''; // Return an empty string or handle error
+    }
+  }
+
   // Method to call the API and create a subscription
   Future<void> _createSubscription() async {
     final Dio _dio = Dio(
@@ -93,7 +115,6 @@ class _UniversityBusPaymentContentState extends State<UniversityBusPaymentConten
       return prefs.getString(_tokenKey);
     }
 
-    // These IDs must be valid and exist in your backend database
     final int departureRouteId = 1; // Replace with actual valid departure route ID
     final int departurePickUpId = 16; // Replace with actual valid departure pick up ID
     final int returnRouteId = 4;     // Replace with actual valid return route ID
@@ -102,25 +123,34 @@ class _UniversityBusPaymentContentState extends State<UniversityBusPaymentConten
 
     // Parse the time and format it to "HH:mm:ss"
     String formatTime(String time) {
-      final inputFormat = DateFormat('h:mm a'); // e.g., 7:04 AM
-      final outputFormat = DateFormat('HH:mm:ss'); // e.g., 07:04:00
-      final dateTime = inputFormat.parse(time);
-      return outputFormat.format(dateTime);
+      try {
+        final inputFormat = DateFormat('h:mm a'); // e.g., 7:04 AM
+        final outputFormat = DateFormat('HH:mm:ss'); // e.g., 07:04:00
+        final dateTime = inputFormat.parse(time);
+        return outputFormat.format(dateTime);
+      } catch (e) {
+        // Handle the case where the time is already in HH:mm:ss format
+        final outputFormat = DateFormat('HH:mm:ss');
+        final dateTime = outputFormat.parse(time);
+        return outputFormat.format(dateTime);
+      }
     }
+
 
     final formattedPickUpTime = formatTime(widget.pickUpTime);
     final formattedDropOffTime = formatTime(widget.dropOffTime);
 
 
-    // Construct the departure_schedule and return_schedule based on the new format
     Map<String, String> departureDays = {};
     for (String day in widget.selectedDaysOfWeek) {
-      departureDays[day.toLowerCase()] = formattedPickUpTime; // Assuming time is the same for all selected days
+      // Use the helper function to get the full day name
+      departureDays[_getDayFullName(day)] = formattedPickUpTime;
     }
 
     Map<String, String> returnDays = {};
     for (String day in widget.selectedDaysOfWeek) {
-      returnDays[day.toLowerCase()] = formattedDropOffTime; // Assuming time is the same for all selected days
+      // Use the helper function to get the full day name
+      returnDays[_getDayFullName(day)] = formattedDropOffTime;
     }
 
     final String departureScheduleJson = jsonEncode(departureDays);

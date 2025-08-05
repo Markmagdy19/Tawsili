@@ -1,21 +1,20 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:file_picker/file_picker.dart'; // Import file_picker
+import 'package:file_picker/file_picker.dart';
 
 import '../../resources/color_manager.dart';
 import '../API/api_service.dart';
 
 class PrivateCarPaymentContent extends StatefulWidget {
   final VoidCallback onPayNow;
-  // New parameters to receive from SubscriptionPlanPrivateCarContent
   final String pickUpAddress;
   final double pickUpLat;
   final double pickUpLng;
   final String dropOffAddress;
   final double dropOffLat;
   final double dropOffLng;
-  final String pickUpTime;
-  final String dropOffTime;
+  final String pickUpTime; // Expected format: "HH:mm" e.g., "08:30"
+  final String dropOffTime; // Expected format: "HH:mm" e.g., "18:00"
   final List<String> selectedDaysOfWeek;
   final int packageId; // Assuming packageId is passed from previous screen or is fixed for this plan
 
@@ -43,12 +42,16 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
   String _uploadedFileName = '';
   final TextEditingController _voucherCodeController = TextEditingController();
 
-  // State variables for voucher discount
   double _voucherDiscountAmount = 0.0;
   String _voucherDiscountType = '';
 
-  // Placeholder for monthly subscription fees
   final double _monthlySubscriptionFees = 500.0;
+
+  @override
+  void initState() {
+    super.initState();
+    initializeApiService(); // Initialize Dio and logger
+  }
 
   @override
   void dispose() {
@@ -56,7 +59,6 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
     super.dispose();
   }
 
-  // Method to update voucher discount (called after API success)
   void _updateVoucherDiscount(double amount, String type) {
     setState(() {
       _voucherDiscountAmount = amount;
@@ -64,7 +66,6 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
     });
   }
 
-  // Method to clear voucher discount
   void _clearVoucherDiscount() {
     setState(() {
       _voucherDiscountAmount = 0.0;
@@ -72,7 +73,6 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
     });
   }
 
-  // New method to handle subscribe button press and API call
   void _handleSubscribePressed() async {
     final double totalAmount = _monthlySubscriptionFees - _voucherDiscountAmount;
     final String paymentMethod;
@@ -87,37 +87,24 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
       return;
     }
 
-    // Construct the addresses list as required by subscribeToService
     final List<Map<String, dynamic>> addresses = [
       {
-        "id": 1, // Assuming fixed IDs for pick-up/drop-off or retrieve from a source
-        "address": widget.pickUpAddress,
-        "lat": widget.pickUpLat,
-        "lng": widget.pickUpLng,
-      },
-      {
-        "id": 2, // Assuming fixed IDs for pick-up/drop-off
-        "address": widget.dropOffAddress,
-        "lat": widget.dropOffLat,
-        "lng": widget.dropOffLng,
+        "1": "${widget.pickUpTime}"},
+
+       { "2": "${widget.dropOffTime}",
       },
     ];
 
-    // Construct the schedule list. The requirement was "array of strings" like ["08:30:00", "18:00:00"]
-    final List<String> schedule = [
-      widget.pickUpTime,
-      widget.dropOffTime,
-    ];
+    final List<String> schedule = widget.selectedDaysOfWeek;
 
-    // Call the subscribe API from api_service.dart
     await subscribeToService(
       context,
       totalAmount,
       paymentMethod,
-      widget.packageId, // Pass packageId
-      addresses,      // Pass constructed addresses
-      schedule,       // Pass constructed schedule
-      _voucherDiscountAmount, // Pass discount
+      widget.packageId,
+      addresses,
+      schedule,
+      _voucherDiscountAmount,
     );
 
     widget.onPayNow();
@@ -220,7 +207,6 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
                 ),
               ],
             ),
-            // Only display if wire transfer is explicitly selected
             if (_isOnlinePaymentSelected == false) _buildWireTransferForm(),
           ],
         ),
@@ -327,19 +313,14 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Bank Name
         _buildInfoRow('Bank_Name'.tr(), 'Bank QNB'),
         const SizedBox(height: 15),
-        // Account No.
         _buildInfoRow('Account_No'.tr(), '0123456789012345'),
         const SizedBox(height: 15),
-        // IBAN No.
         _buildInfoRow('IBAN_No', '0123456789012345'),
         const SizedBox(height: 15),
-        // Swift Code
         _buildInfoRow('Swift_Code', '0123456789012345'),
-        const SizedBox(height: 20), // Space before upload
-        // Upload Section
+        const SizedBox(height: 20),
         const Text(
           'Upload',
           style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Colors.black87),
@@ -366,24 +347,23 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
             style: const TextStyle(fontSize: 14),
           ),
         ),
-        const SizedBox(height: 20), // Space before Leave Comment
-        // Leave Comment Section
+        const SizedBox(height: 20),
         Text(
           'Leave_Comment'.tr(),
           style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Colors.black87),
         ),
         const SizedBox(height: 5),
         Container(
-          height: 100, // Adjust height as needed for a multi-line input
+          height: 100,
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: Colors.grey.shade300),
           ),
           child: const TextField(
-            maxLines: null, // Allows multiple lines
-            expands: true, // Allows the TextField to expand vertically
-            textAlignVertical: TextAlignVertical.top, // Align hint text to top
+            maxLines: null,
+            expands: true,
+            textAlignVertical: TextAlignVertical.top,
             decoration: InputDecoration(
               hintText: '--',
               contentPadding: EdgeInsets.symmetric(horizontal: 15, vertical: 12),
@@ -397,7 +377,6 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
     );
   }
 
-  // New helper widget for displaying info rows without copy icon
   Widget _buildInfoRow(String label, String value) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -441,7 +420,6 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(content: Text('$hintText copied to clipboard!')),
                 );
-                // In a real app, you'd copy the actual value
               } else if (suffixIcon == Icons.keyboard_arrow_down) {
                 // Implement bank selection dropdown
               }
@@ -449,7 +427,7 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
           )
               : null,
         ),
-        keyboardType: TextInputType.text, // Adjust keyboard type as needed
+        keyboardType: TextInputType.text,
         style: const TextStyle(fontSize: 14),
       ),
     );
@@ -560,7 +538,7 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
   Widget _buildPayNowButton() {
     return Center(
       child: ElevatedButton(
-        onPressed: _handleSubscribePressed, // Call the new handler method
+        onPressed: _handleSubscribePressed,
         style: ElevatedButton.styleFrom(
           backgroundColor: Colors.blue,
           shape: RoundedRectangleBorder(
@@ -580,7 +558,6 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
     );
   }
 
-  // Method to handle file picking
   Future<void> _pickFile() async {
     FilePickerResult? result = await FilePicker.platform.pickFiles();
 
@@ -591,9 +568,7 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('File selected: $_uploadedFileName')),
       );
-      // You can also access the file path: result.files.single.path
     } else {
-      // User canceled the picker
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('File picking canceled.')),
       );

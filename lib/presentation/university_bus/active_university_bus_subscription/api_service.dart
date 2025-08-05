@@ -61,8 +61,8 @@ class ApiServicesUniBus {
     }
 
     try {
-      // Use the method to get the endpoint with the dynamic universityId
-      final response = await _dio.post(_getActiveSubscriptionsEndpoint(universityId),
+      // Corrected: Changed _dio.post to _dio.get
+      final response = await _dio.get(_getActiveSubscriptionsEndpoint(universityId),
         options: Options(
           headers: {
             'Authorization': 'Bearer $token',
@@ -127,17 +127,52 @@ class ApiServicesUniBus {
 
 class FetchUniBusApiServiceDetails {
 
-  Future<UniSubscription> fetchSubscriptionDetails() async {
-    final Dio _dio = Dio();
+  Future<UniSubscription> fetchSubscriptionDetails(String universityId) async {
+    final Dio _dio = Dio(
+      BaseOptions(
+        followRedirects: true,
+        maxRedirects: 5,
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+      ),
+    )..interceptors.add(PrettyDioLogger(
+      requestHeader: true,
+      requestBody: true,
+      responseBody: true,
+      responseHeader: false,
+      error: true,
+      compact: true,
+      maxWidth: 90,
+    ));
 
+    const String _tokenKey = 'client_token';
+
+    // Helper method to retrieve the token
+    Future<String?> _getToken() async {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getString(_tokenKey);
+    }
+
+
+    final token = await _getToken();
+    if (token == null || token.isEmpty) {
+      throw Exception('Authentication token not found. Please log in.');
+    }
     try {
-      final response = await _dio.post(
-          '${Constants.baseUrl1}/v1/subscription/client/uni_bus');
+      final response = await _dio.get(
+        '${Constants.baseUrl1}/client/subscriptions/university/$universityId',
+        options: Options(
+          headers: {
+            'Authorization': 'Bearer $token',
+          },
+        ),);
 
       if (response.statusCode == 200) {
         final jsonResponse = response.data;
         final subscriptionResponse = SubscriptionResponse.fromJson(
-            jsonResponse);
+            jsonResponse['data']); // Already corrected in a previous turn
         return subscriptionResponse.data.subscription;
       } else {
         throw Exception(

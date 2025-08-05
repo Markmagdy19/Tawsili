@@ -10,14 +10,15 @@ import '../Notifications/Notification_screen.dart';
 import '../School_bus/Active-subscriptions.dart'; // Import for School Bus Active Subscriptions
 import '../School_bus/subscription_code_entry.dart';
 import '../base/Navigation_Bottom/navigation_bottom.dart';
+import '../base/dotted-line.dart';
 import '../chat/chat_driver/chat_driver_screen.dart';
+import '../complaint/support/support_screen.dart';
 import '../privateCar/PrivateCar_subscription/private_car.dart';
 import '../privateCar/Subscription_private_car_package/subscription_screen.dart'; // Import for Private Car Subscription
+import '../profile_setup/profile_Notifier.dart';
 import '../profile_setup/profile_setup/profile_side_menu.dart';
 import '../resources/color_manager.dart';
 import '../resources/routes_manager.dart';
-import 'package:tawsilii/presentation/profile_setup/welcome_profile/api_service.dart';
-import '../support/support_screen.dart';
 import '../university_bus/university_bus_active_subscription_screen.dart'; // Import for University Bus Active Subscriptions
 import '../university_bus/university_bus_subscription_screen.dart'; // Import for University Bus Subscription
 import 'Api_service.dart'; // Ensure this import is correct for your ApiService
@@ -81,6 +82,7 @@ class _HomeScreenContent extends ConsumerStatefulWidget {
 
 class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
   bool _showTawsiliOffer = true;
+  final ApiService _apiService = ApiService();
 
   // State variables for card expansion
   bool _isRideSectionExpanded = false;
@@ -364,7 +366,8 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
     );
   }
 
-  ///////////////////////////////////////////////////////////////////////////////
+////////////////////////////
+
 
   void _showCancelRideBottomSheetConfirmation(BuildContext context, {
     required bool isSchoolBus,
@@ -447,7 +450,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                               if (isSchoolBus) {
                                                 // Conditional API call
                                                 try {
-                                                  await ApiService
+                                                  await _apiService
                                                       .
                                                   cancelSchoolBusRide();
                                                   // Handle success if needed (e.g., show a toast)
@@ -788,7 +791,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                           if (absenceType.isNotEmpty) {
                             try {
                               final response =
-                              await ApiService.recordChildAbsence(
+                              await _apiService.recordChildAbsence(
                                 absenceType,
                                 _dummyChildId,
                               );
@@ -1086,8 +1089,8 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                               ),
                             ),
                           ),
-                          const Text(
-                            'Online',
+                           Text(
+                            'online'.tr(),
                             style: TextStyle(
                               fontSize: 14,
                               color: Colors.blue,
@@ -1156,7 +1159,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                 ),
                               ),
                               TextSpan(
-                                text: 'Pick-up',
+                                text: 'Pick-up'.tr(),
                                 style: TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.normal,
@@ -1171,7 +1174,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                     Row(
                       children: [
                         Text(
-                          '6:45 AM',
+                          '6:45_AM'.tr(),
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
@@ -1221,8 +1224,8 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                   borderRadius: BorderRadius.circular(15),
                                 ),
                               ),
-                              child: const Text(
-                                'Manage',
+                              child:  Text(
+                                'Manage'.tr(),
                                 style: TextStyle(fontSize: 16),
                               ),
                             ),
@@ -1245,8 +1248,8 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                   borderRadius: BorderRadius.circular(15),
                                 ),
                               ),
-                              child: const Text(
-                                'Cancel',
+                              child:  Text(
+                                'Cancel'.tr(),
                                 style: TextStyle(fontSize: 16),
                               ),
                             ),
@@ -1448,7 +1451,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                 ),
                               ),
                               TextSpan(
-                                text: 'is_on_his_way'.tr(),
+                                text: 'on_way'.tr(),
                                 style: TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.w700,
@@ -1510,20 +1513,20 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                           //   color: ColorManager.blue,
                                           // ),
                                           const SizedBox(width: 8),
-                                          // Expanded(
-                                          //   child: Container(
-                                          //     height: 1,
-                                          //     margin: const EdgeInsets.symmetric(
-                                          //       horizontal: 4,
-                                          //     ),
-                                          //     child: DottedLine(
-                                          //       dashLength: 4.0,
-                                          //       dashGapLength: 2.0,
-                                          //       lineThickness: 2.0,
-                                          //       dashColor: ColorManager.black,
-                                          //     ),
-                                          //   ),
-                                          // ),
+                                          Expanded(
+                                            child: Container(
+                                              height: 1,
+                                              margin: const EdgeInsets.symmetric(
+                                                horizontal: 4,
+                                              ),
+                                              child: DottedLine(
+                                                dashLength: 4.0,
+                                                dashGapLength: 2.0,
+                                                lineThickness: 2.0,
+                                                dashColor: ColorManager.black,
+                                              ),
+                                            ),
+                                          ),
                                           Padding(
                                             padding: const EdgeInsets.only(
                                               left: 1.0,
@@ -1534,20 +1537,20 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                               size: 10,
                                             ),
                                           ),
-                                          // Expanded(
-                                          //   child: Container(
-                                          //     height: 1,
-                                          //     margin: const EdgeInsets.symmetric(
-                                          //       horizontal: 4,
-                                          //     ),
-                                          //     child: DottedLine(
-                                          //       dashLength: 4.0,
-                                          //       dashGapLength: 2.0,
-                                          //       lineThickness: 2.0,
-                                          //       dashColor: ColorManager.black,
-                                          //     ),
-                                          //   ),
-                                          // ),
+                                          Expanded(
+                                            child: Container(
+                                              height: 1,
+                                              margin: const EdgeInsets.symmetric(
+                                                horizontal: 4,
+                                              ),
+                                              child: DottedLine(
+                                                dashLength: 4.0,
+                                                dashGapLength: 2.0,
+                                                lineThickness: 2.0,
+                                                dashColor: ColorManager.black,
+                                              ),
+                                            ),
+                                          ),
                                           Icon(
                                             Icons.circle,
                                             color: ColorManager.blue,
@@ -1564,14 +1567,14 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                           children: [
                                             Text(
-                                              'Pick-Up'.tr(),
+                                              'Pick_Up'.tr(),
                                               style: TextStyle(
                                                 fontSize: 12,
                                                 color: ColorManager.darkGray,
                                               ),
                                             ),
                                             Text(
-                                              'Drop_Off'.tr(),
+                                              'Drop_off'.tr(),
                                               style: TextStyle(
                                                 fontSize: 12,
                                                 color: ColorManager.darkGray,
@@ -1734,68 +1737,67 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                             ],
                           ),
                           const SizedBox(height: 20),
-                          const Divider(
-                            height: 1,
-                            thickness: 2,
-                            color: ColorManager.divider,
-                          ),
-                          const SizedBox(height: 15),
-                          Text(
-                            'Wish to reschedule or Cancel this upcoming ride?',
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: Colors.grey[700],
-                              fontWeight: FontWeight.w500,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 15),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              ElevatedButton(
-                                onPressed: () {
-                                  _showRescheduleBottomSheet(context);
-                                },
-                                style: ElevatedButton.styleFrom(
-                                  minimumSize: const Size(126, 45),
-                                  backgroundColor: ColorManager.darkGray,
-                                  foregroundColor: ColorManager.white,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(15),
-                                  ),
-                                ),
-                                child: const Text(
-                                  'Reschedule',
-                                  style: TextStyle(fontSize: 16),
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              OutlinedButton(
-                                onPressed: () {
-                                  _showCancelRideBottomSheet(
-                                    context,
-                                  ); // This will default to isSchoolBus: false
-                                },
-                                style: OutlinedButton.styleFrom(
-                                  minimumSize: const Size(126, 45),
-                                  side: const BorderSide(
-                                    color: Color(0xFF9E9E9E),
-                                  ),
-                                  foregroundColor: const Color(0xFF2C3E50),
-                                  backgroundColor: ColorManager.transparent,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(15),
-                                  ),
-                                ),
-                                child: const Text(
-                                  'Cancel',
-                                  style: TextStyle(fontSize: 16),
-                                ),
-                              ),
+                          // const Divider(
+                          //   height: 1,
+                          //   thickness: 2,
+                          //   color: ColorManager.divider,
+                          // ),
+                          // const SizedBox(height: 15),
+                          // Text(
+                          //   'Wish to reschedule or Cancel this upcoming ride?',
+                          //   style: TextStyle(
+                          //     fontSize: 14,
+                          //     color: Colors.grey[700],
+                          //     fontWeight: FontWeight.w500,
+                          //   ),
+                          //   textAlign: TextAlign.center,
+                          // ),
+                          // const SizedBox(height: 15),
+                          // Row(
+                          //   mainAxisAlignment: MainAxisAlignment.center,
+                          //   children: [
+                          //     ElevatedButton(
+                          //       onPressed: () {
+                          //         _showRescheduleBottomSheet(context);
+                          //       },
+                          //       style: ElevatedButton.styleFrom(
+                          //         minimumSize: const Size(126, 45),
+                          //         backgroundColor: ColorManager.darkGray,
+                          //         foregroundColor: ColorManager.white,
+                          //         shape: RoundedRectangleBorder(
+                          //           borderRadius: BorderRadius.circular(15),
+                          //         ),
+                          //       ),
+                          //       child: const Text(
+                          //         'Reschedule',
+                          //         style: TextStyle(fontSize: 16),
+                          //       ),
+                          //     ),
+                          //     const SizedBox(width: 10),
+                          //     OutlinedButton(
+                          //       onPressed: () {
+                          //         _showCancelRideBottomSheet(
+                          //           context,
+                          //         ); // This will default to isSchoolBus: false
+                          //       },
+                          //       style: OutlinedButton.styleFrom(
+                          //         minimumSize: const Size(126, 45),
+                          //         side: const BorderSide(
+                          //           color: Color(0xFF9E9E9E),
+                          //         ),
+                          //         foregroundColor: const Color(0xFF2C3E50),
+                          //         backgroundColor: ColorManager.transparent,
+                          //         shape: RoundedRectangleBorder(
+                          //           borderRadius: BorderRadius.circular(15),
+                          //         ),
+                          //       ),
+                          //       child: const Text(
+                          //         'Cancel',
+                          //         style: TextStyle(fontSize: 16),
+                          //       ),
+                          //     ),
                             ],
-                          ),
-                        ],
+
                       ),
                     ),
                   ),
@@ -1905,20 +1907,20 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                           //   color: ColorManager.blue,
                                           // ),
                                           const SizedBox(width: 8),
-                                          // Expanded(
-                                          //   child: Container(
-                                          //     height: 1,
-                                          //     margin: const EdgeInsets.symmetric(
-                                          //       horizontal: 4,
-                                          //     ),
-                                          //     child: DottedLine(
-                                          //       dashLength: 4.0,
-                                          //       dashGapLength: 2.0,
-                                          //       lineThickness: 2.0,
-                                          //       dashColor: ColorManager.black,
-                                          //     ),
-                                          //   ),
-                                          // ),
+                                          Expanded(
+                                            child: Container(
+                                              height: 1,
+                                              margin: const EdgeInsets.symmetric(
+                                                horizontal: 4,
+                                              ),
+                                              child: DottedLine(
+                                                dashLength: 4.0,
+                                                dashGapLength: 2.0,
+                                                lineThickness: 2.0,
+                                                dashColor: ColorManager.black,
+                                              ),
+                                            ),
+                                          ),
                                           Padding(
                                             padding: const EdgeInsets.only(
                                               left: 1.0,
@@ -1929,20 +1931,20 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                               size: 10,
                                             ),
                                           ),
-                                          // Expanded(
-                                          //   child: Container(
-                                          //     height: 1,
-                                          //     margin: const EdgeInsets.symmetric(
-                                          //       horizontal: 4,
-                                          //     ),
-                                          //     child: DottedLine(
-                                          //       dashLength: 4.0,
-                                          //       dashGapLength: 2.0,
-                                          //       lineThickness: 2.0,
-                                          //       dashColor: ColorManager.black,
-                                          //     ),
-                                          //   ),
-                                          // ),
+                                          Expanded(
+                                            child: Container(
+                                              height: 1,
+                                              margin: const EdgeInsets.symmetric(
+                                                horizontal: 4,
+                                              ),
+                                              child: DottedLine(
+                                                dashLength: 4.0,
+                                                dashGapLength: 2.0,
+                                                lineThickness: 2.0,
+                                                dashColor: ColorManager.black,
+                                              ),
+                                            ),
+                                          ),
                                           Icon(
                                             Icons.circle,
                                             color: ColorManager.blue,
@@ -2027,7 +2029,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                   onTap: () {
                                     Navigator.pushNamed(
                                       context,
-                                      Routes.TrackRoute,
+                                      Routes.TrackRouteUniBus,
                                     );
                                     debugPrint('Track Vehicle tapped');
                                   },
@@ -2134,17 +2136,8 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                             thickness: 2,
                             color: ColorManager.divider,
                           ),
-                          const SizedBox(height: 15),
-                          Text(
-                            'Wish to record your child\'s absence for this school bus ride?',
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: Colors.grey[700],
-                              fontWeight: FontWeight.w500,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 15),
+                          const SizedBox(height: 20),
+
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
@@ -2160,8 +2153,8 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                     borderRadius: BorderRadius.circular(15),
                                   ),
                                 ),
-                                child: const Text(
-                                  'Record Absence',
+                                child:  Text(
+                                  'Cancel'.tr(),
                                   style: TextStyle(fontSize: 16),
                                 ),
                               ),
@@ -2179,19 +2172,21 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
     );
   }
 
-  // Modified _buildServicesSection to accept AsyncValue<Subscriptions>
   Widget _buildServicesSection(AsyncValue<Subscriptions> subscriptionsAsyncValue) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 0.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Services'.tr(),
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: ColorManager.darkGray,
+          Padding(
+            padding: const EdgeInsets.all(10.0),
+            child: Text(
+              'Services'.tr(),
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: ColorManager.darkGray,
+              ),
             ),
           ),
           const SizedBox(height: 15.0),
@@ -2201,7 +2196,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                 children: [
                   _buildServiceCard(
                     context,
-                    title: 'Private Car',
+                    title: 'Private_Car'.tr(),
                     imagePath: 'assets/images/png/privateCar.png',
                     count: subscriptions.privateCar, // Use privateCar from fetched data
                     onTap: () {
@@ -2226,7 +2221,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                   const SizedBox(height: 15.0),
                   _buildServiceCard(
                     context,
-                    title: 'University Bus',
+                    title: 'University_Bus'.tr(),
                     imagePath: 'assets/images/png/universityBus.png',
                     count: subscriptions.universityBus, // Use universityBus from fetched data
                     onTap: () {
@@ -2326,7 +2321,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
               ),
               const SizedBox(width: 30),
               Text(
-                '$count Active Subscriptions',
+                '$count Active_Subscriptions'.tr(),
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,

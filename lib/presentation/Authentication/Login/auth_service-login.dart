@@ -351,9 +351,40 @@ class AuthService {
     }
   }
 
+  Future<void> logoutBackend() async {
+    try {
+      final token = await getToken(); // Get the stored token
+      if (token == null || token.isEmpty) {
+        log('No token found for logout.');
+        return;
+      }
+
+      final response = await _dio.post(
+        '${Constants.baseUrl1}/client/auth/logout', // Replace with your actual logout API endpoint
+        options: Options(
+          headers: {
+            'Authorization': 'Bearer $token', // Include the token in the header
+          },
+        ),
+      );
+
+      if (response.statusCode == 200) {
+        log('Successfully logged out from backend.');
+      } else {
+        log('Backend logout failed with status: ${response.statusCode}. Data: ${response.data}');
+        // You might want to throw an exception or handle this error differently
+      }
+    } on DioException catch (e) {
+      log('Error during backend logout: ${e.message}');
+      // Handle Dio-specific errors (e.g., network issues, bad response)
+    } catch (e) {
+      log('An unexpected error occurred during backend logout: $e');
+    }
+  }
 
   Future<void> signOut()async{
     await _firebaseAuth.signOut();
+    await logoutBackend(); // Call backend logout
     await deleteTokenAndProfile(); // Call the updated delete method
   }
 

@@ -36,6 +36,7 @@ UniSubscription _$UniSubscriptionFromJson(Map<String, dynamic> json) =>
     UniSubscription(
       id: (json['id'] as num).toInt(),
       code: json['code'] as String,
+      status: json['status'] as String,
       subscriptionDate: json['subscription_date'] as String,
       subscriptionRenewalDate: json['subscription_renewal_date'] as String,
       departureRoute: RouteDetails.fromJson(
@@ -48,12 +49,14 @@ UniSubscription _$UniSubscriptionFromJson(Map<String, dynamic> json) =>
       discount: (json['discount'] as num).toDouble(),
       total: (json['total'] as num?)?.toDouble(),
       invoiceUrl: json['invoice_url'] as String?,
+      cancelledAt: json['cancelled_at'] as String?,
     );
 
 Map<String, dynamic> _$UniSubscriptionToJson(UniSubscription instance) =>
     <String, dynamic>{
       'id': instance.id,
       'code': instance.code,
+      'status': instance.status,
       'subscription_date': instance.subscriptionDate,
       'subscription_renewal_date': instance.subscriptionRenewalDate,
       'departure_route': instance.departureRoute,
@@ -62,6 +65,7 @@ Map<String, dynamic> _$UniSubscriptionToJson(UniSubscription instance) =>
       'discount': instance.discount,
       'total': instance.total,
       'invoice_url': instance.invoiceUrl,
+      'cancelled_at': instance.cancelledAt,
     };
 
 RouteDetails _$RouteDetailsFromJson(Map<String, dynamic> json) => RouteDetails(
@@ -98,23 +102,23 @@ Map<String, dynamic> _$RoutePointToJson(RoutePoint instance) =>
     };
 
 Schedule _$ScheduleFromJson(Map<String, dynamic> json) => Schedule(
-  sunday: json['sunday'] as String?,
-  monday: json['monday'] as String?,
-  tuesday: json['tuesday'] as String?,
-  wednesday: json['wednesday'] as String?,
-  thursday: json['thursday'] as String?,
-  friday: json['friday'] as String?,
-  saturday: json['saturday'] as String?,
+  alAhad: json['الأحد'] as String?,
+  alIthnain: json['الإثنين'] as String?,
+  athThulatha: json['الثلاثاء'] as String?,
+  alArbaa: json['الأربعاء'] as String?,
+  alKhamis: json['الخميس'] as String?,
+  alJumah: json['الجمعة'] as String?,
+  asSabt: json['السبت'] as String?,
 );
 
 Map<String, dynamic> _$ScheduleToJson(Schedule instance) => <String, dynamic>{
-  'sunday': instance.sunday,
-  'monday': instance.monday,
-  'tuesday': instance.tuesday,
-  'wednesday': instance.wednesday,
-  'thursday': instance.thursday,
-  'friday': instance.friday,
-  'saturday': instance.saturday,
+  'الأحد': instance.alAhad,
+  'الإثنين': instance.alIthnain,
+  'الثلاثاء': instance.athThulatha,
+  'الأربعاء': instance.alArbaa,
+  'الخميس': instance.alKhamis,
+  'الجمعة': instance.alJumah,
+  'السبت': instance.asSabt,
 };
 
 DaySchedule _$DayScheduleFromJson(Map<String, dynamic> json) => DaySchedule(
