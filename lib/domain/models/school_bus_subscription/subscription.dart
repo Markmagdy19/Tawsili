@@ -1,25 +1,39 @@
+// subscription.dart
+
 import 'package:json_annotation/json_annotation.dart';
 import '../Bus/Bus.dart';
 import '../child/child.dart';
 import '../route_point/route_point.dart';
 part 'subscription.g.dart';
 
+// 👇 STEP 1: ADD THIS HELPER FUNCTION
+Bus? _busFromJson(dynamic json) {
+  if (json is Map<String, dynamic>) {
+    return Bus.fromJson(json);
+  }
+  return null;
+}
+
 
 @JsonSerializable()
 class Subscription {
   final int id;
   final String? code;
-  @JsonKey(name: 'subscription_date') // Add this annotation
+  @JsonKey(name: 'subscription_date')
   final String? subscriptionDate;
   final Child? child;
-  @JsonKey(name: 'route_points') // Add this annotation
+  @JsonKey(name: 'route_points')
   final List<RoutePoint>? routePoints;
-  @JsonKey(name: 'departure_time') // Add this annotation
+  @JsonKey(name: 'departure_time')
   final String? departureTime;
-  @JsonKey(name: 'return_time') // Add this annotation
+  @JsonKey(name: 'return_time')
   final String? returnTime;
+
+  // 👇 STEP 2: ADD THIS ANNOTATION TO THE 'bus' FIELD
+  @JsonKey(fromJson: _busFromJson)
   final Bus? bus;
-  @JsonKey(name: 'invoice_url') // Add this annotation
+
+  @JsonKey(name: 'invoice_url')
   final String? invoiceUrl;
 
   Subscription({

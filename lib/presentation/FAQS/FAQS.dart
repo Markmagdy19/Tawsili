@@ -82,10 +82,8 @@ class _FAQSScreenState extends State<FAQSScreen> {
         return;
       }
 
-      // Headers are now largely managed by BaseOptions,
-      // only specific ones like Authorization might need to be overridden or added
-      // directly in the request options if not static for all requests.
-      // Here, Authorization is dynamic, so it's added here.
+
+
       final response = await _dio.get(
         '${Constants.baseUrl1}/client/faqs?page=$_currentPage',
         options: Options(

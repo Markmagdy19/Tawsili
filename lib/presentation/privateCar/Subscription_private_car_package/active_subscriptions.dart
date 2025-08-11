@@ -1,12 +1,12 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart'; // Added for date and time formatting
 import 'package:tawsilii/presentation/privateCar/Subscription_private_car_package/subscription_details.dart';
 import '../../resources/color_manager.dart';
 import '../../resources/routes_manager.dart';
 import '../cancel-private-car-subscription/cancel subscription_screen.dart';
 import 'api-service-time.dart';
-import 'package:intl/intl.dart'; // Import for date formatting
 
 class ActivePrivateCarSubscription extends StatefulWidget {
   final String subscriptionTitle;
@@ -23,17 +23,34 @@ class ActivePrivateCarSubscription extends StatefulWidget {
       _ActivePrivateCarSubscriptionState();
 }
 
-class _ActivePrivateCarSubscriptionState
-    extends State<ActivePrivateCarSubscription> {
+class _ActivePrivateCarSubscriptionState extends State<ActivePrivateCarSubscription> {
   String _upcomingRideTime = 'Loading...';
   late ApiServices _apiService;
   DateTime _rescheduleDate = DateTime.now();
+  List<String> _availableTimes = [];
+  String _selectedRescheduleTime = '';
 
   @override
   void initState() {
     super.initState();
     _apiService = ApiServices();
     _fetchUpcomingRideTime();
+    _fetchAvailableTimes();
+  }
+
+  Future<void> _fetchAvailableTimes() async {
+    try {
+      final times = await _apiService.fetchAvailableRescheduleTimes(widget.subscriptionId);
+      setState(() {
+        _availableTimes = times;
+        if (times.isNotEmpty) {
+          _selectedRescheduleTime = times.first;
+        }
+      });
+    } catch (e) {
+      debugPrint('Error fetching available times: $e');
+      // You can add a Snackbar or other UI feedback here.
+    }
   }
 
   Future<void> _fetchUpcomingRideTime() async {
@@ -52,10 +69,63 @@ class _ActivePrivateCarSubscriptionState
     }
   }
 
+  /// **LOGIC FIX:** This now correctly combines the selected date and time.
+  Future<void> _handleRescheduleRequest() async {
+    if (_selectedRescheduleTime.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please select an available time from the dropdown.'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    try {
+      // 1. Get the date part from the date picker
+      final DateTime selectedDate = _rescheduleDate;
+
+      // 2. Parse the time string from the dropdown.
+      // Assumes the time is in "h:mm a" format (e.g., "3:00 PM"). Adjust if your API provides a different format.
+      final DateFormat timeFormat = DateFormat('h:mm a');
+      final DateTime parsedTime = timeFormat.parse(_selectedRescheduleTime);
+
+      // 3. Combine the date from the picker and the time from the dropdown
+      final DateTime finalRescheduleDateTime = DateTime(
+        selectedDate.year,
+        selectedDate.month,
+        selectedDate.day,
+        parsedTime.hour,
+        parsedTime.minute,
+      );
+
+      // 4. Send the combined DateTime to the API
+      await _apiService.rescheduleRide(
+        widget.subscriptionId,
+        finalRescheduleDateTime,
+      );
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Ride reschedule request submitted successfully.'),
+          backgroundColor: Colors.green,
+        ),
+      );
+      // Refresh the upcoming ride time to show the new value
+      _fetchUpcomingRideTime();
+
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to reschedule ride: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final DateTime adjustedDisplayDate = _rescheduleDate.add(const Duration(hours: 24));
-
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: PreferredSize(
@@ -105,7 +175,7 @@ class _ActivePrivateCarSubscriptionState
         ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.only(left: 16.0,top: 45,right: 20),
+        padding: const EdgeInsets.only(left: 16.0, top: 45, right: 20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -117,9 +187,11 @@ class _ActivePrivateCarSubscriptionState
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => PrivateCarSubscriptionDetailsScreen(subscriptioncode:widget.subscriptionId,),),
-
-              )
+                  builder: (context) => PrivateCarSubscriptionDetailsScreen(
+                    subscriptioncode: widget.subscriptionId,
+                  ),
+                ),
+              ),
             ),
             Divider(
               height: 30,
@@ -134,8 +206,6 @@ class _ActivePrivateCarSubscriptionState
               darkGrayText: 'Submit',
               blackText: 'a Complaint',
               onTap: () => Navigator.pushNamed(context, Routes.complaintRoute),
-
-
             ),
             Divider(
               height: 30,
@@ -195,44 +265,41 @@ class _ActivePrivateCarSubscriptionState
             ),
             const SizedBox(height: 16),
             ExpansionTile(
-              leading: const Icon(Icons.access_time),
-              title:  Text('Reschedule_Your_Upcoming_Ride'.tr()),
+              leading: const Icon(Icons.access_time, color: Colors.black,),
+              title: Text('Reschedule_Your_Upcoming_Ride'.tr()),
               children: [
-                buildCupertinoDatePickerSection(
-                  scheduledDate: _rescheduleDate,
+                _buildCupertinoDatePickerSection(
                   onDateChanged: (date) {
                     setState(() {
                       _rescheduleDate = date;
+                      // Optional: You could re-fetch available times when the date changes
+                      // _fetchAvailableTimesForDate(date);
                     });
                   },
                 ),
                 const SizedBox(height: 20),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                  child: Row(
-                    children: [
-                      Icon(Icons.circle_outlined, size: 10, color: ColorManager.blue),
-                      const SizedBox(width: 8),
-                      Text(
-                        "Adjusted_Ride_Time_Request".tr(),
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: ColorManager.blue,
-                        ),
+                  child: DropdownButtonFormField<String>(
+                    value: _selectedRescheduleTime.isNotEmpty ? _selectedRescheduleTime : null,
+                    hint: const Text('Select an available time'),
+                    items: _availableTimes.map((String time) {
+                      return DropdownMenuItem<String>(
+                        value: time,
+                        child: Text(time),
+                      );
+                    }).toList(),
+                    onChanged: (String? newValue) {
+                      setState(() {
+                        _selectedRescheduleTime = newValue!;
+                      });
+                    },
+                    decoration: InputDecoration(
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
                       ),
-                      Padding(
-                        padding: const EdgeInsets.only(left:50.0),
-                        child: Text(
-                          DateFormat('h:mm a').format(adjustedDisplayDate),
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: ColorManager.blue,
-                          ),
-                        ),
-                      ),
-                    ],
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -240,10 +307,7 @@ class _ActivePrivateCarSubscriptionState
                   padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
                   child: Center(
                     child: ElevatedButton(
-                      onPressed: () {
-                        debugPrint('Requesting time change to: $_rescheduleDate (original selection), Displaying: ${DateFormat('h:mm a').format(adjustedDisplayDate)}');
-
-                      },
+                      onPressed: _handleRescheduleRequest, // Use the corrected handler
                       style: ElevatedButton.styleFrom(
                         backgroundColor: ColorManager.buttonDark,
                         foregroundColor: Colors.white,
@@ -252,9 +316,9 @@ class _ActivePrivateCarSubscriptionState
                           borderRadius: BorderRadius.circular(15),
                         ),
                       ),
-                      child:  Text(
+                      child: Text(
                         'Request_Time_Change'.tr(),
-                        style: TextStyle(fontSize: 18),
+                        style: const TextStyle(fontSize: 18),
                       ),
                     ),
                   ),
@@ -263,73 +327,68 @@ class _ActivePrivateCarSubscriptionState
             ),
             const SizedBox(height: 16),
             ExpansionTile(
-              leading: const Icon(Icons.remove_circle_outline,color: Colors.black),
-              title:  Text('Cancel_Your_Upcoming_Ride'.tr()),
+              leading: const Icon(Icons.remove_circle_outline, color: Colors.black),
+              title: Text('Cancel_Your_Upcoming_Ride'.tr()),
               children: [
-                Column(
+                const SizedBox(height: 10),
+                Image.asset('assets/images/png/cancel.png', width: 35, height: 24),
+                const SizedBox(height: 10),
+                Text(
+                  'Are_you_sure_you_wish_to_cancel_your'.tr(),
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.red,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const Text(
+                  'Upcoming Ride?',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.red,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 30),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                  Image.asset('assets/images/png/cancel.png',width: 35,height: 24),
-                    const SizedBox(height: 10),
-                    Text(
-                      'Are_you_sure_you_wish_to_cancel_your'.tr(),
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.red,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    Text(
-                      'Upcoming Ride?',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.red,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 30),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        ElevatedButton(
-                          onPressed: () {
-                            // Handle 'Yes' action for cancellation
-                            debugPrint('User confirmed cancellation.');
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.black87,
-                            foregroundColor: Colors.white,
-                            minimumSize: const Size(60, 50),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                          child:  Text('Yes'.tr(), style: TextStyle(fontSize: 16)),
+                    ElevatedButton(
+                      onPressed: () {
+                        debugPrint('User confirmed cancellation.');
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.black87,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(60, 50),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
                         ),
-                        const SizedBox(width: 20),
-                        OutlinedButton(
-                          onPressed: () {
-                            // Handle 'No' action for cancellation
-                            debugPrint('User cancelled cancellation.');
-                          },
-                          style: OutlinedButton.styleFrom(
-                            side: const BorderSide(color: Colors.black),
-                            foregroundColor: Colors.black,
-                            minimumSize: const Size(60, 50),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                          child: const Text('No', style: TextStyle(fontSize: 16)),
+                      ),
+                      child: Text('Yes'.tr(), style: const TextStyle(fontSize: 16)),
+                    ),
+                    const SizedBox(width: 20),
+                    OutlinedButton(
+                      onPressed: () {
+                        debugPrint('User cancelled cancellation.');
+                      },
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: Colors.black),
+                        foregroundColor: Colors.black,
+                        minimumSize: const Size(60, 50),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
                         ),
-                      ],
+                      ),
+                      child: const Text('No', style: TextStyle(fontSize: 16)),
                     ),
                   ],
                 ),
+                const SizedBox(height: 20),
               ],
             ),
-
             Divider(
               height: 35,
               thickness: 1,
@@ -337,8 +396,6 @@ class _ActivePrivateCarSubscriptionState
               endIndent: 20,
               color: ColorManager.divider,
             ),
-
-
             const SizedBox(height: 150),
             Padding(
               padding: const EdgeInsets.all(16.0),
@@ -349,11 +406,12 @@ class _ActivePrivateCarSubscriptionState
                       context,
                       MaterialPageRoute(
                         builder: (context) => CancellationScreen(
-                          subscriptionId: '${widget.subscriptionId}',
+                          subscriptionId: widget.subscriptionId,
                           subscriptionTitle: '${widget.subscriptionTitle} ',
                         ),
                       ),
-                    );                  },
+                    );
+                  },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.red,
                     foregroundColor: Colors.white,
@@ -362,9 +420,9 @@ class _ActivePrivateCarSubscriptionState
                       borderRadius: BorderRadius.circular(15),
                     ),
                   ),
-                  child:  Text(
+                  child: Text(
                     'Cancel_My_Subscription'.tr(),
-                    style: TextStyle(fontSize: 18),
+                    style: const TextStyle(fontSize: 18),
                   ),
                 ),
               ),
@@ -423,42 +481,21 @@ class _ActivePrivateCarSubscriptionState
     );
   }
 
-  Widget buildCupertinoDatePickerSection({
-    required DateTime scheduledDate,
-    required Function(DateTime) onDateChanged,
-  })
-  {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0),
-      child: SizedBox(
-        height: 180,
-        child: DefaultTextStyle(
-          style: const TextStyle(
-            color: Colors.black,
-            fontSize: 16,
-          ),
-          child: Stack(
-            children: [
-              CupertinoDatePicker(
-                mode: CupertinoDatePickerMode.time,
-                onDateTimeChanged: onDateChanged,
-                initialDateTime: scheduledDate,
-                backgroundColor: ColorManager.BlueNotification,
-              ),
-              IgnorePointer(
-                child: Center(
-                  child: Container(
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: ColorManager.semiTransparentWhite,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+  /// **WIDGET FIX:** Changed to a date picker and simplified the implementation.
+  Widget _buildCupertinoDatePickerSection({
+    required ValueChanged<DateTime> onDateChanged,
+  }) {
+    return SizedBox(
+      height: 180,
+      child: CupertinoDatePicker(
+        // Use `date` mode to select the day
+        mode: CupertinoDatePickerMode.date,
+        onDateTimeChanged: onDateChanged,
+        // Set the initial date to the current state
+        initialDateTime: _rescheduleDate,
+        // Prevent selecting past dates
+        minimumDate: DateTime.now(),
+        backgroundColor: Colors.white,
       ),
     );
   }

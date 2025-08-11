@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 import '../../../app/constants.dart';
+import '../Subscription_private_car_package/models.dart';
 
 
 
@@ -142,7 +143,7 @@ Future<void> subscribeToService(
     List<String> schedule,
     double discount,
     ) async {
-  const String apiUrl = '/client/subscriptions/car/submit'; //
+  const String apiUrl = '/client/subscriptions/car/submit';
 
   ScaffoldMessenger.of(context).showSnackBar(
     const SnackBar(content: Text('Subscribing...')),
@@ -154,28 +155,26 @@ Future<void> subscribeToService(
 
     if (clientToken == null || clientToken.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Client token not found. Please log in again.')),
+        const SnackBar(
+            content: Text('Client token not found. Please log in again.')),
       );
       return;
     }
 
-
-
     Response response = await _dio.post(
       apiUrl,
-      data: jsonEncode({
-
-        'package_id': "1",
-        'schedule': ["sunday", "monday", "tuesday", "wednesday", "thursday"],
-        'addresses': [{"13":"08:30:00"},{"14":"18:00:00"}],
-
-      }),
+      data: {
+        'package_id': packageId,
+        'schedule': schedule,
+        'addresses': addresses,
+        'payment_method': paymentMethod,
+        'discount': discount,
+      },
       options: Options(
         headers: {
           'Content-Type': 'application/json',
           'Authorization': 'Bearer $clientToken',
         },
-
       ),
     );
 
@@ -187,14 +186,16 @@ Future<void> subscribeToService(
       if (responseData['status'] == true) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Success: ${responseData['message'] ?? 'Subscription created successfully!'}'),
+            content: Text('Success: ${responseData['message'] ??
+                'Subscription created successfully!'}'),
             backgroundColor: Colors.green,
           ),
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed: ${responseData['message'] ?? 'Failed to create subscription.'}'),
+            content: Text('Failed: ${responseData['message'] ??
+                'Failed to create subscription.'}'),
             backgroundColor: Colors.orange,
           ),
         );
@@ -202,38 +203,49 @@ Future<void> subscribeToService(
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Error: ${response.statusMessage ?? 'Server responded with an error.'} (Status: ${response.statusCode})'),
+          content: Text('Error: ${response.statusMessage ??
+              'Server responded with an error.'} (Status: ${response
+              .statusCode})'),
           backgroundColor: Colors.red,
         ),
       );
-      print('API Error: Status ${response.statusCode}, Message: ${response.statusMessage}');
+      print('API Error: Status ${response.statusCode}, Message: ${response
+          .statusMessage}');
       print('Response Data: ${response.data}');
     }
   } on DioException catch (e) {
     if (e.response != null) {
-      print('DioError: Status ${e.response?.statusCode}, Data: ${e.response?.data}'); //
+      print('DioError: Status ${e.response?.statusCode}, Data: ${e.response
+          ?.data}');
+      String errorMessage = 'An unknown error occurred on the server.';
+
+      // Check if the response data is a valid JSON Map
+      if (e.response?.data is Map<String, dynamic>) {
+        errorMessage =
+            e.response?.data['message'] ?? 'Failed to process your request.';
+      } else if (e.response?.statusCode == 302) {
+        errorMessage = 'Authentication failed. Please log in again.';
+      }
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('API Error: ${e.response?.data['message'] ?? 'Something went wrong on the server.'}'),
+          content: Text('API Error: $errorMessage'),
           backgroundColor: Colors.red,
         ),
       );
     } else {
-      print('DioError: Request failed: ${e.message}'); //
+      print('DioError: Request failed: ${e.message}');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Network Error: ${e.message ?? 'Could not connect to the server.'}'),
+          content: Text('Network Error: ${e.message ??
+              'Could not connect to the server.'}'),
           backgroundColor: Colors.red,
         ),
       );
     }
-  } catch (e) {
-    print('Unexpected Error: $e');
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('An unexpected error occurred: $e'),
-        backgroundColor: Colors.red,
-      ),
-    );
   }
 }
+
+
+
+

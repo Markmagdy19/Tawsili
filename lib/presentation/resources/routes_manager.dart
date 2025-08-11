@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:tawsilii/presentation/resources/strings_manager.dart';
+import '../../app/splash_screen.dart';
 import '../Authentication/OTP/otp_page.dart';
 import '../Authentication/Login/login_page.dart';
 import '../Authentication/newPassword/reset_password_screen.dart';
@@ -21,6 +22,7 @@ import '../onBoarding/onBoarding_view.dart';
 import '../privateCar/PrivateCar_subscription/private_car.dart';
 import '../privateCar/Subscription_private_car_package/subscription_details.dart';
 import '../privateCar/ride-details-screen/ride-details-screen.dart';
+import '../profile_setup/manage-active-sessions.dart';
 import '../profile_setup/profile_setup/profile_setup_page.dart';
 import '../profile_setup/welcome_profile/welcome_profile_screen.dart';
 import '../settings/settings_page.dart';
@@ -35,7 +37,8 @@ class Routes {
   static const String registerRoute = "/register";
   static const String forgotPasswordRoute = "/forgotPassword";
   static const String onBoardingRoute = "/onBoarding";
-  static const String mainRoute = "/main";
+  static const String splashRoute = "/splash";
+
   static const String OTP = "/OTP";
   static const String ProfileSetup = "/ProfileSetup";
   static const String HomeRoute = '/Home';
@@ -46,7 +49,7 @@ class Routes {
   static const String supportRoute = '/support';
   static const String filterRoute = '/filter';
   static const String PrivCardetailsRoute = '/PrivCardetails';
-  static const String UniBusdetailsRoute = '/UniBusdetails';
+  // static const String UniBusdetailsRoute = '/UniBusdetails';
   static const String complaintRoute = '/complaint';
   static const String verifySchoolBusTrackingService  ='/verifySchoolBusTrackingService';
   static const String KnoweledgeBaseRoute = '/KnoweledgeBase';
@@ -64,6 +67,7 @@ class Routes {
   static const String TrackRouteUniBus = 'trackUniBus';
   static const String   AddUniBusRoute = '/addunibus';
 
+  static const String ActiveSessionsRoute = '/ActiveSession';
 
 
 }
@@ -91,6 +95,19 @@ class RouteGenerator {
       case Routes.ProfileSetup:
         return MaterialPageRoute(builder: (_) => EditProfilePage());
     //////////////////////////////////////////////////////////
+
+
+
+      case Routes.splashRoute:
+        return MaterialPageRoute(builder: (_) => SplashScreen());
+    //////////////////////////////////////////////////////////
+
+
+
+      case Routes.ActiveSessionsRoute:
+        return MaterialPageRoute(builder: (_) => ManageSessionsScreen());
+    //////////////////////////////////////////////////////////
+
 
 
 
@@ -150,10 +167,10 @@ class RouteGenerator {
 
 
 
-      case Routes.UniBusdetailsRoute:
-        return MaterialPageRoute(builder: (_) => UniBusSubscriptionDetailsScreen());
-    ///////////////////////////////////////////////CancellationScreen///////////
-
+    //   case Routes.UniBusdetailsRoute:
+    //     return MaterialPageRoute(builder: (_) => UniBusSubscriptionDetailsScreen());
+    // ///////////////////////////////////////////////CancellationScreen///////////
+    //
 
 
 

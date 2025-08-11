@@ -248,7 +248,7 @@ class SubscriptionApi {
     try {
 
       final response = await _dio.get(
-        '${Constants.baseUrl1}/client/subscriptions/history?page=1',
+        '${Constants.baseUrl1}/client/subscriptions/history?page=1&date_from=2025-07-15&date_to=2025-07-22&service_type_id=1',
         queryParameters: queryParams,
         options: Options(
           headers: {

@@ -1,12 +1,10 @@
-// route_time_confirmation.dart
 import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../../resources/color_manager.dart';
-import '../../live_tracking/map.dart';
 import '../API/route-api-service.dart';
 
 class RouteTimeConfirmationContent extends StatefulWidget {
-  // Corrected the type of onNext to accept List<Point>
+
   final Function(List<Point>) onNext;
   final String pickUpAddress;
   final String dropOffAddress;

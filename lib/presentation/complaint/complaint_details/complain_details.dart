@@ -12,7 +12,7 @@ class ComplaintConfirmationScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Use the correct keys that are passed from ComplaintSupportScreen
+
     final String serviceType = complaintDetails['subscription_type']; // Changed from 'serviceType'
     final String subscriptionId = complaintDetails['subscription_id']; // Changed from 'subscriptionId'
     final String subject = complaintDetails['subject'];

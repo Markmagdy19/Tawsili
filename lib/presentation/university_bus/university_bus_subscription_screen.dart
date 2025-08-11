@@ -168,7 +168,7 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
       _isPaymentExpanded = false;
       _isSubscriptionPlanExpanded = false;
       _isRoutePickUpPointConfirmationExpanded = false;
-      _subscriptionFuture = _apiService.fetchSubscriptionDetails(_packageId.toString());
+      _subscriptionFuture = _apiService.fetchUniSubscriptionDetails(_packageId.toString());
       _hideUIElements = false;
     });
   }

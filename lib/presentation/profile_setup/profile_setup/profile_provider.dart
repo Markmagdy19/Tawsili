@@ -1,7 +1,7 @@
 // profile_provider.dart
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:dio/dio.dart';
-import '../profile_Notifier.dart'; // Ensure this import points to the correct file containing ApiService and UpdateApiService
+import 'profile_Notifier.dart'; // Ensure this import points to the correct file containing ApiService and UpdateApiService
 
 class ProfileUpdateState {
   final bool isLoading;

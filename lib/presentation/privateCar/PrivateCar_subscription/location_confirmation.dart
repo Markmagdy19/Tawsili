@@ -220,7 +220,7 @@ class LocationConfirmationContent extends StatelessWidget {
         ),
         const SizedBox(height: 5),
         Text(
-          '15_mins_Lorem_ipsum_dolor_sit_amet_mins_Lorem_ipsum_dolor_sit_amet_mins_Lorem_ipsum_dolor_sit_amet'.tr(), // Placeholder text
+          'The Driver will wait only 10 mins'.tr(), // Placeholder text
           style: TextStyle(
             fontSize: 14,
             color: Colors.black54,

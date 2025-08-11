@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter_html/flutter_html.dart'; // Only if your API returns HTML
+import 'package:flutter_html/flutter_html.dart';
+import 'package:pretty_dio_logger/pretty_dio_logger.dart';
+
+import '../../app/constants.dart';
 
 class TermsPrivacyPolicyScreen extends StatefulWidget {
   const TermsPrivacyPolicyScreen({super.key});
@@ -22,14 +25,22 @@ class _TermsPrivacyPolicyScreenState extends State<TermsPrivacyPolicyScreen> {
 
   Future<void> _fetchPolicyText() async {
     final dio = Dio();
+    dio.interceptors.add(PrettyDioLogger(
+      requestHeader: true,
+      requestBody: true,
+      responseBody: true,
+      responseHeader: false,
+      error: true,
+      compact: true,
+      maxWidth: 90,
+    ));
+
     try {
-      // Replace with your actual API endpoint
-      final response = await dio.get('https://tawsili.gochauffeur.mobi/api/client/content?content_type=terms-and-conditions');
+      final response = await dio.get('${Constants.baseUrl1}/client/content?content_type=terms-and-conditions');
 
       if (response.statusCode == 200) {
-        // Assuming your API returns a JSON object with a 'description' field
         setState(() {
-          _policyText = response.data['data']['content']; // This is the change!
+          _policyText = response.data['data']['content'];
           _isLoading = false;
         });
       } else {
@@ -79,9 +90,7 @@ class _TermsPrivacyPolicyScreenState extends State<TermsPrivacyPolicyScreen> {
           : SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
         child: Html(
-          data: _policyText, // Use Html widget if your API returns HTML
-          // If your API returns plain text, just use Text widget:
-          // child: Text(_policyText),
+          data: _policyText,
           style: {
             "body": Style(
               fontSize: FontSize(16.0),

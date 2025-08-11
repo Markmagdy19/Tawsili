@@ -123,7 +123,7 @@ class RideLogsApi {
     // Add other service types as needed
   };
 
-  // Method to fetch ride logs from the API
+
   Future<List<RideLog>> getRideLogs({
     DateTime? dateFrom,
     DateTime? dateTo,
@@ -182,8 +182,7 @@ class RideLogsApi {
     }
 
     try {
-      // Make a GET request to the ride logs endpoint using Constants.baseUrl
-      // Use queryParameters to automatically handle URL encoding
+
       final response = await _dio.get(
         '${Constants.baseUrl1}/client/subscriptions/rides/history?page=1',
         queryParameters: queryParams, // Pass parameters here
@@ -228,4 +227,75 @@ class RideLogsApi {
       throw Exception('An unexpected error occurred: $e');
     }
   }
+
+
+
+
+
+
+
+
+  Future<RideLog> getRideDetails(String rideId) async {
+
+
+
+    Future<String?> getToken() async {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getString(_tokenKey);
+    }
+
+
+    final token = await getToken();
+    if (token == null || token.isEmpty) {
+      throw Exception('Authentication token not found. Please log in.');
+    }
+
+    try {
+      final response = await _dio.get(
+        '${Constants.baseUrl1}/client/subscriptions/ride/$rideId?service_type=car',
+        options: Options(
+          headers: {
+            'Authorization': 'Bearer $token',
+          },
+        ),
+      );
+
+      if (response.statusCode == 200) {
+        final Map<String, dynamic> responseBody = response.data;
+        if (responseBody.containsKey('data')) {
+          return RideLog.fromJson(responseBody['data']);
+        } else {
+          throw Exception('API response structure is unexpected: Missing "data" key.');
+        }
+      } else {
+        throw Exception('Failed to load ride details: ${response.statusCode}');
+      }
+    } on DioException catch (e) {
+      if (e.response != null) {
+        print('Dio error: ${e.response?.statusCode} - ${e.response?.statusMessage}');
+        throw Exception('Server error: ${e.response?.statusMessage}');
+      } else {
+        print('Dio error: ${e.message}');
+        throw Exception('Network error: ${e.message}');
+      }
+    } catch (e) {
+      print('An unexpected error occurred: $e');
+      throw Exception('An unexpected error occurred: $e');
+    }
+  }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 }

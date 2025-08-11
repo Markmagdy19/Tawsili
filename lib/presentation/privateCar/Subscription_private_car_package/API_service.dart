@@ -33,7 +33,48 @@ class ApiServiceDetails {
     return prefs.getString(_tokenKey);
   }
 
-  Future<Subscription> fetchSubscriptionDetails(String id) async {
+
+
+
+  Future<Subscription>getSubscriptionDetails(String subscriptionId, ) async {
+    final String apiUrl = '${Constants.baseUrl1}/client/subscriptions/car/$subscriptionId';
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final clientToken = prefs.getString('client_token');
+
+      if (clientToken == null || clientToken.isEmpty) {
+        throw Exception('Client token not found. Please log in again.');
+      }
+
+      final response = await _dio.get(
+        apiUrl,
+        options: Options(
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer $clientToken',
+          },
+        ),
+      );
+
+      if (response.statusCode == 200 && response.data['status'] == true) {
+        // Assuming the subscription data is in response.data['data']
+        return Subscription.fromJson(response.data['data']);
+      } else {
+        throw Exception('Failed to load subscription details: ${response.data['message']}');
+      }
+    } on DioException catch (e) {
+      // Handle Dio-specific errors
+      throw Exception('Failed to load subscription details: ${e.message}');
+    } catch (e) {
+      // Handle other errors
+      throw Exception('An unexpected error occurred: $e');
+    }
+  }
+
+
+
+  Future<Subscription> fetchUniSubscriptionDetails(String id) async {
     final token = await _getToken();
     if (token == null || token.isEmpty) {
       throw Exception('Authentication token not found. Please log in.');
@@ -41,12 +82,12 @@ class ApiServiceDetails {
 
 
     try {
-      final response = await _dio.get('${Constants.baseUrl1}/client/subscriptions/car/$id',
-          options: Options(
-        headers: {
-        'Authorization': 'Bearer $token', // Add the Authorization header
-        },
-          ),);
+      final response = await _dio.get('${Constants.baseUrl1}/client/subscriptions/university/$id',
+        options: Options(
+          headers: {
+            'Authorization': 'Bearer $token', // Add the Authorization header
+          },
+        ),);
 
 
       if (response.statusCode == 200) {

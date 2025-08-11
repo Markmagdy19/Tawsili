@@ -1,5 +1,5 @@
+// Api_service.dart
 import 'dart:developer';
-
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:dio/dio.dart';
@@ -8,6 +8,53 @@ import '../../domain/models/user.dart';
 import '../Authentication/Login/auth_service-login.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+
+
+class Service {
+  final int id;
+  final String type;
+
+  Service({required this.id, required this.type});
+
+  factory Service.fromJson(Map<String, dynamic> json) {
+    return Service(
+      id: json['id'],
+      type: json['type'],
+    );
+  }
+}
+
+class ServicesData {
+  final List<Service> services;
+
+  ServicesData({required this.services});
+
+  factory ServicesData.fromJson(Map<String, dynamic> json) {
+    var list = json['services'] as List;
+    List<Service> servicesList = list.map((i) => Service.fromJson(i)).toList();
+    return ServicesData(services: servicesList);
+  }
+}
+
+class ServicesResponse {
+  final String message;
+  final bool status;
+  final ServicesData data;
+
+  ServicesResponse({
+    required this.message,
+    required this.status,
+    required this.data,
+  });
+
+  factory ServicesResponse.fromJson(Map<String, dynamic> json) {
+    return ServicesResponse(
+      message: json['message'],
+      status: json['status'],
+      data: ServicesData.fromJson(json['data']),
+    );
+  }
+}
 
 class LoginResponse {
   final String message;
@@ -46,39 +93,55 @@ class LoginData {
   }
 }
 
-// New provider to fetch and expose all subscription data
+// Corrected provider to fetch and expose all subscription data from the API
 final allSubscriptionsProvider = FutureProvider<Subscriptions>((ref) async {
-  // Access the AuthService to get the logged-in user's profile from local storage
   final authService = ref.watch(authServiceProvider);
-  final User? userProfile = await authService.getUserProfileFromLocal();
+  final token = await authService.getToken();
 
-  if (userProfile != null) {
+  if (token == null) {
+    throw Exception('Authentication token not found. User not logged in.');
+  }
+
+  try {
+    final userProfile = await authService.fetchUserFromApi(token);
     return userProfile.subscriptions;
-  } else {
-    // If no user profile is found (e.g., not logged in), throw an error or return a default
-    throw Exception('User not logged in or subscriptions not available locally.');
+  } catch (e) {
+    throw Exception('Failed to fetch user subscriptions from API: $e');
   }
 });
 
+// Corrected provider to fetch and expose private car subscription data from the API
 final subscribedPackagesProvider = FutureProvider<int>((ref) async {
-  // Access the AuthService to get the logged-in user's profile from local storage
   final authService = ref.watch(authServiceProvider);
-  final User? userProfile = await authService.getUserProfileFromLocal();
+  final token = await authService.getToken();
 
-  if (userProfile != null) {
+  if (token == null) {
+    throw Exception('Authentication token not found. User not logged in.');
+  }
+
+  try {
+    final userProfile = await authService.fetchUserFromApi(token);
     return userProfile.subscriptions.privateCar;
-  } else {
-    // If no user profile is found, return a default or throw an error
-    throw Exception('User not logged in or private car subscriptions not available locally.');
+  } catch (e) {
+    throw Exception('Failed to fetch private car subscriptions from API: $e');
   }
 });
 
+
+final apiServiceProvider = Provider((ref) => ApiService());
+
+
+// final servicesProvider = FutureProvider<List<Service>>((ref) async {
+//   final apiService = ref.watch(apiServiceProvider);
+//   return await apiService.fetchServices();
+// }
+// );
 
 class ApiService {
   static const String _apiUrl = '${Constants.baseUrl1}/client/auth/login';
   static const String _cancelSchoolBusRideUrl = '${Constants.baseUrl1}/client/subscriptions/school/rides/3/cancel';
   static const String _recordAbsenceUrl = '${Constants.baseUrl1}/v1/subscription/client/school_bus/1/absent';
-
+  static const String _servicesUrl = '${Constants.baseUrl1}/client/services'; // New API endpoint
 
   final Dio _dio = Dio(
     BaseOptions(
@@ -99,45 +162,43 @@ class ApiService {
     maxWidth: 90,
   ));
 
+  // Future<LoginResponse> fetchLoginData(String phoneNumber, String password, {String? fcmToken, String? deviceName}) async {
+  //   try {
+  //     final response = await _dio.post(
+  //       _apiUrl,
+  //       options: Options(
+  //         headers: {
+  //           'Content-Type': 'application/json',
+  //           'Accept': 'application/json',
+  //           'User-Agent': 'YourApp/1.0.0 (iOS/Android)',
+  //           'Accept-Language': 'en-US,en;q=0.9',
+  //         },
+  //       ),
+  //       data: {
+  //         'phone': phoneNumber,
+  //         'password': password,
+  //         'fcm_token': fcmToken,
+  //         'device_name': deviceName,
+  //       },
+  //     );
+  //     if (response.statusCode == 200) {
+  //       return LoginResponse.fromJson(response.data);
+  //     } else {
+  //       throw Exception('Failed to load login data from API: ${response.statusCode}');
+  //     }
+  //   } on DioException catch (e) {
+  //     if (e.response != null) {
+  //       print('Dio error:');
+  //       print('STATUS: ${e.response?.statusCode}');
+  //       print('DATA: ${e.response?.data}');
+  //       print('HEADERS: ${e.response?.headers}');
+  //       throw Exception('API Error: ${e.response?.statusCode} - ${e.response?.data}');
+  //     } else {
+  //       throw Exception('Network Error: ${e.message}');
+  //     }
+  //   }
+  // }
 
-  // Method to directly fetch LoginResponse from the API
-   Future<LoginResponse> fetchLoginData(String phoneNumber, String password, {String? fcmToken, String? deviceName}) async {
-    try {
-      final response = await _dio.post(
-        _apiUrl,
-        options: Options(
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-            'User-Agent': 'YourApp/1.0.0 (iOS/Android)',
-            'Accept-Language': 'en-US,en;q=0.9',
-          },
-        ),
-        data: {
-          'phone': phoneNumber,
-          'password': password,
-          'fcm_token': fcmToken,
-          'device_name': deviceName,
-        },
-      );
-      if (response.statusCode == 200) {
-        return LoginResponse.fromJson(response.data);
-      } else {
-        throw Exception('Failed to load login data from API: ${response.statusCode}');
-      }
-    } on DioException catch (e) {
-      if (e.response != null) {
-        print('Dio error:');
-        print('STATUS: ${e.response?.statusCode}');
-        print('DATA: ${e.response?.data}');
-        print('HEADERS: ${e.response?.headers}');
-        throw Exception('API Error: ${e.response?.statusCode} - ${e.response?.data}');
-      } else {
-        throw Exception('Network Error: ${e.message}');
-      }
-    }
-
-  }
   static const String _tokenKey = 'client_token';
 
   Future<void> saveToken(String token) async {
@@ -145,83 +206,130 @@ class ApiService {
     await prefs.setString(_tokenKey, token);
     log('Token saved to SharedPreferences: $token');
   }
+  //
+  // Future<void> saveUserProfile(User user) async {
+  //   final prefs = await SharedPreferences.getInstance();
+  //   final userJson = user.toJson();
+  //   await prefs.setString('userProfile', user.toString());
+  //   log('User profile saved to SharedPreferences');
+  // }
 
-  Future<String?> getToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_tokenKey);
-  }
-
-
-  // Modify the method to include an authentication token.
-// You might get this token from a secure storage helper class.
   Future<void> cancelSchoolBusRide() async {
     try {
-      // Replace this with your actual method to get the token.
-      final String? token = await getToken(); // Example
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString(_tokenKey);
+
       if (token == null) {
-        throw Exception("Authentication token not found.");
+        throw Exception('Authentication token not found.');
       }
 
-      final response = await _dio.post(
-        '/client/subscriptions/school/rides/3/cancel',
+      await _dio.post(
+        _cancelSchoolBusRideUrl,
         options: Options(
           headers: {
             'Authorization': 'Bearer $token',
           },
         ),
       );
-
-      if (response.statusCode == 200) {
-        // Success
-        print('School bus ride cancelled successfully');
+      log('School bus ride cancellation successful.');
+    } on DioException catch (e) {
+      if (e.response != null) {
+        log(
+          'Dio error: ${e.response?.statusCode} - ${e.response?.data}',
+        );
+        throw Exception(
+          'API Error: ${e.response?.statusCode} - ${e.response?.data}',
+        );
       } else {
-        throw Exception('Failed to cancel school bus ride: ${response.statusCode}');
+        log('Network Error: ${e.message}');
+        throw Exception('Network Error: ${e.message}');
       }
-    } on DioError catch (e) {
-      // Handle Dio-specific errors
-      if (e.response?.statusCode == 401) {
-        throw Exception('Unauthenticated: Please log in again.');
-      }
-      throw Exception('Error during API call: ${e.message}');
-    } catch (e) {
-      // Handle other exceptions
-      throw Exception('An unexpected error occurred: $e');
     }
   }
 
-   Future<Map<String, dynamic>> recordChildAbsence(
-      String absenceType, String childId) async {
+  Future<Map<String, dynamic>> recordChildAbsence(
+      String absenceType,
+      String childId,
+      ) async {
     try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString(_tokenKey);
+
+      if (token == null) {
+        throw Exception('Authentication token not found.');
+      }
+
       final response = await _dio.post(
         _recordAbsenceUrl,
         data: {
-          'child_id': childId,
           'absence_type': absenceType,
+          'child_id': childId,
         },
-      );
+        options: Options(
+          headers: {
+            'Authorization': 'Bearer $token',
 
-      if (response.statusCode == 200) {
-        print('Absence recording response: ${response.data}');
-        return response.data;
+          },
+        ),
+      );
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        log('Child absence recorded successfully.');
+        return {'status': true, 'message': 'Absence recorded successfully!'};
       } else {
-        throw Exception(
-            'Failed to record absence: ${response.statusCode} - ${response.data}');
+        throw Exception('Failed to record absence: ${response.statusCode}');
       }
     } on DioException catch (e) {
       if (e.response != null) {
-        print('Dio error during absence recording:');
-        print('STATUS: ${e.response?.statusCode}');
-        print('DATA: ${e.response?.data}');
-        print('HEADERS: ${e.response?.headers}');
+        log(
+          'Dio error recording absence: ${e.response?.statusCode} - ${e.response?.data}',
+        );
         throw Exception(
-            'API Error during absence recording: ${e.response?.statusCode} - ${e.response?.data}');
+          'API Error: ${e.response?.statusCode} - ${e.response?.data}',
+        );
       } else {
-        print('Error sending absence recording request: ${e.message}');
-        throw Exception('Network Error during absence recording: ${e.message}');
+        log('Network Error: ${e.message}');
+        throw Exception('Network Error: ${e.message}');
       }
-    } catch (e) {
-      print('Unexpected error recording absence: $e');
-      rethrow;
     }
   }
+
+
+
+  // Future<List<Service>> fetchServices() async {
+  //   try {
+  //     final prefs = await SharedPreferences.getInstance();
+  //     final token = prefs.getString(_tokenKey);
+  //
+  //     if (token == null) {
+  //       throw Exception('Authentication token not found.');
+  //     }
+  //
+  //     final response = await _dio.get(
+  //       _servicesUrl,
+  //       options: Options(
+  //         headers: {
+  //           'Authorization': 'Bearer $token',
+  //         },
+  //       ),
+  //     );
+  //     if (response.statusCode == 200) {
+  //       final servicesResponse = ServicesResponse.fromJson(response.data);
+  //       return servicesResponse.data.services;
+  //     } else {
+  //       throw Exception('Failed to fetch services: ${response.statusCode}');
+  //     }
+  //   } on DioException catch (e) {
+  //     if (e.response != null) {
+  //       log(
+  //         'Dio error fetching services: ${e.response?.statusCode} - ${e.response?.data}',
+  //       );
+  //       throw Exception(
+  //         'API Error: ${e.response?.statusCode} - ${e.response?.data}',
+  //       );
+  //     } else {
+  //       log('Network Error: ${e.message}');
+  //       throw Exception('Network Error: ${e.message}');
+  //     }
+  //   }
+  // }
 }

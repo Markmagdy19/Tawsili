@@ -1,11 +1,13 @@
+// app.dart
+import 'dart:developer';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:tawsilii/presentation/resources/language/language_manager.dart';
-import '../presentation/resources/language/language_notifier.dart';
+import 'package:tawsilii/app/splash_screen.dart';
+import '../presentation/Authentication/Login/auth_service-login.dart';
 import '../presentation/resources/routes_manager.dart';
 import '../presentation/resources/themes_manager.dart';
-import 'app_preference.dart'; // Ensure this import is correct
+import 'app_preference.dart';
 
 class MyApp extends ConsumerStatefulWidget {
   const MyApp({Key? key}) : super(key: key);
@@ -15,78 +17,80 @@ class MyApp extends ConsumerStatefulWidget {
 }
 
 class _MyAppState extends ConsumerState<MyApp> {
-  // Initialize to a default that will be immediately overwritten
-  // once _initializeLocaleAndRoute completes.
-  String _initialRoute = Routes.onBoardingRoute; // Default to onboarding until determined
+  // Set a default loading/splash route.
+  // This route will be used while async initialization is in progress.
+  String _initialRoute = Routes.splashRoute;
 
   @override
   void initState() {
     super.initState();
-    print('DEBUG: [MyApp] initState called, attempting to initialize locale and determine initial route.'); //
-    _initializeLocaleAndRoute(); //
+    _initializeApp();
   }
 
-  Future<void> _initializeLocaleAndRoute() async {
+  Future<void> _initializeApp() async {
+    log('1. _initializeApp started.');
     try {
-      final appPreferences = ref.read(appPreferencesProvider); //
-      print('DEBUG: [MyApp] AppPreferences instance obtained.'); //
+      final authService = ref.read(authServiceProvider);
+      log('2. AuthService instance obtained. Starting token validation...');
 
-      // Initialize locale
-      final locale = await appPreferences.getLocal(); //
-      if (mounted) { //
-        print('DEBUG: [MyApp] Initial locale from prefs: ${locale.languageCode}, setting via notifier.'); //
-        ref.read(localeProvider.notifier).setLocale(context, locale); //
+      // Validate the token from secure storage
+      final bool isTokenValid = await authService.validateTokenApi(); //
+      log('3. Token validation complete. isTokenValid: $isTokenValid');
+
+      // Determine the initial route based on token validity
+      if (isTokenValid) {
+        _initialRoute = Routes.HomeRoute; // Assuming HomeRoute is defined in your routes_manager
+        log('4. Token is valid. Setting initial route to Home.');
+      } else {
+        // If the token is not valid, check if onboarding has been viewed
+        final appPreferences = ref.read(appPreferencesProvider);
+        final bool onBoardingViewed = appPreferences.isOnBoardingScreenViewed(); //
+        log('4a. isOnBoardingScreenViewed: $onBoardingViewed');
+
+        if (onBoardingViewed) {
+          _initialRoute = Routes.loginRoute;
+          log('4b. Token is invalid, but onboarding viewed. Setting initial route to Login.');
+        } else {
+          _initialRoute = Routes.onBoardingRoute;
+          log('4b. Token is invalid, and onboarding not viewed. Setting initial route to OnBoarding.');
+        }
       }
 
-      // Determine initial route based on onboarding status
-      final bool onBoardingViewed = appPreferences.isOnBoardingScreenViewed(); //
-      final bool userLoggedIn = appPreferences.isUserLoggedIn(); //
-
-      if (onBoardingViewed && userLoggedIn) { //
-        _initialRoute = Routes.mainRoute; // Assuming a main route after login
-        print('DEBUG: [MyApp] Onboarding viewed and user logged in, setting initial route to Main.'); //
-      } else if (onBoardingViewed && !userLoggedIn) { //
-        _initialRoute = Routes.loginRoute; //
-        print('DEBUG: [MyApp] Onboarding viewed but user not logged in, setting initial route to Login.'); //
-      } else { //
-        _initialRoute = Routes.onBoardingRoute; //
-        print('DEBUG: [MyApp] Onboarding not viewed, setting initial route to OnBoarding.'); //
+      // Rebuild the widget with the correct initial route
+      if (mounted) {
+        log('5. Calling setState to rebuild with new initialRoute: $_initialRoute');
+        setState(() {});
       }
-
-      setState(() {}); // Rebuild to apply the new initial route
-
     } catch (e) {
-      debugPrint('ERROR: [MyApp] Failed to initialize locale or determine route: $e'); //
-      if (mounted) { //
-        print('DEBUG: [MyApp] Falling back to default English locale and Onboarding route.'); //
-        ref.read(localeProvider.notifier).setLocale(context, ENGLISH_LOCAL); //
-        _initialRoute = Routes.onBoardingRoute; //
-        setState(() {}); //
+      log('ERROR: [MyApp] Failed to initialize and determine route: $e');
+      if (mounted) {
+        // Fallback to a safe route in case of an error
+        _initialRoute = Routes.loginRoute;
+        setState(() {});
       }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    print('DEBUG: [MyApp] build called.'); //
-    final currentLocaleFromProvider = ref.watch(localeProvider); //
-    print('DEBUG: [MyApp] Current locale from localeProvider: ${currentLocaleFromProvider.languageCode}'); //
+    log('6. MyApp build called with initialRoute: $_initialRoute');
 
-    return Builder(
-      builder: (context) {
-        final easyLocalizationLocale = context.locale; //
-        print('DEBUG: [MyApp.Builder] Current EasyLocalization context locale: ${easyLocalizationLocale.languageCode}'); //
-
-        return MaterialApp(
-          localizationsDelegates: context.localizationDelegates, //
-          supportedLocales: context.supportedLocales, //
-          locale: easyLocalizationLocale, //
-          debugShowCheckedModeBanner: false, //
-          onGenerateRoute: RouteGenerator.getRoute, //
-          initialRoute: _initialRoute, // Use the dynamically determined initial route
-          theme: getApplicationTheme(), //
-        );
+    // Return the MaterialApp with the determined initial route
+    return MaterialApp(
+      localizationsDelegates: context.localizationDelegates,
+      supportedLocales: context.supportedLocales,
+      locale: context.locale,
+      debugShowCheckedModeBanner: false,
+      // Define a custom builder to show the splash screen while initializing
+      builder: (context, child) {
+        if (_initialRoute == Routes.splashRoute) {
+          return const SplashScreen(); // Show your splash screen widget
+        }
+        return child!;
       },
+      onGenerateRoute: RouteGenerator.getRoute,
+      initialRoute: _initialRoute,
+      theme: getApplicationTheme(),
     );
   }
 }

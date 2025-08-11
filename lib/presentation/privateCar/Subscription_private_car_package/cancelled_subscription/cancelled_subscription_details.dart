@@ -24,7 +24,7 @@ class _CancelledSubscriptionDetailsScreenState extends State<CancelledSubscripti
   @override
   void initState() {
     super.initState();
-    _subscriptionFuture = _apiService.fetchSubscriptionDetails(widget.subscriptionId);
+    _subscriptionFuture = _apiService.getSubscriptionDetails(widget.subscriptionId);
   }
 
   // Helper function to format date strings

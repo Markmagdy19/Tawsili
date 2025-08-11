@@ -95,11 +95,13 @@ final locationProvider = StateNotifierProvider<LocationNotifier, LocationState>(
 
 // New providers for fetching addresses
 class Address {
+  final int id;
   final String address;
   final double latitude;
   final double longitude;
 
   Address({
+    required this.id,
     required this.address,
     required this.latitude,
     required this.longitude,
@@ -107,9 +109,10 @@ class Address {
 
   factory Address.fromJson(Map<String, dynamic> json) {
     return Address(
+      id: json['id'],
       address: json['address'],
-      latitude: json['latitude'],
-      longitude: json['longitude'],
+      latitude: double.tryParse(json['latitude'].toString()) ?? 0.0,
+      longitude: double.tryParse(json['longitude'].toString()) ?? 0.0,
     );
   }
 }

@@ -1,7 +1,26 @@
-import 'package:flutter/material.dart'; // For Color
-import 'package:hexcolor/hexcolor.dart'; // For parsing hex colors
+// lib/domain/models/Notification/model.dart
 
+import 'package:flutter/material.dart';
 
+// Helper function to safely parse colors from hex strings (e.g., "#AARRGGBB")
+Color? _parseColor(String? colorString) {
+  if (colorString == null || colorString.isEmpty) return null;
+
+  final buffer = StringBuffer();
+  if (colorString.length == 7) {
+    buffer.write('ff'); // Add full alpha if only RGB is provided (e.g., #RRGGBB)
+  }
+  buffer.write(colorString.replaceFirst('#', ''));
+
+  try {
+    return Color(int.parse(buffer.toString(), radix: 16));
+  } catch (e) {
+    print('Error parsing color: $colorString');
+    return null; // Return null on parsing error
+  }
+}
+
+// Main response object from the API
 class NotificationResponse {
   final String message;
   final bool status;
@@ -15,13 +34,14 @@ class NotificationResponse {
 
   factory NotificationResponse.fromJson(Map<String, dynamic> json) {
     return NotificationResponse(
-      message: json['message'] as String, // Ensure type safety
-      status: json['status'] as bool,     // Ensure type safety
-      data: NotificationData.fromJson(json['data'] as Map<String, dynamic>), // Ensure type safety
+      message: json['message'] ?? 'No message provided',
+      status: json['status'] ?? false,
+      data: NotificationData.fromJson(json['data'] ?? {}),
     );
   }
 }
 
+// Contains the list of notifications and pagination info
 class NotificationData {
   final List<AppNotificationApiModel> notifications;
   final Pagination pagination;
@@ -32,24 +52,27 @@ class NotificationData {
   });
 
   factory NotificationData.fromJson(Map<String, dynamic> json) {
+    var notificationList = json['notifications'] as List?;
+    List<AppNotificationApiModel> notifications = notificationList != null
+        ? notificationList.map((i) => AppNotificationApiModel.fromJson(i)).toList()
+        : [];
+
     return NotificationData(
-      notifications: (json['notifications'] as List<dynamic>) // Explicitly cast to List<dynamic>
-          .map((e) => AppNotificationApiModel.fromJson(e as Map<String, dynamic>)) // Cast each element
-          .toList(),
-      pagination: Pagination.fromJson(json['pagination'] as Map<String, dynamic>), // Ensure type safety
+      notifications: notifications,
+      pagination: Pagination.fromJson(json['pagination'] ?? {}),
     );
   }
 }
 
+// The model for a single notification item from the API
 class AppNotificationApiModel {
-  final int id;
+  // --- FIX: The ID from the API is a String, not an int. Changed type to String. ---
+  final String id;
   final String title;
   final String body;
   final String nType;
   final NotificationDetailData nData;
-  final bool isSeen;
-  final String? data; // As per JSON, this is an empty string, so String? is appropriate.
-  final String? message; // As per JSON, this duplicates 'body', so String? is appropriate.
+  final int isSeen;
 
   AppNotificationApiModel({
     required this.id,
@@ -58,81 +81,56 @@ class AppNotificationApiModel {
     required this.nType,
     required this.nData,
     required this.isSeen,
-    this.data,
-    this.message,
   });
 
   factory AppNotificationApiModel.fromJson(Map<String, dynamic> json) {
+    // This is the core of the fix. The API sends `id` as a string ("1", "2", etc.).
+    // We now correctly parse it as a String to prevent the cast error.
     return AppNotificationApiModel(
-      id: json['id'] as int, // Ensure type safety
-      data: json['data'] as String?, // Explicitly cast to String?
-      title: json['title'] as String, // Ensure type safety
-      body: json['body'] as String,   // Ensure type safety
-      message: json['message'] as String?, // Explicitly cast to String?
-      nType: json['n_type'] as String, // Ensure type safety
-      nData: NotificationDetailData.fromJson(json['n_data'] as Map<String, dynamic>), // Ensure type safety
-      isSeen: json['isSeen'] as bool, // Ensure type safety
+      id: json['id']?.toString() ?? '', // Safely parse the ID as a String.
+      title: json['title'] ?? 'No Title',
+      body: json['body'] ?? 'No Body',
+      nType: json['n_type'] ?? 'unknown',
+      nData: NotificationDetailData.fromJson(json['n_data'] ?? {}),
+      isSeen: json['isSeen'] ?? 0,
     );
   }
 }
 
+// The model for the nested 'n_data' object
 class NotificationDetailData {
+  final String icon;
+  final Color? backgroundColor;
+  final Color? textColor;
   final int id;
   final String title;
   final String body;
-  final String icon;
   final String createdAt;
-  final String backgroundColorHex;
-  final String textColorHex;
-
-  Color get backgroundColor {
-    // HexColor expects #AARRGGBB or #RRGGBB.
-    // The API provides #1F4285F4 where 1F is alpha.
-    // To ensure full opacity, replace '1F' with 'FF' or ensure it's 'FF'
-    // if the original hex string contains an alpha component.
-    String cleanHex = backgroundColorHex.replaceFirst('#', '');
-    if (cleanHex.length == 8 && cleanHex.startsWith('1F')) {
-      cleanHex = 'FF' + cleanHex.substring(2); // Change alpha to FF (opaque)
-    } else if (cleanHex.length == 6) {
-      cleanHex = 'FF' + cleanHex; // Add full alpha if only RGB is provided
-    }
-    return HexColor(cleanHex);
-  }
-
-  Color get textColor {
-    String cleanHex = textColorHex.replaceFirst('#', '');
-    if (cleanHex.length == 8 && cleanHex.startsWith('1F')) {
-      cleanHex = 'FF' + cleanHex.substring(2);
-    } else if (cleanHex.length == 6) {
-      cleanHex = 'FF' + cleanHex;
-    }
-    return HexColor(cleanHex);
-  }
-
 
   NotificationDetailData({
+    required this.icon,
+    this.backgroundColor,
+    this.textColor,
     required this.id,
     required this.title,
     required this.body,
-    required this.icon,
     required this.createdAt,
-    required this.backgroundColorHex,
-    required this.textColorHex,
   });
 
   factory NotificationDetailData.fromJson(Map<String, dynamic> json) {
     return NotificationDetailData(
-      id: json['id'] as int,             // Ensure type safety
-      title: json['title'] as String,   // Ensure type safety
-      body: json['body'] as String,     // Ensure type safety
-      icon: json['icon'] as String,     // Ensure type safety
-      createdAt: json['created_at'] as String, // Ensure type safety
-      backgroundColorHex: json['background_color'] as String, // Ensure type safety
-      textColorHex: json['text_color'] as String, // Ensure type safety
+      icon: json['icon'] ?? '❓',
+      backgroundColor: _parseColor(json['background_color']),
+      textColor: _parseColor(json['text_color']),
+      id: json['id'] ?? 0,
+      title: json['title'] ?? 'No Title',
+      body: json['body'] ?? 'No Body',
+      createdAt: json['created_at'] ?? '',
     );
   }
 }
 
+// The model for the 'pagination' object
 class Pagination {
   final int total;
   final int perPage;
@@ -148,10 +146,10 @@ class Pagination {
 
   factory Pagination.fromJson(Map<String, dynamic> json) {
     return Pagination(
-      total: json['total'] as int,       // Ensure type safety
-      perPage: json['per_page'] as int, // Ensure type safety
-      currentPage: json['current_page'] as int, // Ensure type safety
-      lastPage: json['last_page'] as int,     // Ensure type safety
+      total: json['total'] ?? 0,
+      perPage: json['per_page'] ?? 0,
+      currentPage: json['current_page'] ?? 0,
+      lastPage: json['last_page'] ?? 0,
     );
   }
 }

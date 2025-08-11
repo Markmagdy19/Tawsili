@@ -1,7 +1,4 @@
-// customized_route_time_confirmation.dart
 import 'package:flutter/material.dart';
-
-import '../../live_tracking/map.dart';
 import '../../resources/color_manager.dart';
 import '../API/route-api-service.dart';
 

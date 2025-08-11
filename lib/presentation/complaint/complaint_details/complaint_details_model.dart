@@ -24,18 +24,18 @@ class ComplaintDetails {
   /// Factory constructor to create a [ComplaintDetails] object from a JSON map.
   factory ComplaintDetails.fromJson(Map<String, dynamic> json) {
     return ComplaintDetails(
-      id: json['id'] as String,
-      serviceType: json['serviceType'] as String,
-      subscriptionId: json['subscriptionId'] as String,
+      id: json['id'].toString(), // The API returns an int, so we convert it to a string.
+      serviceType: json['subscription_type'] as String,
+      subscriptionId: json['subscription_code'] as String,
       subject: json['subject'] as String,
-      complainAbout: json['complainAbout'] as String,
+      complainAbout: json['category'] as String,
       description: json['description'] as String,
       // Handle attachments as a list of strings. If null, default to empty list.
       attachments: (json['attachments'] as List<dynamic>?)
           ?.map((item) => item as String)
           .toList() ??
           [],
-      dateOfComplaint: json['dateOfComplaint'] as String,
+      dateOfComplaint: json['created_on'] as String,
     );
   }
 

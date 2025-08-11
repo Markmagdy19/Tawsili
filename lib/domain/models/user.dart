@@ -17,8 +17,8 @@ class User {
   final List<PaymentMethod>? paymentMethods;
   final Subscriptions subscriptions; // Now definitively non-nullable here
 
-  final String? token; // To hold the authentication token from login response
-  final String? name; // "name": "Mina Louis" in the JSON
+  final String? token;
+  final String? name;
   final String? token_type;
   final bool? is_social;
   final String? lang;

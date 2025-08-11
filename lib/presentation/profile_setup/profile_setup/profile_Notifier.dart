@@ -1,13 +1,13 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:dio/dio.dart';
-import '../../app/constants.dart';
+import '../../../app/constants.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:io';
 
-import '../../domain/models/user.dart';
-import '../Authentication/Login/auth_service-login.dart';
+import '../../../domain/models/user.dart';
+import '../../Authentication/Login/auth_service-login.dart';
 
 // Dio Provider (can be shared across multiple services)
 final dioProvider = Provider<Dio>((ref) {
@@ -103,12 +103,39 @@ class UpdateApiService {
       throw 'An unexpected error occurred: $e';
     }
   }
+
+  Future<Response> deleteAddress({required String addressId}) async {
+    final token = await _getToken();
+    if (token == null || token.isEmpty) {
+      throw Exception('Authentication token not found. Please log in.');
+    }
+
+    try {
+      _dio.options.headers['Authorization'] = 'Bearer $token';
+
+      final response = await _dio.delete(
+        '${Constants.baseUrl1}/client/addresses/$addressId',
+      );
+      return response;
+    } on DioException catch (e) {
+      debugPrint('Dio error in UpdateApiService: $e');
+      debugPrint('Response data: ${e.response?.data}');
+      if (e.response != null && e.response!.data != null && e.response!.data is Map && e.response!.data.containsKey('message')) {
+        throw e.response!.data['message'];
+      }
+      throw 'Failed to delete address: ${e.message}';
+    } catch (e) {
+      debugPrint('General error in UpdateApiService: $e');
+      throw 'An unexpected error occurred: $e';
+    }
+  }
 }
 
 // ProfileUpdateState: Represents the state of a profile update operation
 class ProfileUpdateState {
   final bool isLoading;
   final String? errorMessage;
+  final String? successMessage; // This field is now correctly defined
   final bool isSuccess;
   final int? statusCode;
   final String? statusMessage;
@@ -117,6 +144,7 @@ class ProfileUpdateState {
   ProfileUpdateState({
     this.isLoading = false,
     this.errorMessage,
+    this.successMessage,
     this.isSuccess = false,
     this.statusCode,
     this.statusMessage,
@@ -126,6 +154,7 @@ class ProfileUpdateState {
   ProfileUpdateState copyWith({
     bool? isLoading,
     String? errorMessage,
+    String? successMessage,
     bool? isSuccess,
     int? statusCode,
     String? statusMessage,
@@ -134,6 +163,7 @@ class ProfileUpdateState {
     return ProfileUpdateState(
       isLoading: isLoading ?? this.isLoading,
       errorMessage: errorMessage ?? this.errorMessage,
+      successMessage: successMessage,
       isSuccess: isSuccess ?? this.isSuccess,
       statusCode: statusCode ?? this.statusCode,
       statusMessage: statusMessage ?? this.statusMessage,
@@ -165,7 +195,7 @@ class ProfileUpdateNotifier extends StateNotifier<ProfileUpdateState> {
 
   }) async {
     try {
-      state = state.copyWith(isLoading: true, errorMessage: null, isSuccess: false);
+      state = state.copyWith(isLoading: true, errorMessage: null, isSuccess: false, successMessage: null);
 
       final response = await _updateApiService.updateProfile(
         firstName: firstName,
@@ -183,6 +213,7 @@ class ProfileUpdateNotifier extends StateNotifier<ProfileUpdateState> {
       state = state.copyWith(
         isLoading: false,
         isSuccess: true,
+        successMessage: 'Profile updated successfully!',
         statusCode: response.statusCode,
         statusMessage: response.statusMessage,
         responseData: response.data,
@@ -212,6 +243,45 @@ class ProfileUpdateNotifier extends StateNotifier<ProfileUpdateState> {
     }
   }
 
+  Future<void> deleteAddress({required String addressId}) async {
+    try {
+      state = state.copyWith(isLoading: true, errorMessage: null, isSuccess: false, successMessage: null);
+      final response = await _updateApiService.deleteAddress(addressId: addressId);
+
+      state = state.copyWith(
+        isLoading: false,
+        isSuccess: true,
+        successMessage: 'Address deleted successfully!',
+        statusCode: response.statusCode,
+        statusMessage: response.statusMessage,
+        responseData: response.data,
+      );
+    } on DioException catch (e) {
+      debugPrint('Dio error in ProfileUpdateNotifier: $e');
+      debugPrint('Response data: ${e.response?.data}');
+      String? errorMessage;
+      if (e.response != null && e.response!.data != null && e.response!.data is Map && e.response!.data.containsKey('message')) {
+        errorMessage = e.response!.data['message'];
+      } else {
+        errorMessage = e.message;
+      }
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: errorMessage ?? 'An unknown error occurred',
+        statusCode: e.response?.statusCode,
+        statusMessage: e.response?.statusMessage,
+        responseData: e.response?.data,
+      );
+    } catch (e) {
+      debugPrint('General error in ProfileUpdateNotifier: $e');
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: e.toString(),
+      );
+    }
+  }
+
+
   void resetState() {
     state = ProfileUpdateState();
   }
@@ -233,7 +303,6 @@ final profileUpdateNotifierProvider = StateNotifierProvider<ProfileUpdateNotifie
 
 
 ////////////////////////////////////////////////////////////////
-
 
 
 
@@ -334,7 +403,10 @@ final userApiServiceProvider = Provider<UserApiService>((ref) {
   return UserApiService(dio, authService);
 });
 
-final userProfileProvider = FutureProvider<User>((ref) async {
-  final userApiService = ref.read(userApiServiceProvider);
-  return userApiService.fetchUserProfile();
-});
+// final userProfileProvider = FutureProvider<User>((ref) async {
+//   final userApiService = ref.read(userApiServiceProvider);
+//   return userApiService.fetchUserProfile();
+// }
+//
+//
+// );

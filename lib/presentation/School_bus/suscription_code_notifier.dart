@@ -156,6 +156,11 @@ class SubscriptionCodeNotifier extends StateNotifier<SubscriptionCodeState> {
     }
   }
 
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+
+
   Future<bool> verifySubscriptionCode(String code) async {
     final token = await _getToken();
     if (token == null || token.isEmpty) {
@@ -184,7 +189,7 @@ class SubscriptionCodeNotifier extends StateNotifier<SubscriptionCodeState> {
       print("🔍 Message: $message");
       print("Full API Response (verify): ${response.data}");
 
-      if (response.statusCode == 200 && response.data['status'] == true) {
+      if (response.statusCode == 201 && response.data['status'] == true) {
         final subscription = Subscription.fromJson(response.data['data']['subscription']);
         state = state.copyWith(subscriptionDetails: subscription);
         return true;
@@ -220,6 +225,12 @@ class SubscriptionCodeNotifier extends StateNotifier<SubscriptionCodeState> {
     }
   }
 
+
+  ///////////////////////////////////////////////////////
+
+
+
+
   Future<void> onSubmit(String userCode, BuildContext context, VoidCallback onSuccessNavigation) async {
     state = state.copyWith(isLoading: true, error: null, responseMessage: null);
 
@@ -241,6 +252,9 @@ class SubscriptionCodeNotifier extends StateNotifier<SubscriptionCodeState> {
       );
     }
   }
+
+
+
 
   Future<bool> isTrackingEnabled() async {
     final prefs = await SharedPreferences.getInstance();

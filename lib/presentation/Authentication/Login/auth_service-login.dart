@@ -2,6 +2,7 @@
 import 'dart:io';
 import 'dart:developer';
 import 'dart:convert';
+import 'dart:async'; // Import the dart:async library for TimeoutException
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:dio/dio.dart';
@@ -17,8 +18,6 @@ import '../../Home/Home_screen.dart';
 import '../../profile_setup/welcome_profile/welcome_profile_screen.dart';
 import '../../../domain/models/user.dart'; // Ensure this import path is correct
 
-
-
 class APIs {
   static FBAuth.FirebaseAuth auth = FBAuth.FirebaseAuth.instance;
   static final Dio _dio = Dio(BaseOptions(
@@ -31,8 +30,7 @@ class APIs {
   ));
 
   Stream<FBAuth.User?> authStateChanges() => auth.authStateChanges();
-  String getUserEmail() => auth.currentUser?.email ??"User";
-
+  String getUserEmail() => auth.currentUser?.email ?? "User";
 
   static Future<bool> userExists() async {
     await Future.delayed(const Duration(seconds: 1));
@@ -51,7 +49,6 @@ class APIs {
       return false;
     }
   }
-
 
   static Future<void> createUser() async {
     await Future.delayed(const Duration(seconds: 1));
@@ -75,7 +72,6 @@ class APIs {
   }
 }
 
-
 final dioProvider = Provider((ref) => Dio(BaseOptions(
   followRedirects: true,
   maxRedirects: 5,
@@ -90,7 +86,7 @@ class AuthService {
   final GoogleSignIn _googleSignIn = GoogleSignIn();
   final FBAuth.FirebaseAuth _firebaseAuth = FBAuth.FirebaseAuth.instance;
   static const String _tokenKey = 'client_token';
-  static const String _userProfileKey = 'user_profile'; // Add this key to store user profile JSON
+  static const String _userProfileKey = 'user_profile';
 
   AuthService(this._dio) {
     _dio.interceptors.add(
@@ -105,27 +101,23 @@ class AuthService {
     );
   }
 
-  /// Saves the client token to SharedPreferences.
   Future<void> saveToken(String token) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_tokenKey, token);
     log('Token saved to SharedPreferences: $token');
   }
 
-  /// Retrieves the client token from SharedPreferences.
   Future<String?> getToken() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(_tokenKey);
   }
 
-  /// Saves the user profile JSON string to SharedPreferences.
-  Future<void> saveUserProfile(User user) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_userProfileKey, jsonEncode(user.toJson()));
-    log('User profile saved to SharedPreferences: ${user.toJson()}');
-  }
+  // Future<void> saveUserProfile(User user) async {
+  //   final prefs = await SharedPreferences.getInstance();
+  //   await prefs.setString(_userProfileKey, jsonEncode(user.toJson()));
+  //   log('User profile saved to SharedPreferences: ${user.toJson()}');
+  // }
 
-  /// Retrieves the user profile from SharedPreferences.
   Future<User?> getUserProfileFromLocal() async {
     final prefs = await SharedPreferences.getInstance();
     final userJsonString = prefs.getString(_userProfileKey);
@@ -135,12 +127,56 @@ class AuthService {
     return null;
   }
 
-  /// Deletes the client token and user profile from SharedPreferences (e.g., on logout).
   Future<void> deleteTokenAndProfile() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_tokenKey);
-    await prefs.remove(_userProfileKey); // Also remove user profile on logout
+    await prefs.remove(_userProfileKey);
     log('Token and User Profile deleted from SharedPreferences');
+  }
+
+  Future<bool> validateTokenApi() async {
+    final token = await getToken();
+
+    if (token == null || token.isEmpty) {
+      log('No token found in local storage. Returning false.');
+      return false;
+    }
+
+    try {
+      log('⏳ Attempting to validate token with backend...');
+      final url = '${Constants.baseUrl1}/client/auth/validate-token';
+      final response = await _dio.post(
+        url,
+        options: Options(
+          headers: {
+            'Authorization': 'Bearer $token',
+          },
+        ),
+      ).timeout(const Duration(seconds: 15)); // ADDED TIMEOUT
+
+      log('✅ Token validation response - Status Code: ${response.statusCode}');
+      if (response.statusCode == 200) {
+        log('🎉 Token is valid.');
+        return true;
+      } else {
+        log('❌ Token validation failed with status: ${response.statusCode}');
+        return false;
+      }
+    } on TimeoutException {
+      log('❌ Token validation timed out.');
+      return false;
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 401 || e.response?.statusCode == 403) {
+        log('❌ Token is invalid or expired, deleting from local storage.');
+        await deleteTokenAndProfile();
+      } else {
+        log('❌ DioException during token validation: ${e.message}');
+      }
+      return false;
+    } catch (e) {
+      log('❌ An unexpected error occurred during token validation: $e');
+      return false;
+    }
   }
 
 
@@ -215,16 +251,53 @@ class AuthService {
     }
   }
 
-  // Modified login method to parse the full LoginResponse and save the User object with subscriptions
+// In auth_service-login.dart
+
+  Future<User> fetchUserFromApi(String token) async {
+    try {
+      final url = '${Constants.baseUrl1}/client/get-profile';
+      final response = await _dio.get(
+        url,
+        options: Options(
+          headers: {
+            'Authorization': 'Bearer $token',
+          },
+        ),
+      );
+
+      if (response.statusCode == 200) {
+        // ** FIX STARTS HERE **
+
+        // 1. Get the main 'data' object from the response.
+        final responseData = response.data['data'] as Map<String, dynamic>;
+
+        // 2. Extract the 'user' object.
+        final userData = responseData['user'] as Map<String, dynamic>;
+
+        // 3. Extract the 'subscriptions' object.
+        final subscriptionsData = responseData['subscriptions'] as Map<String, dynamic>;
+
+        // 4. Add the 'subscriptions' object into the 'user' map.
+        userData['subscriptions'] = subscriptionsData;
+
+        // 5. Pass the newly combined map to the fromJson factory.
+        return User.fromJson(userData);
+
+        // ** FIX ENDS HERE **
+
+      } else {
+        throw Exception('Failed to fetch user data');
+      }
+    } on DioException catch (e) {
+      throw Exception('Error fetching user data: ${e.message}');
+    }
+  }
+
+
   Future<User> login(String phoneNumber, String password, {String? fcmToken, String? deviceName}) async {
     try {
       log('⏳ Attempting login with phone: $phoneNumber');
-
       final url = '${Constants.baseUrl1}/client/auth/login';
-      log('🌐 Sending request to: $url');
-      log(
-        '📦 Request payload: {phone: $phoneNumber, password: ******, fcm_token: $fcmToken, device_name: $deviceName}',
-      );
 
       final response = await _dio.post(
         url,
@@ -236,65 +309,47 @@ class AuthService {
         },
       );
 
-      log('✅ Response received - Status Code: ${response.statusCode}');
-      log('📦 Response data: ${response.data}');
-
       if (response.statusCode == 200) {
-        // Use LoginResponse to parse the entire structure
-        final loginResponse = LoginResponse.fromJson(response.data);
+        final dynamic responseData = response.data;
+        if (responseData is! Map<String, dynamic>) {
+          log('❌ Invalid server response: Expected a JSON object, but received ${responseData.runtimeType}.');
+          throw Exception('Login failed: Invalid server response.');
+        }
+
+        final loginResponse = LoginResponse.fromJson(responseData);
 
         if (loginResponse.status) {
-          final userFromLoginData = loginResponse.data.user;
-          final subscriptionsFromLoginData = loginResponse.data.subscriptions;
-
-          // Create a new User object that combines user details and subscriptions
-          final userToSave = User(
-            id: userFromLoginData.id,
-            first_name: userFromLoginData.first_name,
-            last_name: userFromLoginData.last_name,
-            email: userFromLoginData.email,
-            phone: userFromLoginData.phone,
-            profilePictureUrl: userFromLoginData.profilePictureUrl,
-            preferredLanguage: userFromLoginData.preferredLanguage,
-            paymentMethods: userFromLoginData.paymentMethods,
-            token: userFromLoginData.token, // Assuming token is part of the user object
-            name: userFromLoginData.name,
-            token_type: userFromLoginData.token_type,
-            is_social: userFromLoginData.is_social,
-            lang: userFromLoginData.lang,
-            notifications: userFromLoginData.notifications,
-            otp_approved: userFromLoginData.otp_approved,
-            subscriptions: subscriptionsFromLoginData, // Assign the parsed subscriptions
-          );
-
-          final token = userToSave.token;
+          final token = loginResponse.data.user.token;
           if (token != null && token.isNotEmpty) {
             await saveToken(token);
             log('🔑 Token received and saved: ${token.substring(0, 10)}...');
+
+            // **CRITICAL CHANGE:**
+            // Check for a null return from fetchUserFromApi before proceeding.
+            final User user = await fetchUserFromApi(token); // FIX: Removed the nullable '?' from User, as the function throws if null.
+            if (user == null) {
+              log('❌ Failed to fetch user profile from API.');
+              throw Exception('Login failed: Unable to retrieve user profile.');
+            }
+
+            log('🎉 Login successful! User profile fetched and saved.');
+            // Ensure you are calling saveUserProfile with the non-null user object.
+            // await saveUserProfile(user);
+
+            return user;
           } else {
             log('⚠️ No token received in response or token is empty');
             throw Exception('Token not found in login response');
           }
-
-          await saveUserProfile(userToSave); // Save the full user profile including subscriptions
-          log('🎉 Login successful! User profile parsed and saved.');
-          return userToSave; // Return the parsed User object
         } else {
           log('❌ Login API returned status false: ${loginResponse.message}');
           throw Exception(loginResponse.message);
         }
       } else {
         log('❌ Login failed - Status code: ${response.statusCode}');
-        log('🔍 Response data: ${response.data}');
         throw Exception('Login failed with status ${response.statusCode}');
       }
     } on DioException catch (e) {
-      log('❌ DioException occurred:');
-      log('🔧 Error type: ${e.type}');
-      log('📡 Response status: ${e.response?.statusCode}');
-      log('📝 Response data: ${e.response?.data}');
-      log('📌 Error message: ${e.message}');
-
       final errorMessage = e.response?.data['message'] ?? 'Login failed';
       log('🚨 Throwing error: $errorMessage');
       throw Exception(errorMessage);
@@ -303,6 +358,7 @@ class AuthService {
       throw Exception('An unexpected error occurred');
     }
   }
+
 
   Future<void> signUp({
     required String name,
@@ -334,7 +390,6 @@ class AuthService {
     }
   }
 
-
   Future<FBAuth.UserCredential?> signInWithApple() async {
     try {
       final appleCredential = await SignInWithApple.getAppleIDCredential(
@@ -353,17 +408,17 @@ class AuthService {
 
   Future<void> logoutBackend() async {
     try {
-      final token = await getToken(); // Get the stored token
+      final token = await getToken();
       if (token == null || token.isEmpty) {
         log('No token found for logout.');
         return;
       }
 
       final response = await _dio.post(
-        '${Constants.baseUrl1}/client/auth/logout', // Replace with your actual logout API endpoint
+        '${Constants.baseUrl1}/client/auth/logout',
         options: Options(
           headers: {
-            'Authorization': 'Bearer $token', // Include the token in the header
+            'Authorization': 'Bearer $token',
           },
         ),
       );
@@ -372,11 +427,9 @@ class AuthService {
         log('Successfully logged out from backend.');
       } else {
         log('Backend logout failed with status: ${response.statusCode}. Data: ${response.data}');
-        // You might want to throw an exception or handle this error differently
       }
     } on DioException catch (e) {
       log('Error during backend logout: ${e.message}');
-      // Handle Dio-specific errors (e.g., network issues, bad response)
     } catch (e) {
       log('An unexpected error occurred during backend logout: $e');
     }
@@ -384,13 +437,28 @@ class AuthService {
 
   Future<void> signOut()async{
     await _firebaseAuth.signOut();
-    await logoutBackend(); // Call backend logout
-    await deleteTokenAndProfile(); // Call the updated delete method
+    await logoutBackend();
+    await deleteTokenAndProfile();
   }
-
 }
 
 final authServiceProvider = Provider((ref) {
   final dio = ref.watch(dioProvider);
   return AuthService(dio);
+});
+
+// ADD THIS NEW PROVIDER
+final userProfileProvider = FutureProvider<User>((ref) async {
+  final authService = ref.watch(authServiceProvider);
+  // First, get the token from storage
+  final token = await authService.getToken();
+
+  // If there's no token, the user is not logged in.
+  if (token == null || token.isEmpty) {
+    // You can either throw an error or return a default/empty user
+    throw Exception('User is not authenticated.');
+  }
+
+  // Fetch the user profile from the API using the token
+  return authService.fetchUserFromApi(token);
 });

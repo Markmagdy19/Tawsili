@@ -20,10 +20,7 @@ Subscription _$SubscriptionFromJson(Map<String, dynamic> json) => Subscription(
           .toList(),
   departureTime: json['departure_time'] as String?,
   returnTime: json['return_time'] as String?,
-  bus:
-      json['bus'] == null
-          ? null
-          : Bus.fromJson(json['bus'] as Map<String, dynamic>),
+  bus: _busFromJson(json['bus']),
   invoiceUrl: json['invoice_url'] as String?,
 );
 

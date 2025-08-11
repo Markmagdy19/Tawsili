@@ -129,7 +129,7 @@
   "Pick_Up_Point": "Pick Up Point",
   "Drop_Off": "Drop_Off",
   "online": "online",
-  "Active_Subscriptions": "Active Subscription",
+  "Active_Subscriptions":"Active Subscriptions",
 "Services": "Services",
 "6:45_AM": "6:45 AM",
   "No_cancelled_subscriptions": "No cancelled subscriptions",
@@ -140,5 +140,6 @@
 "Enter_Code": "Enter Code",
   "Choose_your_subscription_plan": "Choose your subscription plan:",
 "days": "Days",
+  "Manage_Active_Sessions":"Manage Active Sessions",
   "Set_your_Days_Destination_points_up_next" : "Set your Days & Destination points\nup next"
 }

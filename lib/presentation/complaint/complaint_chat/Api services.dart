@@ -1,9 +1,11 @@
+// complaint_chat/Api services.dart (This is the file named 'Api services.dart' from the prompt)
+
 import 'package:dio/dio.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import '../../../app/constants.dart';
 import '../../../domain/models/Message/Message.dart';
-import 'package:pretty_dio_logger/pretty_dio_logger.dart'; // Added PrettyDioLogger import
-import 'package:shared_preferences/shared_preferences.dart'; // Import SharedPreferences
+import 'package:pretty_dio_logger/pretty_dio_logger.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class MessageService {
   final Dio _dio = Dio(
@@ -13,11 +15,10 @@ class MessageService {
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
-        'Accept-Language': 'en', // Added Accept-Language header
-
+        'Accept-Language': 'en',
       },
     ),
-  )..interceptors.add(PrettyDioLogger( // Pretty Dio Logger added here
+  )..interceptors.add(PrettyDioLogger(
     requestHeader: true,
     requestBody: true,
     responseBody: true,
@@ -27,9 +28,8 @@ class MessageService {
     maxWidth: 90,
   ));
 
-  static const String _tokenKey = 'client_token'; // Key for the client token
+  static const String _tokenKey = 'client_token';
 
-  // Helper method to retrieve the token
   Future<String?> _getToken() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(_tokenKey);
@@ -43,7 +43,7 @@ class MessageService {
     }
 
     try {
-      print('Initiating chat for sender: $senderName'); // Debug print
+      print('Initiating chat for sender: $senderName');
       final response = await _dio.post(
         '${Constants.baseUrl1}/client/chat',
         options: Options(
@@ -57,8 +57,8 @@ class MessageService {
         },
       );
 
-      print('Initiate Chat API Response Status Code: ${response.statusCode}'); // Debug print
-      print('Initiate Chat API Response Data: ${response.data}'); // Debug print
+      print('Initiate Chat API Response Status Code: ${response.statusCode}');
+      print('Initiate Chat API Response Data: ${response.data}');
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final Map<String, dynamic> responseData = response.data;
@@ -71,7 +71,7 @@ class MessageService {
         throw Exception('Failed to initiate chat: ${response.statusCode}');
       }
     } catch (e) {
-      print('Error initiating chat: $e'); // Debug print for error
+      print('Error initiating chat: $e');
       throw Exception('Error initiating chat: $e');
     }
   }
@@ -94,7 +94,7 @@ class MessageService {
       );
       print('WebSocket connected to: $url');
     } catch (e) {
-      print('Error connecting to WebSocket: $e'); // Debug print for error
+      print('Error connecting to WebSocket: $e');
       throw Exception('Error connecting to WebSocket: $e');
     }
   }
@@ -120,8 +120,8 @@ class MessageService {
 
       final response = await _dio.get('${Constants.baseUrl}/v1/support/chat/1');
 
-      print('Chat History API Response Status Code: ${response.statusCode}'); // Debug print
-      print('Chat History API Response Data: ${response.data}'); // Debug print
+      print('Chat History API Response Status Code: ${response.statusCode}');
+      print('Chat History API Response Data: ${response.data}');
 
       if (response.statusCode == 200) {
         final Map<String, dynamic> responseData = response.data;
@@ -146,14 +146,14 @@ class MessageService {
         throw Exception('Failed to fetch chat history: ${response.statusCode}');
       }
     } catch (e) {
-      print('Error fetching chat history: $e'); // Debug print for error
+      print('Error fetching chat history: $e');
       throw Exception('Error fetching chat history: $e');
     }
   }
 
   Future<Message> sendInitialHttpMessage(String text, String senderName) async {
     try {
-      print('Sending initial HTTP message...'); // Debug print
+      print('Sending initial HTTP message...');
       final response = await _dio.post(
         '${Constants.baseUrl1}/client/chat',
         data: {
@@ -162,8 +162,8 @@ class MessageService {
         },
       );
 
-      print('Send Initial HTTP Message API Response Status Code: ${response.statusCode}'); // Debug print
-      print('Send Initial HTTP Message API Response Data: ${response.data}'); // Debug print
+      print('Send Initial HTTP Message API Response Status Code: ${response.statusCode}');
+      print('Send Initial HTTP Message API Response Data: ${response.data}');
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         return Message.fromJson(response.data);
@@ -171,8 +171,43 @@ class MessageService {
         throw Exception('Failed to send initial HTTP message: ${response.statusCode}');
       }
     } catch (e) {
-      print('Error sending initial HTTP message: $e'); // Debug print for error
+      print('Error sending initial HTTP message: $e');
       throw Exception('Error sending initial HTTP message: $e');
+    }
+  }
+
+
+  Future<List<Map<String, dynamic>>> fetchComplaintCategories() async {
+    try {
+      final token = await _getToken();
+      if (token == null || token.isEmpty) {
+        throw Exception('Authentication token not found. Please log in.');
+      }
+
+
+      final response = await _dio.get(
+        '${Constants.baseUrl1}/client/complaint-categories', // Replace with your actual API endpoint
+        options: Options(
+            headers: {
+              'Authorization': 'Bearer $token',
+            }
+        ),
+      );
+
+      if (response.statusCode == 200) {
+        final Map<String, dynamic> responseData = response.data;
+        if (responseData['status'] == true && responseData['data'] != null && responseData['data']['categories'] != null) {
+          // Cast the list to the expected type
+          return List<Map<String, dynamic>>.from(responseData['data']['categories']);
+        } else {
+          throw Exception('Failed to get complaint categories: ${responseData['message']}');
+        }
+      } else {
+        throw Exception('Failed to fetch complaint categories: ${response.statusCode}');
+      }
+    } catch (e) {
+      print('Error fetching complaint categories: $e');
+      throw Exception('Error fetching complaint categories: $e');
     }
   }
 }

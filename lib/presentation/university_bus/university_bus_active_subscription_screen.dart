@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:tawsilii/presentation/privateCar/Subscription_private_car_package/subscription_screen.dart';
 import '../complaint/curves&edges.dart';
 import '../privateCar/Subscription_private_car_package/cancelled_subscription/cancelled_subscription_details.dart';
 import '../resources/color_manager.dart';
+import 'API/subscription_api.dart';
 import 'active_university_bus_subscription/active-subscription.dart';
 import 'university_bus_subscription_screen.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -20,11 +22,53 @@ class _UniversitySubscriptionScreenState extends State<UniversitySubscriptionScr
   int selectedIndex = 0;
   PageController _pageController = PageController(); // Add PageController
 
+  List<dynamic> allSubscriptions = [];
+  List<dynamic> activeSubscriptions = [];
+  List<dynamic> cancelledSubscriptions = [];
+  bool isLoading = true;
+  String? errorMessage;
+
   @override
   void initState() {
     super.initState();
     _pageController = PageController(initialPage: selectedIndex);
+    _fetchSubscriptions();
+
   }
+
+  Future<void> _fetchSubscriptions() async {
+    setState(() {
+      isLoading = true;
+      errorMessage = null;
+    });
+
+    // In _fetchSubscriptions() after the try block
+    try {
+      final apiService = ApiServicesUni();
+      final response = await apiService.fetchAllSubscriptions();
+
+      // Add this debug print to check the raw data
+      debugPrint('API response data: ${response['data']['subscriptions']}');
+
+      setState(() {
+        allSubscriptions = response['data']['subscriptions'];
+        // Add this debug print to check the filtered list
+        activeSubscriptions = allSubscriptions.where((sub) => sub['status'] == 'active').toList();
+        debugPrint('Active subscriptions after filtering: $activeSubscriptions');
+        cancelledSubscriptions = allSubscriptions.where((sub) => sub['status'] == 'cancelled').toList();
+        isLoading = false;
+      });
+    } catch (e) {
+      setState(() {
+        isLoading = false;
+        errorMessage = e.toString();
+      });
+      debugPrint('Error fetching subscriptions: $e');
+    }
+  }
+
+
+
 
   @override
   void dispose() {
@@ -158,24 +202,23 @@ class _UniversitySubscriptionScreenState extends State<UniversitySubscriptionScr
                               ),
                             ),
                             const SizedBox(height: 20),
-                            SubscriptionTile(
-                              title: "University Bus Plan # 1",    ///Must be Retrieved from the API
-                              id: "12KH769U",                         ///Must be Retrieved from the API
-                              isCancelled: false, // Ensure this is false for active
-                            ),
-                            SubscriptionTile(
-                              title: "University Bus Plan # 2",                ///Must be Retrieved from the API
-                              id: "04BK0768U",                                    ///Must be Retrieved from the API
-                              isCancelled: false, // Ensure this is false for active
-                            ),
+                            if (activeSubscriptions.isEmpty)
+                              Center(child: Text('No active subscriptions')),
+                            ...activeSubscriptions.map((subscription) => SubscriptionTile(
+                              title: "${subscription['service_type']?.toString().toTitleCase() ?? 'University Bus'} Plan",
+                              id: subscription['id'].toString(),      // Change is here
+                              code: subscription['code'].toString(),
+                              isCancelled: false,
+                            )).toList(),
                           ] else ...[ // Cancelled Subscriptions content
-                            ...List.generate(7, (i) =>
-                                SubscriptionTile(
-                                  title: "University Bus Plan # ${i + 1}",
-                                  id: "04BK0768U",                ///Must be Retrieved from the API
-                                  isCancelled: true, // Ensure this is true for cancelled
-                                )
-                            ),
+                            if (cancelledSubscriptions.isEmpty)
+                              Center(child: Text('No_cancelled_subscriptions'.tr())),
+                            ...cancelledSubscriptions.map((subscription) => SubscriptionTile(
+                              title: "${subscription['service_type']?.toString().toTitleCase() ?? 'University Bus'} Plan",
+                              id: subscription['id'].toString(),      // Change is here
+                              code: subscription['code'].toString(),
+                              isCancelled: true,
+                            )).toList(),
                           ],
                         ],
                       ),
@@ -442,11 +485,14 @@ class HeaderSection extends StatelessWidget {
 class SubscriptionTile extends StatefulWidget {
   final String title;
   final String id;
+  final String code;
+
   final bool isCancelled; // This still dictates the initial appearance for cancelled items
 
   const SubscriptionTile({
     super.key,
     required this.title,
+    required this.code,
     required this.id,
     this.isCancelled = false,
   });
@@ -498,7 +544,7 @@ class _SubscriptionTileState extends State<SubscriptionTile> {
               builder: (context) => ActiveUniversityBusSubscription(
                 subscriptionTitle: widget.title,
                 subscriptionId: widget.id,
-                universityId: "1",
+                subscriptionCode: widget.code,
               ),
             ),
           );

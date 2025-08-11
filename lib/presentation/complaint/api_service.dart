@@ -107,10 +107,10 @@ class ApiServicee {
     }
   }
 
-  /// Fetches a list of support items (complaints or chats) by their type.
-  ///
-  /// [type]: The type of the items to fetch, either 'complaint' or 'chat'.
-  /// Returns a list of Complaint objects.
+
+
+
+
   Future<List<Complaint>> fetchSupportHistoryByType(String type) async {
     if (type != 'complaint' && type != 'chat') {
       throw ArgumentError('Invalid type provided. Must be "complaint" or "chat".');
@@ -122,7 +122,6 @@ class ApiServicee {
         throw Exception('Authentication token not found. Please log in.');
       }
 
-      // Construct the URL dynamically based on the type
       final String url = '$_fetchSupportHistoryBaseUrl?type=$type';
 
       final response = await _dio.get(
@@ -134,13 +133,15 @@ class ApiServicee {
         ),
       );
 
-      // Assuming the API returns a list of JSON objects
-      if (response.data is List) {
-        return (response.data as List)
+      // Correctly access the nested 'history' list from the response
+      final List? historyData = response.data['data']['history'];
+
+      if (historyData != null && historyData is List) {
+        return historyData
             .map((json) => Complaint.fromJson(json as Map<String, dynamic>))
             .toList();
       } else {
-        throw Exception('Unexpected response format: Expected a list.');
+        throw Exception('Unexpected response format: "history" key not found or not a list.');
       }
     } on DioException catch (e) {
       print('Error fetching $type history: ${e.response?.statusCode} - ${e.message}');
@@ -150,6 +151,10 @@ class ApiServicee {
       rethrow;
     }
   }
+
+
+
+
 }
 
 /// A simple model to represent the complaint data received from the API.

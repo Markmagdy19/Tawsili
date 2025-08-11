@@ -7,8 +7,6 @@ import 'active_subscriptions.dart';
 import 'api-service-time.dart';
 import 'cancelled_subscription/cancelled_subscription_details.dart';
 
-
-
 class PrivateSubscriptionScreen extends StatefulWidget {
   const PrivateSubscriptionScreen({super.key});
 
@@ -19,21 +17,17 @@ class PrivateSubscriptionScreen extends StatefulWidget {
 class _PrivateSubscriptionScreenState extends State<PrivateSubscriptionScreen> {
   bool _showSubscriptionBanner = true;
   int selectedIndex = 0;
-  PageController _pageController = PageController(); // Add PageController
-  List<dynamic> allSubscriptions = [];
+  PageController _pageController = PageController();
   List<dynamic> activeSubscriptions = [];
   List<dynamic> cancelledSubscriptions = [];
   bool isLoading = true;
   String? errorMessage;
-
-
 
   @override
   void initState() {
     super.initState();
     _pageController = PageController(initialPage: selectedIndex);
     _fetchSubscriptions();
-
   }
 
   Future<void> _fetchSubscriptions() async {
@@ -44,12 +38,15 @@ class _PrivateSubscriptionScreenState extends State<PrivateSubscriptionScreen> {
 
     try {
       final apiService = ApiServices();
-      final response = await apiService.fetchAllSubscriptions(); // You'll need to implement this method
+      // Fetch active subscriptions (assuming status 1 is for active)
+      final activeResponse = await apiService.fetchAllSubscriptions(status: 1);
+      // Fetch cancelled subscriptions (assuming status 0 is for cancelled)
+      final cancelledResponse = await apiService.fetchAllSubscriptions(status: 0);
 
       setState(() {
-        allSubscriptions = response['data']['subscriptions'];
-        activeSubscriptions = allSubscriptions.where((sub) => sub['status'] == 'pending').toList();
-        cancelledSubscriptions = allSubscriptions.where((sub) => sub['status'] == 'cancelled').toList();
+        // Safely access the subscriptions list
+        activeSubscriptions = (activeResponse['data']?['subscriptions'] as List?) ?? [];
+        cancelledSubscriptions = (cancelledResponse['data']?['subscriptions'] as List?) ?? [];
         isLoading = false;
       });
     } catch (e) {
@@ -61,9 +58,6 @@ class _PrivateSubscriptionScreenState extends State<PrivateSubscriptionScreen> {
     }
   }
 
-
-
-
   @override
   void dispose() {
     _pageController.dispose();
@@ -73,7 +67,7 @@ class _PrivateSubscriptionScreenState extends State<PrivateSubscriptionScreen> {
   void onItemTapped(int index) {
     if (selectedIndex == index) return;
     setState(() {
-      selectedIndex = index; // Update the selected tab index
+      selectedIndex = index;
     });
     _pageController.animateToPage(
       index,
@@ -106,8 +100,7 @@ class _PrivateSubscriptionScreenState extends State<PrivateSubscriptionScreen> {
               showSubscriptionBanner: _showSubscriptionBanner,
               onCloseBanner: () {
                 setState(() {
-                  _showSubscriptionBanner =
-                  false; // Hide the banner when close is tapped
+                  _showSubscriptionBanner = false;
                 });
               },
               selectedIndex: selectedIndex,
@@ -115,7 +108,6 @@ class _PrivateSubscriptionScreenState extends State<PrivateSubscriptionScreen> {
                 onItemTapped(index);
               },
             ),
-            // In the build method of _PrivateSubscriptionScreenState
             Expanded(
               child: PageView.builder(
                 controller: _pageController,
@@ -127,7 +119,7 @@ class _PrivateSubscriptionScreenState extends State<PrivateSubscriptionScreen> {
                 itemCount: 2,
                 itemBuilder: (context, index) {
                   if (isLoading) {
-                    return Center(child: CircularProgressIndicator());
+                    return const Center(child: CircularProgressIndicator());
                   }
 
                   if (errorMessage != null) {
@@ -135,11 +127,11 @@ class _PrivateSubscriptionScreenState extends State<PrivateSubscriptionScreen> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text('Error loading subscriptions'),
+                          const Text('Error loading subscriptions'),
                           Text(errorMessage!),
                           ElevatedButton(
                             onPressed: _fetchSubscriptions,
-                            child: Text('Retry'),
+                            child: const Text('Retry'),
                           ),
                         ],
                       ),
@@ -178,7 +170,7 @@ class _PrivateSubscriptionScreenState extends State<PrivateSubscriptionScreen> {
                                 await Navigator.push(
                                   context,
                                   MaterialPageRoute(
-                                    builder: (context) => PrivateCarServiceScreen(),
+                                    builder: (context) => const PrivateCarServiceScreen(),
                                   ),
                                 );
                               },
@@ -213,7 +205,7 @@ class _PrivateSubscriptionScreenState extends State<PrivateSubscriptionScreen> {
                             ),
                             const SizedBox(height: 20),
                             if (activeSubscriptions.isEmpty)
-                              Center(child: Text('No active subscriptions')),
+                              const Center(child: Text('No active subscriptions')),
                             ...activeSubscriptions.map((subscription) => SubscriptionTile(
                               title: "${subscription['service_type']?.toString().toTitleCase() ?? 'Private Car'} Plan",
                               id: subscription['code'],
@@ -240,11 +232,7 @@ class _PrivateSubscriptionScreenState extends State<PrivateSubscriptionScreen> {
       ),
     );
   }
-
-
 }
-
-
 
 class HeaderSection extends StatelessWidget {
   final bool showSubscriptionBanner;
@@ -321,7 +309,7 @@ class HeaderSection extends StatelessWidget {
                                       fontSize: 18,
                                     ),
                                   ),
-                                  SizedBox(height: 4),
+                                  const SizedBox(height: 4),
                                   Text(
                                     "You_be_notified_on_the_upcoming_renewal_date_for_each_subscription".tr(),
                                     style: TextStyle(

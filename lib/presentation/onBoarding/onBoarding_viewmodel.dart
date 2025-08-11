@@ -4,12 +4,13 @@ import '../../domain/models/SliderViewObject.dart';
 import '../../domain/models/Slider_objects.dart';
 import 'onBoarding_API_service.dart';
 
-// Provider for the API service
+
 final onBoardingApiServiceProvider = Provider<OnBoardingApiService>((ref) {
   return OnBoardingApiServiceImpl();
 });
 
-// ViewModel for onboarding logic and state
+
+
 class OnBoardingViewModel extends StateNotifier<SliderViewObject> {
   final OnBoardingApiService _apiService;
 
@@ -56,7 +57,7 @@ class OnBoardingViewModel extends StateNotifier<SliderViewObject> {
     return _currentIndex;
   }
 
-  // Move to previous slide
+
   int goPrevious() {
     if (_list.isEmpty) return _currentIndex;
     _currentIndex = (_currentIndex - 1 + _list.length) % _list.length;
@@ -64,14 +65,14 @@ class OnBoardingViewModel extends StateNotifier<SliderViewObject> {
     return _currentIndex;
   }
 
-  // Called when user manually changes slide
+
   void onPageChanged(int index) {
     if (_list.isEmpty) return;
     _currentIndex = index;
     _updateState();
   }
 
-  // Refreshes the state to notify listeners
+
   void _updateState() {
     state = SliderViewObject(
       sliderObjects: _list,

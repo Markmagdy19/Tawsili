@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:tawsilii/presentation/complaint/curves&edges.dart';
-import 'package:tawsilii/presentation/privateCar/Subscription_private_car_package/cancelled_subscription/cancelled_subscription_details.dart';
 import 'package:tawsilii/presentation/resources/color_manager.dart';
 import '../chat/chat_Response/chat_Screen_History.dart';
 import 'api_service.dart';
+// import 'complaint_details/complain_details.dart';
 import 'complaint_details/complain_details.dart';
+import 'complaint_details/complain_details_test.dart';
 
 class ComplaintFormSupportScreenHistory extends StatefulWidget {
   const ComplaintFormSupportScreenHistory({super.key});
@@ -16,17 +17,28 @@ class ComplaintFormSupportScreenHistory extends StatefulWidget {
 class _ComplaintFormSupportScreenHistoryState extends State<ComplaintFormSupportScreenHistory> {
   int _selectedIndex = 0; // Default to 'Complaint Forms' tab
   late PageController _pageController;
+  late Future<List<Complaint>> _complaintHistoryFuture; // To hold the API future
+  final ApiServicee _apiService = ApiServicee(); // Initialize ApiServicee
 
   @override
   void initState() {
     super.initState();
     _pageController = PageController(initialPage: _selectedIndex);
+    _fetchHistory();
   }
 
   @override
   void dispose() {
     _pageController.dispose();
     super.dispose();
+  }
+
+  void _fetchHistory() {
+    setState(() {
+      _complaintHistoryFuture = _apiService.fetchSupportHistoryByType(
+        _selectedIndex == 0 ? 'complaint' : 'chat',
+      );
+    });
   }
 
   void _onTabTapped(int index) {
@@ -42,13 +54,13 @@ class _ComplaintFormSupportScreenHistoryState extends State<ComplaintFormSupport
       duration: const Duration(milliseconds: 300),
       curve: Curves.ease,
     );
+    _fetchHistory(); // Fetch new data when the tab changes
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor:ColorManager.BlueNotification,
-
+      backgroundColor: ColorManager.BlueNotification,
       body: Column(
         children: [
           HeaderSection(
@@ -68,54 +80,48 @@ class _ComplaintFormSupportScreenHistoryState extends State<ComplaintFormSupport
                   setState(() {
                     _selectedIndex = index;
                   });
+                  _fetchHistory(); // Fetch new data when swiping pages
                 },
                 children: [
                   // Page for Complaint Forms
-                  SingleChildScrollView(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SizedBox(height: 30),
-                        // Example usage with a hardcoded ID for demonstration
-                        // In a real app, these IDs would come from a list fetched from an API
-                        SubscriptionTile(
-                          title: "Private Car Plan # 1",
-                          id: "1", // Use "1" as the ID to fetch the example data
-                          isCancelled: false,
-                          selectedIndex: _selectedIndex,
-                        ),
-                        SubscriptionTile(
-                          title: "Private Car Plan # 2",
-                          id: "2", // Another example ID
-                          isCancelled: false,
-                          selectedIndex: _selectedIndex,
-                        ),
-                      ],
-                    ),
-                  ),
+                  _buildHistoryList(),
+
                   // Page for Chat History
-                  SingleChildScrollView(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SizedBox(height: 30),
-                        ...List.generate(7, (index) =>
-                            SubscriptionTile(
-                              title: "Private Car Plan # ${index + 1}",
-                              id: "${index + 3}", // Example IDs for chat history
-                              isCancelled: true,
-                              selectedIndex: _selectedIndex,
-                            )
-                        ),
-                      ],
-                    ),
-                  ),
+                  _buildHistoryList(),
                 ],
               ),
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildHistoryList() {
+    return FutureBuilder<List<Complaint>>(
+      future: _complaintHistoryFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        } else if (snapshot.hasError) {
+          return Center(child: Text("Error: ${snapshot.error}"));
+        } else if (snapshot.hasData && snapshot.data!.isNotEmpty) {
+          return SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 30),
+                ...snapshot.data!.map((complaint) => SubscriptionTile(
+                  complaint: complaint,
+                  isChatHistory: _selectedIndex == 1,
+                )).toList(),
+              ],
+            ),
+          );
+        } else {
+          return const Center(child: Text("No history found."));
+        }
+      },
     );
   }
 }
@@ -171,7 +177,7 @@ class HeaderSection extends StatelessWidget {
             ),
           ),
           Positioned(
-            left:20,
+            left: 20,
             right: 17,
             bottom: 0,
             child: SizedBox(
@@ -184,7 +190,7 @@ class HeaderSection extends StatelessWidget {
                 children: [
                   if (selectedIndex == 0)
                     SizedBox(
-                      width: MediaQuery.of(context).size.width  * 0.5,
+                      width: MediaQuery.of(context).size.width * 0.5,
                       child: _buildTab(
                         isSelected: true,
                         onTap: () => onTabTapped(0),
@@ -254,7 +260,7 @@ class HeaderSection extends StatelessWidget {
           height: 70,
           child: isSelected
               ? Padding(
-            padding: const EdgeInsets.only(left: 40.0,top: 8,right: 10.0),
+            padding: const EdgeInsets.only(left: 40.0, top: 8, right: 10.0),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -269,13 +275,15 @@ class HeaderSection extends StatelessWidget {
                   child: Text.rich(
                     TextSpan(
                       children: [
-                        TextSpan(text: label, style: TextStyle(fontSize: 16,
-                            color: isSelected ? selectedColor : Colors
-                                .black)),
-                        TextSpan(text: boldLabel, style: TextStyle(fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: isSelected ? selectedColor : Colors
-                                .black)),
+                        TextSpan(text: label,
+                            style: TextStyle(fontSize: 16,
+                                color: isSelected ? selectedColor : Colors
+                                    .black)),
+                        TextSpan(text: boldLabel,
+                            style: TextStyle(fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: isSelected ? selectedColor : Colors
+                                    .black)),
                       ],
                     ),
                     overflow: TextOverflow.ellipsis,
@@ -285,7 +293,7 @@ class HeaderSection extends StatelessWidget {
             ),
           )
               : Padding(
-            padding: const EdgeInsets.only(right: 30.0,left:15 ),
+            padding: const EdgeInsets.only(right: 30.0, left: 15),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -319,17 +327,13 @@ class HeaderSection extends StatelessWidget {
 }
 
 class SubscriptionTile extends StatefulWidget {
-  final String title;
-  final String id;
-  final bool isCancelled;
-  final int selectedIndex;
+  final Complaint complaint; // Now accepts a Complaint object
+  final bool isChatHistory; // To distinguish between complaint and chat history
 
   const SubscriptionTile({
     super.key,
-    required this.title,
-    required this.id,
-    this.isCancelled = false,
-    required this.selectedIndex,
+    required this.complaint,
+    required this.isChatHistory,
   });
 
   @override
@@ -338,42 +342,11 @@ class SubscriptionTile extends StatefulWidget {
 
 class _SubscriptionTileState extends State<SubscriptionTile> {
   bool _isTapped = false;
-  late Future<List<Complaint>> _complaintFuture; // Change to List<Complaint>
-  final ApiServicee _apiService = ApiServicee(); // Initialize ApiServicee
-
-  @override
-  void initState() {
-    super.initState();
-    _complaintFuture = _fetchComplaintData();
-  }
-
-  // Method to fetch complaint data
-  Future<List<Complaint>> _fetchComplaintData() async { // Change return type
-    try {
-      final response = await _apiService.fetchSupportHistoryByType(widget.selectedIndex == 0 ? 'complaint' : 'chat');
-      return response; // response is already List<Complaint>
-    } catch (e) {
-      print('Failed to load complaint data for type ${widget.selectedIndex == 0 ? 'complaint' : 'chat'}: $e');
-      // Return an empty list or handle the error appropriately
-      return [];
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
-    Color backgroundColor;
-    Color textColor;
-
-    if (_isTapped) {
-      backgroundColor = ColorManager.lightBlueBackground;
-      textColor = Colors.black;
-    } else if (widget.isCancelled) {
-      backgroundColor =ColorManager.lightBlueBackground;
-      textColor = Colors.black;
-    } else {
-      backgroundColor =  ColorManager.lightBlueBackground;
-      textColor = Colors.black;
-    }
+    Color backgroundColor = _isTapped ? ColorManager.lightBlueBackground : ColorManager.lightBlueBackground;
+    Color textColor = Colors.black;
 
     return GestureDetector(
       onTapDown: (_) {
@@ -386,19 +359,21 @@ class _SubscriptionTileState extends State<SubscriptionTile> {
           _isTapped = false;
         });
 
-        // Conditional navigation based on selectedIndex
-        if (widget.selectedIndex == 1) { // If 'Chat' tab is selected
+        // Conditional navigation based on isChatHistory flag
+        if (widget.isChatHistory) {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => const ChatScreen(), // Navigate to ChatScreen
+              builder: (context) => const ChatScreen(),
             ),
           );
-        } else { // Otherwise, navigate to CancelledSubscriptionDetailsScreen
+        } else {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) =>  CancelledSubscriptionDetailsScreen(subscriptionId: widget.id,),
+              builder: (context) => ComplaintDetailsScreen(
+                complaintId: widget.complaint.id.toString(),
+              ),
             ),
           );
         }
@@ -414,83 +389,29 @@ class _SubscriptionTileState extends State<SubscriptionTile> {
           color: backgroundColor,
           borderRadius: BorderRadius.circular(10),
         ),
-        child: FutureBuilder<List<Complaint>>( // Change to List<Complaint>
-          future: _complaintFuture,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return ListTile(
-                title: Text(
-                  widget.title,
-                  style: TextStyle(fontWeight: FontWeight.bold, color: textColor),
-                ),
-                subtitle: const Text("Loading complaint data..."),
-                trailing: const CircularProgressIndicator(),
-                isThreeLine: true,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
-              );
-            } else if (snapshot.hasError) {
-              return ListTile(
-                title: Text(
-                  widget.title,
-                  style: TextStyle(fontWeight: FontWeight.bold, color: textColor),
-                ),
-                subtitle: Text("Error: ${snapshot.error}"),
-                trailing: const Icon(Icons.error, color: Colors.red),
-                isThreeLine: true,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
-              );
-            } else if (snapshot.hasData && snapshot.data!.isNotEmpty) { // Add check for empty list
-              final List<Complaint> complaints = snapshot.data!; // Get the list of complaints
-
-              // Find the specific complaint by ID from the list
-              final Complaint? specificComplaint = complaints.firstWhere(
-                    (comp) => comp.id.toString() == widget.id,
-                orElse: () => Complaint(id: int.parse(widget.id), data: 'Complaint not found', lastUpdated: 'N/A'),
-              );
-
-              // If specificComplaint is still null (shouldn't happen with orElse), handle it
-              if (specificComplaint == null || specificComplaint.data == 'Complaint not found') { // Also check the 'data' field
-                return const SizedBox.shrink(); // Don't display anything if data not found
-              }
-
-              return ListTile(
-                title: Text(
-                  widget.title,
-                  style: TextStyle(fontWeight: FontWeight.bold, color: textColor),
-                ),
-                subtitle: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text("Subscription ID Number"),
-                        Text(
-                          widget.id,
-                          style: TextStyle(color: ColorManager.darkGray, fontWeight: FontWeight.bold),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Complaint: ${specificComplaint.data}', // Display the fetched data
-                      style: TextStyle(color: textColor, fontSize: 12),
-                    ),
-                    Text(
-                      'Last Updated: ${specificComplaint.lastUpdated}', // Display last updated time
-                      style: TextStyle(color: textColor, fontSize: 10),
-                    ),
-                  ],
-                ),
-                trailing: Icon(Icons.chevron_right, color: ColorManager.darkGray),
-                isThreeLine: true,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
-              );
-            } else {
-              // If snapshot.hasData is true but the list is empty, or there's no data
-              return const SizedBox.shrink(); // Don't display anything
-            }
-          },
+        child: ListTile(
+          title: Text(
+            widget.isChatHistory ? "Chat ID: ${widget.complaint.id}" : "Complaint ID: ${widget.complaint.id}",
+            style: TextStyle(fontWeight: FontWeight.bold, color: textColor),
+          ),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 4),
+              Text(
+                'Details: ${widget.complaint.data}',
+                style: TextStyle(color: textColor, fontSize: 12),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Last Updated: ${widget.complaint.lastUpdated}',
+                style: TextStyle(color: textColor, fontSize: 10),
+              ),
+            ],
+          ),
+          trailing: Icon(Icons.chevron_right, color: ColorManager.darkGray),
+          isThreeLine: true,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
         ),
       ),
     );

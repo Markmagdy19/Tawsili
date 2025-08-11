@@ -39,17 +39,36 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     super.dispose();
   }
 
-  // Helper function to get FCM Token
+// In login_page.dart
+
   Future<String?> _getFcmToken() async {
     try {
-      String? fcmToken = await FirebaseMessaging.instance.getToken();
-      print("FCM Token: $fcmToken");
-      return fcmToken;
+      // Request permission first
+      FirebaseMessaging messaging = FirebaseMessaging.instance;
+      NotificationSettings settings = await messaging.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+
+      // Proceed only if permission is granted
+      if (settings.authorizationStatus == AuthorizationStatus.authorized) {
+        String? fcmToken = await messaging.getToken();
+        print("FCM Token: $fcmToken");
+        return fcmToken;
+      } else {
+        print('User declined or has not accepted permission');
+        return null;
+      }
     } catch (e) {
       print("Error getting FCM token: $e");
       return null;
     }
   }
+
+
+
+
 
   // Helper function to get Device Name
   Future<String?> _getDeviceName() async {
@@ -71,24 +90,35 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     }
   }
 
+// In login_page.dart
+
   Future<void> _login() async {
     if (_formKey.currentState!.validate()) {
-      String fullPhoneNumber = _phoneController.text;
+      // Show a loading indicator to the user
+      // ...
 
-      // Fetch FCM Token and Device Name
       final String? fcmToken = await _getFcmToken();
       final String? deviceName = await _getDeviceName();
 
+      // --- CRITICAL CHECK ---
+      if (fcmToken == null && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not initialize notifications. Please check your connection and try again.')),
+        );
+        // Hide loading indicator if you showed one
+        return; // Stop the login process
+      }
+
       try {
         await ref.read(authProvider.notifier).login(
-          fullPhoneNumber,
+          _phoneController.text,
           _passwordController.text,
-          fcmToken: fcmToken, // Pass fcmToken
-          deviceName: deviceName, // Pass deviceName
+          fcmToken: fcmToken,
+          deviceName: deviceName,
         );
 
+        // Your existing navigation and error handling logic
         final state = ref.read(authProvider);
-
         if (state.isAuthenticated && mounted) {
           Navigator.pushReplacement(
             context,
@@ -123,7 +153,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     );
   }
 
-  // Function to create a single social sign-in button
+
   Widget _buildSocialSignInButton({
     required String label,
     required Widget icon,
@@ -184,8 +214,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             label: 'Apple',
             icon: const Icon(
                 FontAwesomeIcons.apple, color: Colors.black, size: 20),
-            onPressed: () => authService.signInWithApple,
-
+            onPressed: () => authService.signInWithApple(), // FIX: Add parentheses to call the function
             textColor: ColorManager.darkGreyBlue,
           ),
           const SizedBox(width: 15.0),

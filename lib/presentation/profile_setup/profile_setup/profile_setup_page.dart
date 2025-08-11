@@ -8,7 +8,9 @@ import '../../privateCar/PrivateCar_subscription/location-provider.dart';
 import '../../privateCar/PrivateCar_subscription/subscribe_plan_Private_car.dart';
 import '../../resources/routes_manager.dart';
 import '../../resources/strings_manager.dart';
-import '../profile_Notifier.dart'; // Corrected import for profile_provider.dart
+import '../edit_address/edit_address.dart';
+import '../edit_address/search_location_to_edit_address.dart';
+import 'profile_Notifier.dart'; // Corrected import for profile_provider.dart
 
 class EditProfilePage extends ConsumerStatefulWidget {
   const EditProfilePage({super.key});
@@ -65,6 +67,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
   }
 
   Widget _buildAddressList(List<Address> addresses, LocationNotifier locationNotifier) {
+    final profileUpdateNotifier = ref.read(profileUpdateNotifierProvider.notifier);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -78,7 +81,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
           ),
         ),
         const SizedBox(height: 5),
-        ListView.builder(
+        ListView.separated(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           itemCount: addresses.length,
@@ -86,6 +89,54 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
             final address = addresses[index];
             return ListTile(
               title: Text(address.address, style: const TextStyle(fontSize: 15)),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min, // Use minimum space
+                children: [
+                  IconButton(
+                    onPressed: () {
+                      // MODIFICATION HERE: Navigate to SearchLocationEditScreen and pass the address ID.
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => SearchLocationToEditScreen(addressId: address.id.toString()),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.edit),
+                  ),
+                  IconButton(
+                    onPressed: () {
+                      showDialog(
+                        context: context,
+                        builder: (BuildContext context) {
+                          return AlertDialog(
+                            title: const Text('Delete Address'),
+                            content: const Text('Are you sure you want to delete this address?'),
+                            actions: <Widget>[
+                              TextButton(
+                                child: const Text('Cancel'),
+                                onPressed: () => Navigator.of(context).pop(),
+                              ),
+                              TextButton(
+                                child: const Text('Delete'),
+                                onPressed: () {
+                                  profileUpdateNotifier.deleteAddress(addressId: address.id.toString());
+                                  Navigator.of(context).pop();
+                                },
+                              ),
+                            ],
+                          );
+                        },
+                      );
+                    },
+                    icon: const Icon(Icons.delete_forever_outlined),
+                  ),
+                ],
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14.0),
+              ),
+              tileColor: const Color(0xFFECF2FC),
               onTap: () {
                 _addressController.text = address.address;
                 _selectedAddress = address.address;
@@ -98,10 +149,15 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
               },
             );
           },
+          separatorBuilder: (BuildContext context, int index) => const SizedBox(height: 10.0),
         ),
       ],
     );
   }
+
+
+
+
 
   Widget _buildAddressField() {
     return Container(
@@ -154,20 +210,22 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
 
     ref.listen<ProfileUpdateState>(profileUpdateNotifierProvider, (previous, current) {
       if (current.isLoading) {
-      } else if (current.isSuccess) {
+        // Handled by button state
+      } else if (current.isSuccess && current.successMessage != null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Profile updated successfully!')),
+          SnackBar(content: Text(current.successMessage!)),
         );
-        print('Profile Update Success:');
-        print('  Status Code: ${current.statusCode}');
-        print('  Status Message: ${current.statusMessage}');
-        print('  Response Data: ${current.responseData}');
+        // Invalidate address list on any successful address operation
+        if (current.successMessage!.toLowerCase().contains('address')) {
+          ref.invalidate(addressListProvider);
+        }
+        print('Operation Success: ${current.successMessage}');
         profileUpdateNotifier.resetState();
       } else if (current.errorMessage != null) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Error: ${current.errorMessage}')),
         );
-        print('Profile Update Error: ${current.errorMessage}');
+        print('Operation Error: ${current.errorMessage}');
         profileUpdateNotifier.resetState();
       }
     });

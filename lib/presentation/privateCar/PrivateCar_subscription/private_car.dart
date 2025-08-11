@@ -5,8 +5,9 @@ import 'package:tawsilii/presentation/privateCar/PrivateCar_subscription/subscri
 import '../../Home/Home_screen.dart';
 import '../../base/Navigation_Bottom/navigation_bottom.dart';
 import '../../resources/color_manager.dart';
-import '../Subscription_private_car_package/API_service.dart';
-import '../Subscription_private_car_package/models.dart';
+// REMOVED: Unused imports since the parent no longer deals with the Subscription model or API service directly.
+// import '../Subscription_private_car_package/API_service.dart';
+// import '../Subscription_private_car_package/models.dart';
 import 'final_confirmation_content.dart';
 import 'location_confirmation.dart';
 import 'payment_content.dart';
@@ -31,22 +32,22 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
 
 
   String _pickUpAddress = '';
-  double _pickUpLat = 0.0; // Added
-  double _pickUpLng = 0.0; // Added
+  double _pickUpLat = 0.0;
+  double _pickUpLng = 0.0;
   String _dropOffAddress = '';
-  double _dropOffLat = 0.0; // Added
-  double _dropOffLng = 0.0; // Added
+  double _dropOffLat = 0.0;
+  double _dropOffLng = 0.0;
   String _pickUpTime = '';
   String _dropOffTime = '';
-  // Changed type to List<String> to match subscribe_plan_Private_car.dart's onNext callback
   List<String> _selectedDaysPerWeek = [];
 
-  Future<Subscription>? _subscriptionFuture;
-  final ApiServiceDetails _apiService = ApiServiceDetails();
+  // REMOVED: These are no longer needed as the child widget will handle data fetching.
+  // Future<Subscription>? _subscriptionFuture;
+  // final ApiServiceDetails _apiService = ApiServiceDetails();
 
   int _selectedIndex = 0;
-  int _selectedPackageId = 1; // Placeholder for package ID, assuming a default or it's dynamic
-
+  int _selectedPackageId = 1;
+  String _subscriptionId = '';
 
   final ScrollController _scrollController = ScrollController();
 
@@ -61,28 +62,27 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
     });
   }
 
-  // Updated to match the signature of SubscriptionPlanPrivateCarContent's onNext
   void _goToLocationConfirmation({
     required String pickUpAddress,
-    required double pickUpLat, // Added
-    required double pickUpLng, // Added
+    required double pickUpLat,
+    required double pickUpLng,
     required String dropOffAddress,
-    required double dropOffLat, // Added
-    required double dropOffLng, // Added
+    required double dropOffLat,
+    required double dropOffLng,
     required String pickUpTime,
     required String dropOffTime,
-    required List<String> selectedDaysOfWeek, // Changed type
+    required List<String> selectedDaysOfWeek,
   }) {
     setState(() {
       _pickUpAddress = pickUpAddress;
-      _pickUpLat = pickUpLat; // Set new state
-      _pickUpLng = pickUpLng; // Set new state
+      _pickUpLat = pickUpLat;
+      _pickUpLng = pickUpLng;
       _dropOffAddress = dropOffAddress;
-      _dropOffLat = dropOffLat; // Set new state
-      _dropOffLng = dropOffLng; // Set new state
+      _dropOffLat = dropOffLat;
+      _dropOffLng = dropOffLng;
       _pickUpTime = pickUpTime;
       _dropOffTime = dropOffTime;
-      _selectedDaysPerWeek = selectedDaysOfWeek; // Set new state
+      _selectedDaysPerWeek = selectedDaysOfWeek;
 
       _isSubscriptionPlanCompleted = true;
       _isLocationConfirmationExpanded = true;
@@ -109,9 +109,7 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
       _isPaymentExpanded = false;
       _isSubscriptionPlanExpanded = false;
       _isLocationConfirmationExpanded = false;
-      // --- New: Fetch subscription data when entering final confirmation ---
-      _subscriptionFuture = _apiService.fetchSubscriptionDetails(_selectedPackageId.toString());
-      // --- End New ---
+      // REMOVED: The API call is no longer initiated here.
     });
   }
 
@@ -126,8 +124,7 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeOut,
       );
-      // Navigate to SuccessScreen after animation completes
-      Navigator.push(
+      Navigator.pushReplacement( // Using pushReplacement is often better for "Done" actions
         context,
         MaterialPageRoute(builder: (context) => const HomeScreen()),
       );
@@ -177,7 +174,6 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
               isCompleted: _isSubscriptionPlanCompleted,
               onTap: () {
                 setState(() {
-                  // Only expand, don't collapse if not arrow.
                   if (!_isSubscriptionPlanExpanded) {
                     _isSubscriptionPlanExpanded = true;
                     _isLocationConfirmationExpanded = false;
@@ -191,7 +187,6 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
                   _isSubscriptionPlanExpanded = !_isSubscriptionPlanExpanded;
                 });
               },
-              // Pass the updated _goToLocationConfirmation callback
               content: SubscriptionPlanPrivateCarContent(onNext: _goToLocationConfirmation),
             ),
             const SizedBox(height: 7.0),
@@ -212,8 +207,8 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
               }
                   : () {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Please complete the Subscription Plan first.'),
+                  SnackBar(
+                    content: Text('Please complete the Subscription Plan first.'.tr()),
                     duration: Duration(seconds: 2),
                   ),
 
@@ -227,11 +222,11 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
               },
               content: LocationConfirmationContent(
                 pickUpAddress: _pickUpAddress,
-                pickUpLat: _pickUpLat, // Pass lat
-                pickUpLng: _pickUpLng, // Pass lng
+                pickUpLat: _pickUpLat,
+                pickUpLng: _pickUpLng,
                 dropOffAddress: _dropOffAddress,
-                dropOffLat: _dropOffLat, // Pass lat
-                dropOffLng: _dropOffLng, // Pass lng
+                dropOffLat: _dropOffLat,
+                dropOffLng: _dropOffLng,
                 pickUpTime: _pickUpTime,
                 dropOffTime: _dropOffTime,
                 selectedDaysPerWeek: _selectedDaysPerWeek,
@@ -256,8 +251,8 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
               }
                   : () {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Please complete the Payment step first.'),
+                  SnackBar(
+                    content: Text('Please complete the Location & schedule confirmation step first.'.tr()),
                     duration: Duration(seconds: 2),
                   ),
                 );
@@ -278,7 +273,7 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
                 pickUpTime: _pickUpTime,
                 dropOffTime: _dropOffTime,
                 selectedDaysOfWeek: _selectedDaysPerWeek,
-                packageId: _selectedPackageId, // Pass the package ID
+                packageId: _selectedPackageId,
               ),
             ),
             const SizedBox(height: 7.0),
@@ -299,8 +294,8 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
               }
                   : () {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Please complete the Payment step first.'),
+                  SnackBar(
+                    content: Text('Please complete the Payment step first.'.tr()),
                     duration: Duration(seconds: 2),
                   ),
                 );
@@ -310,24 +305,13 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
                   _isFinalConfirmationExpanded = !_isFinalConfirmationExpanded;
                 });
               },
-
-              content: _isFinalConfirmationExpanded && _subscriptionFuture != null
-                  ? FutureBuilder<Subscription>(
-                future: _subscriptionFuture,
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Center(child: CircularProgressIndicator());
-                  } else if (snapshot.hasError) {
-                    return Center(child: Text('Error loading subscription: ${snapshot.error}'));
-                  } else if (snapshot.hasData) {
-                    return FinalConfirmationContent(
-                      subscription: snapshot.data!,// Pass the fetched Subscription object
-                      onDone: _onFinalConfirmationDone,
-                    );
-                  } else {
-                    return const Center(child: Text('No subscription data available.'));
-                  }
-                },
+              // FIXED: Removed the FutureBuilder and now directly call FinalConfirmationContent,
+              // passing the required 'subscriptionId'.
+              content: _isFinalConfirmationExpanded
+                  ? FinalConfirmationContent(
+                subscriptionId: _subscriptionId,
+                // _selectedPackageId.toString(), // Pass the ID here
+                onDone: _onFinalConfirmationDone,
               )
                   : const SizedBox.shrink(),
             ),
@@ -337,9 +321,6 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
 
         ),
       ),
-
-
-
       bottomNavigationBar: NavigationBottom(
         selectedIndex: _selectedIndex,
         onItemTapped: _onItemTapped,
@@ -398,11 +379,11 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
     required String title,
     required bool isExpanded,
     required bool isCompleted,
-    required VoidCallback onTap, // This will be for the general tap to expand
-    required VoidCallback onArrowTap, // This will be specifically for the arrow icon
+    required VoidCallback onTap,
+    required VoidCallback onArrowTap,
     required Widget content,
   }) {
-    return Container( // Changed from GestureDetector to Container
+    return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 15.0),
       decoration: BoxDecoration(
         gradient: isExpanded
@@ -424,8 +405,8 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
-                child: GestureDetector( // Wrap the text and icon part in a GestureDetector
-                  onTap: onTap, // This will be the general tap handler
+                child: GestureDetector(
+                  onTap: onTap,
                   child: Row(
                     children: [
                       SizedBox(
@@ -462,8 +443,8 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
                   ),
                 ),
               ),
-              GestureDetector( // Wrap the arrow icon in its own GestureDetector
-                onTap: onArrowTap, // This will handle closing the expanded widget
+              GestureDetector(
+                onTap: onArrowTap,
                 child: Icon(
                   isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
                   color: ColorManager.black,

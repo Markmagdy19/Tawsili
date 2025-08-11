@@ -89,9 +89,18 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
 
     final List<Map<String, dynamic>> addresses = [
       {
-        "1": "${widget.pickUpTime}"},
-
-       { "2": "${widget.dropOffTime}",
+        "address_id": 1, // Example ID, you should use the actual ID
+        "time": widget.pickUpTime,
+        "lat": widget.pickUpLat,
+        "lng": widget.pickUpLng,
+        "address": widget.pickUpAddress,
+      },
+      {
+        "address_id": 2, // Example ID, you should use the actual ID
+        "time": widget.dropOffTime,
+        "lat": widget.dropOffLat,
+        "lng": widget.dropOffLng,
+        "address": widget.dropOffAddress,
       },
     ];
 

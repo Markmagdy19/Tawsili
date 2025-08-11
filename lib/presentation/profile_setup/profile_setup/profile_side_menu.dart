@@ -8,7 +8,7 @@ import '../../resources/color_manager.dart';
 import '../../resources/language/language_manager.dart';
 import '../../resources/language/language_notifier.dart';
 import '../../resources/routes_manager.dart';
-import '../profile_Notifier.dart';
+import 'profile_Notifier.dart';
 
 class ProfileSideMenu extends ConsumerStatefulWidget {
   const ProfileSideMenu({super.key});
@@ -45,7 +45,6 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
 
   // Ensure _buildMenuItem is correctly placed within _ProfileSideMenuState
   Widget _buildMenuItem({
-    required String iconPath,
     required String title,
     Widget? trailing,
     VoidCallback? onTap,
@@ -53,6 +52,8 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
     double iconWidth = 20,
     double iconHeight = 20,
     TextStyle? textStyle, // Add this parameter
+    String? iconPath,
+    IconData? iconData, // Added IconData parameter
   }) {
     return InkWell(
       onTap: onTap,
@@ -61,12 +62,21 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
         padding: const EdgeInsets.symmetric(vertical: 12.0, horizontal: 20.0),
         child: Row(
           children: [
-            Image.asset(
-              iconPath,
-              width: iconWidth,
-              height: iconHeight,
-              color: iconColor,
-            ),
+            if (iconData != null) // Use IconData if provided
+              Icon(
+                iconData,
+                size: iconWidth,
+                color: iconColor,
+              )
+            else if (iconPath != null) // Otherwise, use the image asset
+              Image.asset(
+                iconPath,
+                width: iconWidth,
+                height: iconHeight,
+                color: iconColor,
+              )
+            else // Fallback if neither is provided
+              const SizedBox(width: 20),
             const SizedBox(width: 15),
             Expanded(
               child: Text(
@@ -328,11 +338,28 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                       _buildMenuItem(
                         iconPath:
                         'assets/images/png/list.bullet.below.rectangle.png',
-                        title: 'knowledge_Base',
+                        title: 'knowledge_Base'.tr(),
                         onTap: () {
                           Navigator.pushNamed(
                             context,
                             Routes.KnoweledgeBaseRoute,
+                          );
+                        },
+                        trailing: const Icon(
+                          Icons.arrow_forward_ios,
+                          size: 16,
+                          color: Colors.grey,
+                        ),
+                      ),
+
+                      // Manage Active Sessions (Corrected)
+                      _buildMenuItem(
+                        iconData: Icons.group_outlined, // Use the new parameter
+                        title: 'Manage_Active_Sessions'.tr(),
+                        onTap: () {
+                          Navigator.pushNamed(
+                            context,
+                            Routes.ActiveSessionsRoute,
                           );
                         },
                         trailing: const Icon(

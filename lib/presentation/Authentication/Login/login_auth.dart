@@ -48,9 +48,15 @@ class AuthNotifier extends StateNotifier<AuthState> {
         error: null,
       );
     } catch (e) {
+      // Extract a user-friendly error message
+      String errorMessage = "An unknown error occurred.";
+      if (e is Exception) {
+        errorMessage = e.toString().replaceFirst('Exception: ', '');
+      }
+
       state = state.copyWith(
         isLoading: false,
-        error: e.toString(),
+        error: errorMessage,
         isAuthenticated: false, // Set isAuthenticated to false on error
       );
     }

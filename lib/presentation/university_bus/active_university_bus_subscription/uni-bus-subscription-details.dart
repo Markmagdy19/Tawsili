@@ -1,13 +1,19 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:tawsilii/presentation/resources/color_manager.dart';
 import 'package:intl/intl.dart';
-import '../../School_bus/school-bus-tracking.dart'; // This import might be specific to your project, ensure it's correct.
+import '../../privateCar/cancel-private-car-subscription/cancel subscription_screen.dart';
+import '../../privateCar/cancel-private-car-subscription/cancel_confirmation_screen.dart';
 import 'api_service.dart';
-import 'models.dart'; // Import the models file
+import 'models.dart';
 
 class UniBusSubscriptionDetailsScreen extends StatefulWidget {
-  const UniBusSubscriptionDetailsScreen({super.key});
+  const UniBusSubscriptionDetailsScreen({
+    super.key,
+    required this.subscriptionId,
+  });
+
+  final String subscriptionId;
 
   @override
   State<UniBusSubscriptionDetailsScreen> createState() =>
@@ -23,7 +29,8 @@ class _UniBusSubscriptionDetailsScreenState
   @override
   void initState() {
     super.initState();
-    _subscriptionFuture = _apiService.fetchSubscriptionDetails("5");
+    _subscriptionFuture =
+        _apiService.fetchSubscriptionDetails(widget.subscriptionId);
   }
 
   // Helper function to format date strings
@@ -37,6 +44,17 @@ class _UniBusSubscriptionDetailsScreenState
       return dateTimeString;
     }
   }
+
+  // Helper function to format time strings
+  String _formatTime(String dateTimeString) {
+    try {
+      final dateTime = DateTime.parse(dateTimeString);
+      return DateFormat('h:mm a').format(dateTime);
+    } catch (e) {
+      return 'N/A';
+    }
+  }
+
 
   String _getDaySuffix(int day) {
     if (day >= 11 && day <= 13) {
@@ -54,19 +72,6 @@ class _UniBusSubscriptionDetailsScreenState
     }
   }
 
-  // Corrected: Helper function to format time strings to accept nullable String?
-  String _formatTime(String? timeString) {
-    if (timeString == null || timeString.isEmpty) {
-      return 'N/A'; // Return a default value if the time string is null or empty
-    }
-    try {
-      final DateTime dateTime = DateTime.parse(timeString);
-      return DateFormat('hh:mm a').format(dateTime); // Format to "04:00 PM"
-    } catch (e) {
-      return timeString; // Return original if parsing fails
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -80,20 +85,23 @@ class _UniBusSubscriptionDetailsScreenState
             Navigator.of(context).pop();
           },
         ),
-        title: Column(
+        title: const Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               'University Bus Service',
               style: TextStyle(
-                color: ColorManager.darkGray, // Changed from darkGray to darkGrey based on common naming convention in your code
+                color: ColorManager.darkGray,
                 fontSize: 25,
                 fontWeight: FontWeight.bold,
               ),
             ),
             Text(
               'Active Subscriptions / Package# 1',
-              style: TextStyle(color: Colors.grey, fontSize: 12),
+              style: TextStyle(
+                color: Colors.grey,
+                fontSize: 12,
+              ),
             ),
           ],
         ),
@@ -108,239 +116,261 @@ class _UniBusSubscriptionDetailsScreenState
           } else if (snapshot.hasData) {
             final subscription = snapshot.data!;
             return SingleChildScrollView(
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Image.asset(
-                          'assets/images/png/Shape.png',
-                          width: 25.6,
-                          height: 33,
-                          color: ColorManager.black,
-                        ),
-                        const SizedBox(width: 8),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Your Subscription',
-                              style: TextStyle(
-                                color: ColorManager.black,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            Text(
-                              'Details & Receipt',
-                              style: TextStyle(
-                                color: ColorManager.black,
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    Text(
-                      'University Bus Service',
-                      style: TextStyle(
-                        color: ColorManager.black,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      'Monthly Subscription',
-                      style: TextStyle(
-                        color: ColorManager.black,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w300,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    const Divider(
-                      height: 23,
-                      thickness: 1,
-                      indent: 20,
-                      endIndent: 20,
-                      color: ColorManager.divider,
-                    ),
-                    _buildDetailRow(
-                      'Subscription ID No.',
-                      subscription.code,
-                      isHeaderDetail: true,
-                    ),
-                    const Divider(
-                      height: 23,
-                      thickness: 1,
-                      indent: 20,
-                      endIndent: 20,
-                      color: ColorManager.divider,
-                    ),
-                    _buildDetailRow(
-                      'Subscription Date',
-                      _formatDate(subscription.subscriptionDate),
-                      isHeaderDetail: true,
-                    ),
-                    const SizedBox(height: 10),
-                    _buildDetailRow(
-                      'Renewal Date',
-                      _formatDate(subscription.subscriptionRenewalDate),
-                      isSubHeaderDetail: true,
-                      alignToEnd: true,
-                    ),
-                    const SizedBox(height: 20),
-                    const Divider(color: Colors.grey),
-                    const SizedBox(height: 20),
-                    const Text(
-                      'Subscription Plan Details',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.black,
-                      ),
-                    ),
-                    const SizedBox(height: 17),
-                    const Text(
-                      'Destination',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.black,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    // Displaying Departure Route Points
-                    ...subscription.departureRoute.points.asMap().entries.map((entry) {
-                      int index = entry.key;
-                      RoutePoint point = entry.value;
-                      bool isLastPoint = index == subscription.departureRoute.points.length - 1;
-
-                      return Column(
+              padding: const EdgeInsets.all(16.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Image.asset('assets/images/png/Shape.png',
+                          width: 25.6, height: 33, color: ColorManager.black),
+                      const SizedBox(width: 8),
+                      Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              isLastPoint
-                                  ? Icon(Icons.circle, size: 10.0, color: ColorManager.black)
-                                  : Icon(Icons.circle_outlined, size: 10.0, color: ColorManager.black),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  isLastPoint
-                                      ? 'Route ${subscription.departureRoute.id}: ${point.address}'
-                                      : 'Location #${index + 1}: ${point.address}',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 15.0,
-                                    color: ColorManager.black,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          if (!isLastPoint)
-                            Padding(
-                              padding: const EdgeInsets.only(left: 4.5),
-                              child: SizedBox(
-                                height: 20,
-                                child: CustomPaint(
-                                  painter: DashedLinePainter(),
-                                ),
-                              ),
+                          Text(
+                            'Your Subscription',
+                            style: TextStyle(
+                              color: ColorManager.black,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
                             ),
-                          if (!isLastPoint) const SizedBox(height: 10),
+                          ),
+                          Text(
+                            'Details & Receipt',
+                            style: TextStyle(
+                              color: ColorManager.black,
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          SizedBox(
+                            height: 10,
+                          ),
                         ],
-                      );
-                    }).toList(),
-                    const SizedBox(height: 5),
-                    Row(
-                      children: [
-                        Image.asset('assets/images/png/route.png', width: 18, height: 18, color: ColorManager.black),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Route ${subscription.departureRoute.id}: ${subscription.departureRoute.name}',
-                          style: const TextStyle(fontSize: 13, color: Colors.black, fontWeight: FontWeight.bold),
-                        ),
-                        const Divider(
-                          height: 35,
-                          thickness: 1,
-                          indent: 20,
-                          endIndent: 20,
-                          color: ColorManager.divider,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    const Text(
-                      'Selected Days & Times',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.black,
                       ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'University Bus Service',
+                    style: TextStyle(
+                      color: ColorManager.black,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
                     ),
-                    const SizedBox(height: 8),
-                    // Copied and adapted from final_confirmation_content_university-bus.dart
-                    ...subscription.weekdays.expand((day) {
-                      final dayScheduleTime =
-                      subscription.departureRoute.schedule.getDaySchedule(day);
-                      final departureTime =
-                      _formatTime(dayScheduleTime); // This now handles null
-                      final returnTime =
-                      _formatTime(subscription.returnRoute.schedule.getDaySchedule(day)); // This now handles null
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    subscription.serviceType ?? 'N/A',
+                    style: TextStyle(
+                      color: ColorManager.darkGray,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w300,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  const Divider(
+                    height: 23,
+                    thickness: 1,
+                    indent: 20,
+                    endIndent: 20,
+                    color: ColorManager.divider,
+                  ),
+                  _buildDetailRow('Subscription ID No.', subscription.code),
+                  const SizedBox(height: 10),
+                  const Divider(
+                    height: 23,
+                    thickness: 1,
+                    indent: 20,
+                    endIndent: 20,
+                    color: ColorManager.divider,
+                  ),
+                  _buildDetailRow('Subscription Date',
+                      _formatDate(subscription.subscriptionDate)),
+                  const SizedBox(height: 5),
+                  _buildSubDetailRow('Renewal Date',
+                      _formatDate(subscription.subscriptionRenewalDate)),
+                  const SizedBox(height: 20),
+                  const Divider(color: Colors.grey),
+                  const SizedBox(height: 20),
+                  const Text(
+                    'Subscription Plan Details',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.black,
+                    ),
+                  ),
+                  const SizedBox(height: 17),
+                  _buildDestinationSection(subscription),
+                  const Divider(color: Colors.grey),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'Selected Days & Times',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.black,
+                    ),
+                  ),
+                  const SizedBox(height: 17),
 
-                      String formattedDay =
-                          day.substring(0, 1).toUpperCase() + day.substring(1);
-                      if (!formattedDay.endsWith('s')) {
-                        formattedDay += 's';
-                      }
+                  // DYNAMICALLY BUILD THE SCHEDULE
+                  _buildScheduleSection(subscription),
+                  const Divider(color: Colors.grey),
+                  const SizedBox(height: 10),
 
-                      return [
-                        _buildWeekDayItem(formattedDay, departureTime, returnTime)
-                      ];
-                    }).toList(),
-                    const SizedBox(height: 20),
-                    _buildDetailRow(
-                      'Subscription Paid Amount',
-                      '${subscription.total?.toStringAsFixed(2) ?? '0.00'} SR', // Using null-aware access and default
-                      isHeaderDetail: true,
-                      alignToEnd: true,
-                    ),
-                    _buildDetailRow(
-                      'Payment Method',
-                      'By Card',
-                      isSubHeaderDetail: true,
-                      alignToEnd: true,
-                    ),
-                    const SizedBox(height: 40),
-                  ],
-                ),
+                  _buildSubscriptionPaidAmountSection(
+
+                    '${subscription.total.toStringAsFixed(2)} SAR',
+                    'By Card',
+                  ),
+                  const Divider(color: Colors.grey),
+                  const SizedBox(height: 40),
+
+                  _buildCancelButton(context),
+                  const SizedBox(height: 20),
+
+
+                ],
               ),
             );
           } else {
-            return const Center(child: Text('No subscription data available.'));
+            return const Center(child: Text('No subscription details found.'));
           }
         },
       ),
-      bottomNavigationBar: Padding(
-        padding: const EdgeInsets.all(16.0),
+    );
+  }
+
+  Widget _buildSubscriptionPaidAmountSection(String paidAmount, String paymentMethod) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildDetailRow('Subscription Paid Amount', paidAmount, ),
+        const SizedBox(height: 5),
+        _buildDetailRow('Payment Method', paymentMethod,),
+      ],
+    );
+  }
+
+
+
+
+
+  Widget _buildScheduleSection(UniSubscription subscription) {
+    final departureSchedule = subscription.departureRoute.schedule;
+    final returnSchedule = subscription.returnRoute.schedule;
+
+    // Get a sorted list of days to ensure consistent order
+    final sortedDays = departureSchedule.keys.toList()..sort();
+
+    List<Widget> scheduleItems = [];
+    for (var day in sortedDays) {
+      final departureTime = departureSchedule[day]!;
+      final returnTime = returnSchedule[day] ?? 'N/A'; // Handle if a return time is missing
+
+      // Add the day item
+      scheduleItems.add(
+        _buildWeekDayItem(
+          day.substring(0, 1).toUpperCase() + day.substring(1), // Capitalize day
+          _formatTime(departureTime),
+          _formatTime(returnTime),
+        ),
+      );
+
+      // Add a divider after each item, except the last one
+      if (day != sortedDays.last) {
+        scheduleItems.add(
+          const Divider(
+            height: 35,
+            thickness: 1,
+            indent: 20,
+            endIndent: 20,
+            color: ColorManager.divider,
+          ),
+        );
+      }
+    }
+
+    return Column(children: scheduleItems);
+  }
+
+  Widget _buildRouteSection(String title, RouteDetails route) {
+    return Container(
+      decoration: BoxDecoration(
+        color: ColorManager.darkGray.withOpacity(0.05),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      padding: const EdgeInsets.all(16.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: Colors.black,
+            ),
+          ),
+          const SizedBox(height: 8),
+          _buildDetailRow('Route:', route.name),
+          const SizedBox(height: 8),
+          const Text(
+            'Stops:',
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: ColorManager.darkGray,
+            ),
+          ),
+          const SizedBox(height: 8),
+          ...route.points.map((point) => _checkDaysPoint(point.address)).toList(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCancelButton(BuildContext context) {
+    return Center(
+      child: SizedBox(
+        width: 283,
+        height: 60,
         child: ElevatedButton(
-          onPressed: () {
-            // Handle cancel subscription
+          onPressed: () async {
+            // Get the subscription ID from the widget
+            final subscriptionId = widget.subscriptionId;
+
+            // Show a loading indicator (optional but good for user experience)
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Cancelling subscription...')),
+            );
+
+            try {
+              // Call the new cancelSubscription method from your API service
+              await _apiService.cancelSubscription(subscriptionId);
+
+              // On success, show a success message and potentially navigate back
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Subscription cancelled successfully!')),
+              );
+              Navigator.push(context, MaterialPageRoute(builder: (context) => CancellationSuccessScreen(subscriptionId: subscriptionId,subscriptionTitle: 'University Bus Service'))); // Go back to the previous screen
+            } catch (e) {
+              // On error, show an error message
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Failed to cancel subscription: ${e.toString()}')),
+              );
+            }
           },
+
           style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.red[600],
-            padding: const EdgeInsets.symmetric(vertical: 15),
+            backgroundColor: ColorManager.red,
+            foregroundColor: Colors.white,
+            minimumSize: const Size(double.infinity, 50),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(15),
             ),
           ),
           child: const Text(
@@ -356,38 +386,174 @@ class _UniBusSubscriptionDetailsScreenState
     );
   }
 
-  Widget _buildDetailRow(
-      String label,
-      String value, { // Value is already non-nullable due to `?? 'N/A'` usage
-        bool isHeaderDetail = false,
-        bool isSubHeaderDetail = false,
-        bool alignToEnd = false,
-      }) {
+  Widget _buildDetailRow(String label, String value) {
     return Padding(
-      padding: const EdgeInsets.only(left: 0.0),
+      padding: const EdgeInsets.symmetric(vertical: 4.0),
       child: Row(
-        mainAxisAlignment:
-        alignToEnd ? MainAxisAlignment.end : MainAxisAlignment.spaceBetween,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
             label,
             style: TextStyle(
-              fontSize: isHeaderDetail ? 16 : 14,
+              fontSize: 16,
               color: ColorManager.black,
-              fontWeight: isHeaderDetail ? FontWeight.bold : FontWeight.normal,
+              fontWeight: FontWeight.bold,
             ),
           ),
-          const SizedBox(width: 8),
           Text(
             value,
-            style: TextStyle(
-              fontSize: isHeaderDetail ? 16 : 14,
-              fontWeight: isHeaderDetail ? FontWeight.bold : FontWeight.normal,
-              color: ColorManager.darkGray, // Changed from darkGray to darkGrey
+            style: const TextStyle(
+              fontSize: 14,
+              color: ColorManager.darkGray,
+              fontWeight: FontWeight.bold,
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildSubDetailRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 10.0, top: 4.0, bottom: 4.0),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 16,
+              color: ColorManager.darkGray,
+              fontWeight: FontWeight.normal,
+            ),
+          ),
+          Text(
+            value,
+            style: const TextStyle(
+              fontSize: 14,
+              color: ColorManager.darkGray,
+              fontWeight: FontWeight.normal,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _checkDaysPoint(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 16.0, top: 4),
+      child: Row(
+        children: [
+          Icon(Icons.check, size: 16.0, color: ColorManager.blue),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(
+                fontSize: 14,
+                color: ColorManager.darkGray,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDashedText(String pickUpText, String dropOffText) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4.0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Column(
+            children: [
+              SizedBox(height: 5),
+              Icon(
+                Icons.circle_outlined,
+                color: ColorManager.black,
+                size: 10,
+              ),
+              SizedBox(
+                height: 40,
+                child: CustomPaint(
+                  painter: DashedLinePainter(),
+                ),
+              ),
+              Icon(
+                Icons.circle,
+                color: ColorManager.black,
+                size: 10,
+              ),
+            ],
+          ),
+          const SizedBox(width: 15),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "Pick up Location: $pickUpText",
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    color: ColorManager.black,
+                  ),
+                ),
+                const SizedBox(height: 25),
+                Text(
+                  "Drop off Location: $dropOffText",
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    color: ColorManager.black,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDestinationSection(UniSubscription subscription) {
+    final pickUpAddress = subscription.departureRoute.points.first.address;
+    final dropOffAddress = subscription.returnRoute.points.first.address;
+    final SubscriptionRoute = subscription.departureRoute.name;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Destination',
+          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+        ),
+        const SizedBox(height: 8),
+        _buildDashedText(pickUpAddress, dropOffAddress),
+        const SizedBox(height: 10), // Spacing after locations
+        Row(
+          children: [
+            Image.asset('assets/images/png/route.png',
+                width: 18, height: 18, color: ColorManager.black),
+            const SizedBox(width: 8),
+            Text(
+              'Route 1:   $SubscriptionRoute',
+              style: const TextStyle(
+                  fontSize: 13,
+                  color: Colors.black,
+                  fontWeight: FontWeight.bold),
+            ),
+            const Divider(
+              height: 35,
+              thickness: 1,
+              indent: 20,
+              endIndent: 20,
+              color: ColorManager.divider,
+            ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -413,10 +579,10 @@ class _UniBusSubscriptionDetailsScreenState
             padding: const EdgeInsets.only(left: 26.0),
             child: Column(
               children: [
+                _buildTimeDetailRow('Departure', departureTime,
+                    'assets/images/png/Departure.png'),
                 _buildTimeDetailRow(
-                    'Departure', departureTime, ('assets/images/png/Departure.png')),
-                _buildTimeDetailRow(
-                    'Return', returnTime, ('assets/images/png/return.png')),
+                    'Return', returnTime, 'assets/images/png/return.png'),
               ],
             ),
           ),
@@ -426,15 +592,15 @@ class _UniBusSubscriptionDetailsScreenState
     );
   }
 
-  Widget _buildTimeDetailRow(String label, String value, String imagePath) {
+  Widget _buildTimeDetailRow(String label, String time, String imagePath) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4.0),
       child: Row(
         children: [
           Image.asset(
             imagePath,
-            width: 10,
-            height: 10,
+            width: 15,
+            height: 15,
             color: ColorManager.black,
           ),
           const SizedBox(width: 8),
@@ -448,7 +614,7 @@ class _UniBusSubscriptionDetailsScreenState
           ),
           const Spacer(),
           Text(
-            value,
+            time,
             style: TextStyle(
               fontSize: 14,
               color: ColorManager.black,
@@ -461,18 +627,20 @@ class _UniBusSubscriptionDetailsScreenState
   }
 }
 
-// Ensure DashedLinePainter is defined or imported,
-// otherwise this will cause an error.
 class DashedLinePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    double dashWidth = 5, dashSpace = 3, startX = 0;
+    double dashWidth = 9, dashSpace = 5, startY = 0;
     final paint = Paint()
-      ..color = Colors.grey // Or your desired color
+      ..color = Colors.grey
       ..strokeWidth = 1;
-    while (startX < size.height) {
-      canvas.drawLine(Offset(0, startX), Offset(0, startX + dashWidth), paint);
-      startX += dashWidth + dashSpace;
+    while (startY < size.height) {
+      canvas.drawLine(
+        Offset(0, startY),
+        Offset(0, startY + dashWidth),
+        paint,
+      );
+      startY += dashWidth + dashSpace;
     }
   }
 

@@ -5,11 +5,12 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../Authentication/Login/auth_service-login.dart';
 import '../../resources/color_manager.dart';
 import '../../resources/language/language_manager.dart';
 import '../../resources/language/language_notifier.dart';
 import '../../resources/routes_manager.dart';
-import 'package:tawsilii/presentation/profile_setup/profile_Notifier.dart'; // Ensure this path is correct
+import 'package:tawsilii/presentation/profile_setup/profile_setup/profile_Notifier.dart'; // Ensure this path is correct
 
 
 

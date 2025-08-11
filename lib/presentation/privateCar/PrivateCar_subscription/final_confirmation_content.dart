@@ -1,20 +1,37 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import '../../live_tracking/map.dart';
+import 'package:tawsilii/presentation/privateCar/Subscription_private_car_package/API_service.dart';
 import '../../resources/color_manager.dart';
 import '../Subscription_private_car_package/models.dart';
 
-class FinalConfirmationContent extends StatelessWidget {
-  final Subscription subscription;
+
+class FinalConfirmationContent extends StatefulWidget {
+  final String subscriptionId;
   final VoidCallback onDone;
 
   const FinalConfirmationContent({
     Key? key,
-    required this.subscription,
+    required this.subscriptionId,
     required this.onDone,
   }) : super(key: key);
 
-  // Helper function to format date strings (copied from subscription_details.dart)
+  @override
+  _FinalConfirmationContentState createState() => _FinalConfirmationContentState();
+}
+
+class _FinalConfirmationContentState extends State<FinalConfirmationContent> {
+  late Future<Subscription> _subscriptionFuture;
+  // Instantiating the ApiService to call the method
+  final ApiServiceDetails _apiService = ApiServiceDetails();
+
+  @override
+  void initState() {
+    super.initState();
+    // Correctly calling the method from the ApiService instance
+    _subscriptionFuture = _apiService.getSubscriptionDetails(widget.subscriptionId);
+  }
+
+  // Helper function to format date strings
   String _formatDate(String dateTimeString) {
     try {
       DateTime dateTime = DateTime.parse(dateTimeString);
@@ -31,7 +48,7 @@ class FinalConfirmationContent extends StatelessWidget {
     }
   }
 
-  // Helper function to get month name (copied from subscription_details.dart)
+  // Helper function to get month name
   String _getMonthName(int month) {
     switch (month) {
       case 1: return 'January';
@@ -50,7 +67,7 @@ class FinalConfirmationContent extends StatelessWidget {
     }
   }
 
-  // Helper function to format time strings (copied from subscription_details.dart)
+  // Helper function to format time strings
   String _formatTime(String dateTimeString) {
     try {
       DateTime dateTime = DateTime.parse(dateTimeString);
@@ -66,77 +83,88 @@ class FinalConfirmationContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Determine pick-up and drop-off addresses/times
-    // This assumes specific address IDs or order. Adjust logic if needed.
-    // For simplicity, let's assume the first address in the list is pick-up
-    // and the second is drop-off, if available.
-    String pickUpAddress = subscription.addresses.isNotEmpty
-        ? subscription.addresses.first.address
-        : 'N/A';
-    String dropOffAddress = subscription.addresses.length > 1
-        ? subscription.addresses[1].address
-        : 'N/A';
+    return FutureBuilder<Subscription>(
+      future: _subscriptionFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        } else if (snapshot.hasError) {
+          return Center(child: Text('Error: ${snapshot.error}'));
+        } else if (snapshot.hasData) {
+          final subscription = snapshot.data!;
+          // Determine pick-up and drop-off addresses/times
+          String pickUpAddress = subscription.addresses.isNotEmpty
+              ? subscription.addresses.first.address
+              : 'N/A';
+          String dropOffAddress = subscription.addresses.length > 1
+              ? subscription.addresses[1].address
+              : 'N/A';
 
-    String pickUpTime = subscription.time.isNotEmpty
-        ? _formatTime(subscription.time.first.time)
-        : 'N/A';
-    String dropOffTime = subscription.time.length > 1
-        ? _formatTime(subscription.time[1].time)
-        : 'N/A';
+          String pickUpTime = subscription.time.isNotEmpty
+              ? _formatTime(subscription.time.first.time)
+              : 'N/A';
+          String dropOffTime = subscription.time.length > 1
+              ? _formatTime(subscription.time[1].time)
+              : 'N/A';
 
-    // Modify this to directly pass the list of weekdays for the new layout
-    List<String> formattedDays = subscription.weekdays.map((day) =>
-    day.substring(0, 1).toUpperCase() + day.substring(1)).toList();
+          // Modify this to directly pass the list of weekdays for the new layout
+          List<String> formattedDays = subscription.weekdays.map((day) =>
+          day.substring(0, 1).toUpperCase() + day.substring(1)).toList();
 
 
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(15.0),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildSuccessMessage(),
-          const Divider(
-            height: 35,
-            thickness: 1,
-            indent: 20,
-            endIndent: 20,
-            color: ColorManager.divider,
-          ),
-          _buildSubscriptionDetailsSection(
-            subscription.code,
-            _formatDate(subscription.subscriptionDate),
-            _formatDate(subscription.subscriptionRenewalDate),
-          ),
+          return Container(
+            decoration: BoxDecoration(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(15.0),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildSuccessMessage(),
+                const Divider(
+                  height: 35,
+                  thickness: 1,
+                  indent: 20,
+                  endIndent: 20,
+                  color: ColorManager.divider,
+                ),
+                _buildSubscriptionDetailsSection(
+                  subscription.code,
+                  _formatDate(subscription.subscriptionDate),
+                  _formatDate(subscription.subscriptionRenewalDate),
+                ),
 
-          const Divider(
-            height: 35,
-            thickness: 1,
-            indent: 20,
-            endIndent: 20,
-            color: ColorManager.divider,
-          ),
-          _buildSubscriptionPlanDetailsSection(
-            pickUpAddress,
-            dropOffAddress,
-            formattedDays, // Pass the list of formatted days
-          ),
-          const SizedBox(height: 20),
-          _buildScheduledRideSection(
-            pickUpTime,
-            dropOffTime,
-          ),
-          const SizedBox(height: 20),
-          _buildSubscriptionPaidAmountSection(
-            '${subscription.total.toStringAsFixed(2)} SAR',
-            'By Card',
-          ),
-          const SizedBox(height: 40),
-          _buildDoneButton(),
-        ],
-      ),
+                const Divider(
+                  height: 35,
+                  thickness: 1,
+                  indent: 20,
+                  endIndent: 20,
+                  color: ColorManager.divider,
+                ),
+                _buildSubscriptionPlanDetailsSection(
+                  pickUpAddress,
+                  dropOffAddress,
+                  formattedDays, // Pass the list of formatted days
+                ),
+                const SizedBox(height: 20),
+                _buildScheduledRideSection(
+                  pickUpTime,
+                  dropOffTime,
+                ),
+                const SizedBox(height: 20),
+                _buildSubscriptionPaidAmountSection(
+                  '${subscription.total.toStringAsFixed(2)} SAR',
+                  'By Card', // This should likely come from the subscription data as well
+                ),
+                const SizedBox(height: 40),
+                _buildDoneButton(),
+              ],
+            ),
+          );
+        } else {
+          return const Center(child: Text('No subscription details found.'));
+        }
+      },
     );
   }
 
@@ -241,7 +269,7 @@ class FinalConfirmationContent extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-         Text(
+        Text(
           'Subscription_Plan_Details'.tr(),
           style: TextStyle(
             fontSize: 16,
@@ -252,7 +280,6 @@ class FinalConfirmationContent extends StatelessWidget {
         const SizedBox(height: 15),
         _buildSectionTitle('Destination'.tr()),
         _buildDashedText('Pick_Up $pickUpAddress'.tr()),
-        // _buildBulletText('Drop-Off: $dropOffAddress'),
         const Divider(
           height: 35,
           thickness: 1,
@@ -294,11 +321,9 @@ class FinalConfirmationContent extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Expanded(
-          // flex: 1,
           child: Text(
             label,
             textAlign: TextAlign.start,
-
             style: TextStyle(
               fontSize: 16,
               color: Colors.black,
@@ -353,9 +378,12 @@ class FinalConfirmationContent extends StatelessWidget {
               ),
               SizedBox(
                 height: 40,
-                child: CustomPaint(
-                  painter: DashedLinePainter(),
-                ),
+                // This CustomPaint relies on a DashedLinePainter class
+                // which was not provided. Ensure you have this class defined
+                // in your project.
+                // child: CustomPaint(
+                //   painter: DashedLinePainter(),
+                // ),
               ),
               Icon(
                 Icons.circle,
@@ -450,7 +478,7 @@ class FinalConfirmationContent extends StatelessWidget {
   Widget _buildDoneButton() {
     return Center(
       child: ElevatedButton(
-        onPressed: onDone,
+        onPressed: widget.onDone,
         style: ElevatedButton.styleFrom(
           backgroundColor: Colors.blue,
           shape: RoundedRectangleBorder(

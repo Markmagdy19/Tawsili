@@ -4,17 +4,9 @@ import 'package:tawsilii/presentation/resources/color_manager.dart';
 import 'API_service.dart';
 import 'models.dart'; // Assuming this file defines Constants.baseUrl
 
-
-
-
-
-
-
-
 class PrivateCarSubscriptionDetailsScreen extends StatefulWidget {
   final String subscriptioncode;
 
-  // Add this line
   const PrivateCarSubscriptionDetailsScreen({super.key, required this.subscriptioncode});
   @override
   State<PrivateCarSubscriptionDetailsScreen> createState() => _PrivateCarSubscriptionDetailsScreenState();
@@ -23,17 +15,15 @@ class PrivateCarSubscriptionDetailsScreen extends StatefulWidget {
 class _PrivateCarSubscriptionDetailsScreenState extends State<PrivateCarSubscriptionDetailsScreen> {
   Future<Subscription>? _subscriptionFuture;
   final ApiServiceDetails _apiService = ApiServiceDetails();
-  // Instantiate ApiService
 
   @override
   void initState() {
     super.initState();
-    _subscriptionFuture = _apiService.fetchSubscriptionDetails("5");
+    _subscriptionFuture = _apiService.getSubscriptionDetails( widget.subscriptioncode);
   }
 
   // Helper function to format date strings
   String _formatDate(String dateTimeString) {
-    // Example: "2025-06-01 11:20:00" -> "1st June, 2025"
     try {
       DateTime dateTime = DateTime.parse(dateTimeString);
       String day = dateTime.day.toString();
@@ -45,7 +35,7 @@ class _PrivateCarSubscriptionDetailsScreenState extends State<PrivateCarSubscrip
       String month = _getMonthName(dateTime.month);
       return '$day $month, ${dateTime.year}';
     } catch (e) {
-      return dateTimeString; // Return original if parsing fails
+      return dateTimeString;
     }
   }
 
@@ -70,16 +60,15 @@ class _PrivateCarSubscriptionDetailsScreenState extends State<PrivateCarSubscrip
 
   // Helper function to format time strings
   String _formatTime(String dateTimeString) {
-    // Example: "2025-06-01 09:00:00" -> "9:00 AM"
     try {
       DateTime dateTime = DateTime.parse(dateTimeString);
       String period = dateTime.hour < 12 ? 'AM' : 'PM';
       int hour = dateTime.hour % 12;
-      if (hour == 0) hour = 12; // 12 AM or 12 PM
+      if (hour == 0) hour = 12;
       String minute = dateTime.minute.toString().padLeft(2, '0');
       return '$hour:$minute $period';
     } catch (e) {
-      return dateTimeString; // Return original if parsing fails
+      return dateTimeString;
     }
   }
 
@@ -89,11 +78,11 @@ class _PrivateCarSubscriptionDetailsScreenState extends State<PrivateCarSubscrip
       backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: Colors.white,
-        elevation: 0, // No shadow
+        elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.black),
           onPressed: () {
- Navigator.of(context).pop();
+            Navigator.of(context).pop();
           },
         ),
         title: const Column(
@@ -132,10 +121,10 @@ class _PrivateCarSubscriptionDetailsScreenState extends State<PrivateCarSubscrip
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Your Subscription Details & Receipt Section
                     Row(
                       children: [
-Image.asset('assets/images/png/Shape.png',width:25.6 ,height: 33,)    ,                    const SizedBox(width: 8),
+                        Image.asset('assets/images/png/Shape.png',width:25.6 ,height: 33,),
+                        const SizedBox(width: 8),
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -160,12 +149,6 @@ Image.asset('assets/images/png/Shape.png',width:25.6 ,height: 33,)    ,         
                       ],
                     ),
                     const SizedBox(height: 10),
-
-
-
-                    const SizedBox(height: 10),
-
-
                     Text("Private Car Service", style: TextStyle(
                       color: ColorManager.darkGray,
                       fontSize: 16,
@@ -179,8 +162,6 @@ Image.asset('assets/images/png/Shape.png',width:25.6 ,height: 33,)    ,         
                       endIndent: 20,
                       color: ColorManager.divider,
                     ),
-
-                    // Subscription ID No.
                     _buildDetailRow('Subscription ID No.', subscription.code, isMainDetail: true),
                     const SizedBox(height: 10),
                     const Divider(
@@ -190,18 +171,12 @@ Image.asset('assets/images/png/Shape.png',width:25.6 ,height: 33,)    ,         
                       endIndent: 20,
                       color: ColorManager.divider,
                     ),
-
-                    // Subscription Date
                     _buildDetailRow('Subscription Date', _formatDate(subscription.subscriptionDate), isMainDetail: true),
                     const SizedBox(height: 5),
-
                     _buildDetailRow('Renewal Date', _formatDate(subscription.subscriptionRenewalDate), isSubDetail: true),
                     const SizedBox(height: 20),
-
                     const Divider(color: Colors.grey),
                     const SizedBox(height: 20),
-
-                    // Subscription Plan Details Section
                     const Text(
                       'Subscription Plan Details',
                       style: TextStyle(
@@ -211,8 +186,6 @@ Image.asset('assets/images/png/Shape.png',width:25.6 ,height: 33,)    ,         
                       ),
                     ),
                     const SizedBox(height: 17),
-
-                    // Destination
                     const Text(
                       'Destination',
                       style: TextStyle(
@@ -222,7 +195,6 @@ Image.asset('assets/images/png/Shape.png',width:25.6 ,height: 33,)    ,         
                       ),
                     ),
                     const SizedBox(height: 14),
-
                     ...subscription.addresses.map((address) =>
                         _checkDaysPoint('${address.title ?? 'Address'}: ${address.address}')
                     ).toList(),
@@ -234,10 +206,7 @@ Image.asset('assets/images/png/Shape.png',width:25.6 ,height: 33,)    ,         
                       endIndent: 20,
                       color: ColorManager.divider,
                     ),
-
                     const SizedBox(height: 10),
-
-
                     const Text(
                       'Selected Days ',
                       style: TextStyle(
@@ -248,11 +217,9 @@ Image.asset('assets/images/png/Shape.png',width:25.6 ,height: 33,)    ,         
                     ),
                     const SizedBox(height: 8),
                     ...subscription.weekdays.map((day) =>
-                        _checkDaysPoint(day.substring(0, 1).toUpperCase() + day.substring(1)) // Capitalize first letter
+                        _checkDaysPoint(day.substring(0, 1).toUpperCase() + day.substring(1))
                     ).toList(),
                     const SizedBox(height: 15),
-
-                    // Scheduled Ride
                     const Text(
                       'Scheduled Ride',
                       style: TextStyle(
@@ -262,29 +229,24 @@ Image.asset('assets/images/png/Shape.png',width:25.6 ,height: 33,)    ,         
                       ),
                     ),
                     const SizedBox(height: 8),
-                    // Display scheduled times from API
                     ...subscription.time.map((timeEntry) {
                       final address = subscription.addresses.firstWhere(
                               (addr) => addr.id == timeEntry.addressId,
-
                           orElse: () => Address(id: -1, address: 'Unknown', lng: 0, lat: 0));
-                      // Fallback
                       return _buildBoldPoint('${address.title ?? address.address}: ${_formatTime(timeEntry.time)}', isPickup: false);
                     }).toList(),
                     const SizedBox(height: 5),
-
                     const Divider(
                       height: 23,
                       thickness: 1,
                       indent: 20,
                       endIndent: 20,
                       color: ColorManager.divider,
-                    ),                    const SizedBox(height: 20),
-
-                    // Subscription Paid Amount Section
+                    ),
+                    const SizedBox(height: 20),
                     _buildDetailRow('Subscription Paid Amount', '${subscription.total.toStringAsFixed(2)} SR', isMainDetail: true),
-                    _buildDetailRow('Payment Method', 'By Card', isSubDetail: true), // Payment method is not in API, keeping static
-                    const SizedBox(height: 40), // More space before the button
+                    _buildDetailRow('Payment Method', 'By Card', isSubDetail: true),
+                    const SizedBox(height: 40),
                   ],
                 ),
               ),
@@ -301,10 +263,10 @@ Image.asset('assets/images/png/Shape.png',width:25.6 ,height: 33,)    ,         
             // Handle cancel subscription
           },
           style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.red[600], // Red background
+            backgroundColor: Colors.red[600],
             padding: const EdgeInsets.symmetric(vertical: 15),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10), // Rounded corners
+              borderRadius: BorderRadius.circular(10),
             ),
           ),
           child: const Text(
@@ -322,7 +284,7 @@ Image.asset('assets/images/png/Shape.png',width:25.6 ,height: 33,)    ,         
 
   Widget _buildDetailRow(String label, String value, {bool isMainDetail = false, bool isSubDetail = false}) {
     return Padding(
-      padding: EdgeInsets.only(left: isSubDetail ? 10.0 : 10.0), // Indent sub-details
+      padding: EdgeInsets.only(left: isSubDetail ? 10.0 : 10.0),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -330,7 +292,7 @@ Image.asset('assets/images/png/Shape.png',width:25.6 ,height: 33,)    ,         
             label,
             style: TextStyle(
               fontSize: 16,
-              color: isMainDetail ? ColorManager.black : ColorManager.darkGray, // Lighter for main labels, even lighter for sub
+              color: isMainDetail ? ColorManager.black : ColorManager.darkGray,
               fontWeight:isMainDetail ? FontWeight.bold : FontWeight.normal,
             ),
           ),
@@ -338,8 +300,8 @@ Image.asset('assets/images/png/Shape.png',width:25.6 ,height: 33,)    ,         
             value,
             style: TextStyle(
               fontSize: 14,
-              fontWeight: isMainDetail ? FontWeight.bold : FontWeight.normal, // Bold for main values
-              color: isMainDetail ?  ColorManager.darkGray : ColorManager.darkGray, // Black for main values, grey for sub
+              fontWeight: isMainDetail ? FontWeight.bold : FontWeight.normal,
+              color: isMainDetail ?  ColorManager.darkGray : ColorManager.darkGray,
             ),
           ),
         ],
@@ -347,7 +309,6 @@ Image.asset('assets/images/png/Shape.png',width:25.6 ,height: 33,)    ,         
     );
   }
 
-  // Helper widget to build bullet points
   Widget _checkDaysPoint(String text, {bool isSubBullet = false}) {
     return Padding(
       padding: EdgeInsets.only(left: isSubBullet ? 30.0 : 0.0, bottom: 4.0),
@@ -355,8 +316,7 @@ Image.asset('assets/images/png/Shape.png',width:25.6 ,height: 33,)    ,         
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(Icons.check, size: 16.0, color: ColorManager.blue),
-
-const SizedBox(width:10),
+          const SizedBox(width:10),
           Expanded(
             child: Text(
               text,
@@ -377,9 +337,8 @@ const SizedBox(width:10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Conditional icon based on isPickup
           Icon(
-            isPickup ? Icons.circle_outlined : Icons.circle, // Empty circle for pickup, filled for drop-off
+            isPickup ? Icons.circle_outlined : Icons.circle,
             size: 10.0,
             color: ColorManager.black,
           ),
@@ -389,7 +348,7 @@ const SizedBox(width:10),
               text,
               style: TextStyle(
                 fontSize: 14,
-                color: ColorManager.darkGray, // No change needed here for color based on bullet type
+                color: ColorManager.darkGray,
               ),
             ),
           ),
@@ -397,7 +356,4 @@ const SizedBox(width:10),
       ),
     );
   }
-
-
-
 }

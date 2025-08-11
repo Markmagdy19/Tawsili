@@ -4,18 +4,19 @@ import '../../resources/color_manager.dart';
 import '../../resources/routes_manager.dart';
 import 'package:intl/intl.dart';
 
-import 'api_service.dart'; // Import for date formatting
+import 'api_service.dart';
+import 'uni-bus-subscription-details.dart';
 
 class ActiveUniversityBusSubscription extends StatefulWidget {
   final String subscriptionTitle;
   final String subscriptionId;
-  final String universityId; // Add universityId here
+  final String subscriptionCode;
 
   const ActiveUniversityBusSubscription({
     super.key,
     required this.subscriptionTitle,
     required this.subscriptionId,
-    required this.universityId, // Make it required
+    required this.subscriptionCode,
   });
 
   @override
@@ -39,8 +40,8 @@ class _ActiveUniversityBusSubscriptionState
   Future<void> _fetchUpcomingRideTime() async {
     try {
       final time = await _apiService.fetchUpcomingRideTime(
+        widget.subscriptionCode,
         widget.subscriptionId,
-        widget.universityId, // Pass the universityId here
       );
       setState(() {
         _upcomingRideTime = time;
@@ -53,9 +54,31 @@ class _ActiveUniversityBusSubscriptionState
     }
   }
 
+  /// Creates a time picker section.
+  Widget _buildCupertinoDatePickerSection({
+    required DateTime scheduledDate,
+    required ValueChanged<DateTime> onDateChanged,
+  }) {
+    // This function creates the time picker widget.
+    return SizedBox(
+      height: 200, // Give the picker enough space to display
+      child: CupertinoDatePicker(
+        mode: CupertinoDatePickerMode.time,
+        initialDateTime: scheduledDate,
+        onDateTimeChanged: onDateChanged,
+        use24hFormat: false,
+        minuteInterval: 1,
+        // Using a very light background color for better UI
+        backgroundColor: Colors.white,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final DateTime adjustedDisplayDate = _rescheduleDate.add(const Duration(hours: 24));
+    // FIX: The display date should directly reflect the selected reschedule date,
+    // not add 24 hours.
+    final DateTime adjustedDisplayDate = _rescheduleDate;
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -105,8 +128,9 @@ class _ActiveUniversityBusSubscriptionState
           ),
         ),
       ),
+      // FIX: The main body now contains all widgets in a single scrollable column.
       body: SingleChildScrollView(
-        padding: const EdgeInsets.only(left: 16.0,top: 45,right: 20),
+        padding: const EdgeInsets.only(left: 16.0, top: 45, right: 20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -115,7 +139,14 @@ class _ActiveUniversityBusSubscriptionState
               iconColor: ColorManager.black,
               darkGrayText: 'Subscription',
               blackText: 'Details & Receipt',
-              onTap: () => Navigator.pushNamed(context, Routes.UniBusdetailsRoute),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => UniBusSubscriptionDetailsScreen(
+                    subscriptionId: widget.subscriptionId,
+                  ),
+                ),
+              ),
             ),
             Divider(
               height: 30,
@@ -130,8 +161,6 @@ class _ActiveUniversityBusSubscriptionState
               darkGrayText: 'Submit',
               blackText: 'a Complaint',
               onTap: () => Navigator.pushNamed(context, Routes.complaintRoute),
-
-
             ),
             Divider(
               height: 30,
@@ -190,11 +219,12 @@ class _ActiveUniversityBusSubscriptionState
               ),
             ),
             const SizedBox(height: 16),
+            // FIX: This ExpansionTile is now correctly placed within the Column.
             ExpansionTile(
-              leading: const Icon(Icons.access_time),
+              leading: const Icon(Icons.access_time, color: Colors.black),
               title: const Text('Reschedule Your Upcoming Ride'),
               children: [
-                buildCupertinoDatePickerSection(
+                _buildCupertinoDatePickerSection(
                   scheduledDate: _rescheduleDate,
                   onDateChanged: (date) {
                     setState(() {
@@ -207,9 +237,10 @@ class _ActiveUniversityBusSubscriptionState
                   padding: const EdgeInsets.symmetric(horizontal: 16.0),
                   child: Row(
                     children: [
-                      Icon(Icons.circle_outlined, size: 10, color: ColorManager.blue),
-                      const SizedBox(width: 8),
-                      Text(
+                      Icon(Icons.circle_outlined,
+                          size: 10, color: ColorManager.blue),
+                       SizedBox(width: 8),
+                       Text(
                         "Adjusted Ride Time Request",
                         style: TextStyle(
                           fontSize: 14,
@@ -217,15 +248,13 @@ class _ActiveUniversityBusSubscriptionState
                           color: ColorManager.blue,
                         ),
                       ),
-                      Padding(
-                        padding: const EdgeInsets.only(left:50.0),
-                        child: Text(
-                          DateFormat('h:mm a').format(adjustedDisplayDate),
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: ColorManager.blue,
-                          ),
+                      const Spacer(),
+                      Text(
+                        DateFormat('h:mm a').format(adjustedDisplayDate),
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: ColorManager.blue,
                         ),
                       ),
                     ],
@@ -233,12 +262,13 @@ class _ActiveUniversityBusSubscriptionState
                 ),
                 const SizedBox(height: 20),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 16.0, vertical: 8.0),
                   child: Center(
                     child: ElevatedButton(
                       onPressed: () {
-                        debugPrint('Requesting time change to: $_rescheduleDate (original selection), Displaying: ${DateFormat('h:mm a').format(adjustedDisplayDate)}');
-
+                        debugPrint(
+                            'Requesting time change to: $_rescheduleDate (original selection), Displaying: ${DateFormat('h:mm a').format(adjustedDisplayDate)}');
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: ColorManager.buttonDark,
@@ -259,73 +289,59 @@ class _ActiveUniversityBusSubscriptionState
             ),
             const SizedBox(height: 16),
             ExpansionTile(
-              leading: const Icon(Icons.remove_circle_outline,color: Colors.black),
+              leading: const Icon(Icons.remove_circle_outline, color: Colors.black),
               title: const Text('Cancel Your Upcoming Ride'),
               children: [
-                Column(
+                const SizedBox(height: 10),
+                Image.asset('assets/images/png/cancel.png', width: 35, height: 24),
+                const SizedBox(height: 10),
+                const Text(
+                  'Are you sure you wish to cancel your\nUpcoming Ride?',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.red,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 30),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Image.asset('assets/images/png/cancel.png',width: 35,height: 24),
-                    const SizedBox(height: 10),
-                    Text(
-                      'Are you sure you wish to cancel your',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.red,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    Text(
-                      'Upcoming Ride?',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.red,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 30),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        ElevatedButton(
-                          onPressed: () {
-                            // Handle 'Yes' action for cancellation
-                            debugPrint('User confirmed cancellation.');
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.black87,
-                            foregroundColor: Colors.white,
-                            minimumSize: const Size(60, 50),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                          child: const Text('Yes', style: TextStyle(fontSize: 16)),
+                    ElevatedButton(
+                      onPressed: () {
+                        debugPrint('User confirmed cancellation.');
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.black87,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(60, 50),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
                         ),
-                        const SizedBox(width: 20),
-                        OutlinedButton(
-                          onPressed: () {
-                            // Handle 'No' action for cancellation
-                            debugPrint('User cancelled cancellation.');
-                          },
-                          style: OutlinedButton.styleFrom(
-                            side: const BorderSide(color: Colors.black),
-                            foregroundColor: Colors.black,
-                            minimumSize: const Size(60, 50),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                          child: const Text('No', style: TextStyle(fontSize: 16)),
+                      ),
+                      child: const Text('Yes', style: TextStyle(fontSize: 16)),
+                    ),
+                    const SizedBox(width: 20),
+                    OutlinedButton(
+                      onPressed: () {
+                        debugPrint('User cancelled cancellation.');
+                      },
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: Colors.black),
+                        foregroundColor: Colors.black,
+                        minimumSize: const Size(60, 50),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
                         ),
-                      ],
+                      ),
+                      child: const Text('No', style: TextStyle(fontSize: 16)),
                     ),
                   ],
                 ),
+                const SizedBox(height: 20),
               ],
             ),
-
             Divider(
               height: 35,
               thickness: 1,
@@ -333,8 +349,6 @@ class _ActiveUniversityBusSubscriptionState
               endIndent: 20,
               color: ColorManager.divider,
             ),
-
-
             const SizedBox(height: 150),
             Padding(
               padding: const EdgeInsets.all(16.0),
@@ -404,46 +418,8 @@ class _ActiveUniversityBusSubscriptionState
                 ),
               ),
               const Spacer(),
-              const Icon(Icons.arrow_forward_ios, size: 16.0, color: Colors.black),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget buildCupertinoDatePickerSection({
-    required DateTime scheduledDate,
-    required Function(DateTime) onDateChanged,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0),
-      child: SizedBox(
-        height: 180,
-        child: DefaultTextStyle(
-          style: const TextStyle(
-            color: Colors.black,
-            fontSize: 16,
-          ),
-          child: Stack(
-            children: [
-              CupertinoDatePicker(
-                mode: CupertinoDatePickerMode.time,
-                onDateTimeChanged: onDateChanged,
-                initialDateTime: scheduledDate,
-                backgroundColor: ColorManager.BlueNotification,
-              ),
-              IgnorePointer(
-                child: Center(
-                  child: Container(
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: ColorManager.semiTransparentWhite,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  ),
-                ),
-              ),
+              const Icon(Icons.arrow_forward_ios,
+                  size: 16.0, color: Colors.black),
             ],
           ),
         ),

@@ -138,8 +138,7 @@ class _DaysDestinationContentState extends ConsumerState<DaysDestinationContent>
     final locationState = ref.watch(locationProvider);
     final locationNotifier = ref.read(locationProvider.notifier);
 
-    // Watch the search query provider
-    final searchQuery = ref.watch(searchQueryProvider);
+    ref.watch(searchQueryProvider);
 
     // Watch the address list provider
     final addressesAsyncValue = ref.watch(addressListProvider);
