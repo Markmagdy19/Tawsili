@@ -266,18 +266,13 @@ class AuthService {
       );
 
       if (response.statusCode == 200) {
-        // ** FIX STARTS HERE **
 
-        // 1. Get the main 'data' object from the response.
         final responseData = response.data['data'] as Map<String, dynamic>;
 
-        // 2. Extract the 'user' object.
         final userData = responseData['user'] as Map<String, dynamic>;
 
-        // 3. Extract the 'subscriptions' object.
         final subscriptionsData = responseData['subscriptions'] as Map<String, dynamic>;
 
-        // 4. Add the 'subscriptions' object into the 'user' map.
         userData['subscriptions'] = subscriptionsData;
 
         // 5. Pass the newly combined map to the fromJson factory.

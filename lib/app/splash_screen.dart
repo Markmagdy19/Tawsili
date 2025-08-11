@@ -1,80 +1,62 @@
-import 'dart:async';
 import 'dart:developer';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-import '../app/app_preference.dart'; // Import app_preference
-import '../presentation/Authentication/Login/login_page.dart';
+import '../app/app_preference.dart';
+import '../presentation/Authentication/Login/login_page.dart'; // Ensure this path is correct for your project
 import '../presentation/onBoarding/onBoarding_view.dart';
 
-class SplashScreen extends ConsumerStatefulWidget {
+class SplashScreen extends ConsumerWidget {
   const SplashScreen({super.key});
 
-  @override
-  _SplashScreenState createState() => _SplashScreenState();
-}
-
-class _SplashScreenState extends ConsumerState<SplashScreen> {
-  Timer? _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    _startDelay();
-  }
-
-  void _startDelay() {
-    _timer = Timer(const Duration(seconds: 4), _navigate);
-  }
-
-  void _navigate() {
-    // We use context.mounted to ensure the widget is still in the tree
-    if (!mounted) return;
-
-    try {
-      // Access the AppPreferences instance using Riverpod's ref
-      final appPreferences = ref.read(appPreferencesProvider);
-
-      if (appPreferences.isOnBoardingScreenViewed()) {
-        log("the onboarding is viewed");
-
-        Navigator.of(context).pushReplacement(
-
-          MaterialPageRoute(builder: (context) => const SignInScreen()),
-        );
-      } else {
-        // Otherwise, go to the onboarding screen
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (context) => const OnBoardingView()), // Assuming you have an OnboardingScreen widget
-        );
-      }
-    } catch (e) {
-      // Handle the case where SharedPreferences is not ready yet.
-      // This can happen if the splash screen is very short.
-      // A simple retry or navigating to a default page are options.
-      // For robustness, we'll default to the login screen in case of an error.
-      print("Error reading app preferences: $e");
+  void _navigate(BuildContext context, AppPreferences appPreferences) {
+    // Check if the onboarding screen has been viewed before
+    if (appPreferences.isOnBoardingScreenViewed()) {
+      log("Onboarding has been viewed, navigating to Login.");
+      // Use pushReplacement to prevent the user from going back to the splash screen
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (context) => const SignInScreen()),
+        MaterialPageRoute(builder: (context) => const SignInScreen()), // Ensure SignInScreen is correct
+      );
+    } else {
+      log("Onboarding has NOT been viewed, navigating to Onboarding.");
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (context) => const OnBoardingView()),
       );
     }
   }
 
   @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Listen to the provider's state changes for side-effects like navigation.
+    ref.listen<AsyncValue<SharedPreferences>>(sharedPreferencesProvider, (previous, next) {
+      next.when(
+        data: (prefs) {
+          // Once SharedPreferences is loaded, we can safely navigate.
+          final appPreferences = AppPreferences(prefs);
+          _navigate(context, appPreferences);
+        },
+        error: (error, stackTrace) {
+          // If loading fails, it's safest to assume it's a first run.
+          log("Error loading SharedPreferences: $error. Navigating to Onboarding as a fallback.");
+          // Navigate to onboarding as a safe fallback.
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (context) => const OnBoardingView()),
+          );
+        },
+        // While loading, we do nothing and just show the UI below.
+        loading: () {},
+      );
+    });
 
-  @override
-  Widget build(BuildContext context) {
+    // This is the UI that will be displayed while waiting for preferences to load.
     return const Scaffold(
       backgroundColor: Colors.white,
       body: Center(
         child: Image(
           image: AssetImage('assets/images/png/Logo.png'),
-          width: 200, // Adjust the size as needed
-          height: 200, // Adjust the size as needed
+          width: 200,
+          height: 200,
         ),
       ),
     );

@@ -6,8 +6,10 @@ import 'models.dart'; // Assuming this file defines Constants.baseUrl
 
 class PrivateCarSubscriptionDetailsScreen extends StatefulWidget {
   final String subscriptioncode;
+  final String subscriptionID;
 
-  const PrivateCarSubscriptionDetailsScreen({super.key, required this.subscriptioncode});
+
+  const PrivateCarSubscriptionDetailsScreen({super.key, required this.subscriptioncode,required this.subscriptionID});
   @override
   State<PrivateCarSubscriptionDetailsScreen> createState() => _PrivateCarSubscriptionDetailsScreenState();
 }
@@ -19,7 +21,7 @@ class _PrivateCarSubscriptionDetailsScreenState extends State<PrivateCarSubscrip
   @override
   void initState() {
     super.initState();
-    _subscriptionFuture = _apiService.getSubscriptionDetails( widget.subscriptioncode);
+    _subscriptionFuture = _apiService.getSubscriptionDetails( widget.subscriptionID);
   }
 
   // Helper function to format date strings

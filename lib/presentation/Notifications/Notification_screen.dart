@@ -167,6 +167,7 @@ class AppNotification {
   }
 }
 
+
 class NotificationScreen extends ConsumerStatefulWidget {
   final RemoteMessage? initialMessage;
   const NotificationScreen({super.key, this.initialMessage});
@@ -176,10 +177,9 @@ class NotificationScreen extends ConsumerStatefulWidget {
 }
 
 class _NotificationScreenState extends ConsumerState<NotificationScreen> {
-  List<AppNotification> _notifications = [];
+  final List<AppNotification> _notifications = [];
   bool _isLoading = true;
-  int _currentPage = 1;
-  // ... rest of the state class is unchanged
+  final int _currentPage = 1;
 
   @override
   void initState() {
@@ -188,7 +188,6 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
     _setupFirebaseMessaging();
   }
 
-  // ... dispose method is unchanged
 
   Future<void> _initializeFirebaseAndLoadNotifications() async {
     // Ensure this is called only once.

@@ -160,7 +160,7 @@ class RouteGenerator {
 
 
       case Routes.PrivCardetailsRoute:
-        return MaterialPageRoute(builder: (_) => PrivateCarSubscriptionDetailsScreen(subscriptioncode:"",));
+        return MaterialPageRoute(builder: (_) => PrivateCarSubscriptionDetailsScreen(subscriptioncode:"", subscriptionID: '',));
 
 
         ///////////////////////////////////////////////CancellationScreen///////////

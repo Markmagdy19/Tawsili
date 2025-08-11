@@ -1,3 +1,5 @@
+import 'dart:developer';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -139,11 +141,18 @@ class _OnBoardingViewState extends ConsumerState<OnBoardingView> {
   Widget _buildSkipButton(BuildContext context) {
     return
       TextButton(
-        onPressed: () {
-          // Set onboarding viewed to true when skipping
-          ref.read(appPreferencesProvider).setOnBoardingScreenViewed();
-          Navigator.pushReplacementNamed(context, Routes.loginRoute);
-        },
+          onPressed: () async {
+            try {
+              final prefs = await ref.read(sharedPreferencesProvider.future);
+              await AppPreferences(prefs).setOnBoardingScreenViewed();
+              if (mounted) { // 'mounted' is available in a stateful widget
+                Navigator.pushReplacementNamed(context, Routes.loginRoute);
+              }
+            } catch (e) {
+              log("Failed to save onboarding preference: $e");
+              // Optionally, show an error to the user
+            }
+          },
         style: TextButton.styleFrom(
           padding: const EdgeInsets.symmetric(horizontal: AppPadding.p8),
           minimumSize: const Size(AppSize.s60, AppSize.s36),
@@ -319,12 +328,22 @@ class _BottomNavigation extends ConsumerWidget {
     );
   }
   Widget _buildFinishButton(BuildContext context, WidgetRef ref) { // Accept WidgetRef
-    return InkWell(
-      onTap: () {
-        // Set onboarding viewed to true when finishing
-        ref.read(appPreferencesProvider).setOnBoardingScreenViewed();
-        Navigator.pushReplacementNamed(context, Routes.loginRoute);
-      },
+    return
+      InkWell(
+        onTap: () async {
+          try {
+            final prefs = await ref.read(sharedPreferencesProvider.future);
+            await AppPreferences(prefs).setOnBoardingScreenViewed();
+
+
+
+            if (context.findRenderObject()?.attached ?? false) {
+              Navigator.pushReplacementNamed(context, Routes.loginRoute);
+            }
+          } catch (e) {
+            log("Failed to save onboarding preference: $e");
+          }
+        },
       borderRadius: BorderRadius.circular(AppSize.s14),
       child: Container(
         padding: const EdgeInsets.symmetric(

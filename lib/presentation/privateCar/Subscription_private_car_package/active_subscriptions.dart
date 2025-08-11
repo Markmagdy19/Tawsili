@@ -11,11 +11,14 @@ import 'api-service-time.dart';
 class ActivePrivateCarSubscription extends StatefulWidget {
   final String subscriptionTitle;
   final String subscriptionId;
+  final String subscriptionCode;
 
   const ActivePrivateCarSubscription({
     super.key,
     required this.subscriptionTitle,
     required this.subscriptionId,
+    required this.subscriptionCode,
+
   });
 
   @override
@@ -40,7 +43,8 @@ class _ActivePrivateCarSubscriptionState extends State<ActivePrivateCarSubscript
 
   Future<void> _fetchAvailableTimes() async {
     try {
-      final times = await _apiService.fetchAvailableRescheduleTimes(widget.subscriptionId);
+      final times = await _apiService.fetchAvailableRescheduleTimes(
+          widget.subscriptionId);
       setState(() {
         _availableTimes = times;
         if (times.isNotEmpty) {
@@ -113,7 +117,6 @@ class _ActivePrivateCarSubscriptionState extends State<ActivePrivateCarSubscript
       );
       // Refresh the upcoming ride time to show the new value
       _fetchUpcomingRideTime();
-
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -159,7 +162,9 @@ class _ActivePrivateCarSubscriptionState extends State<ActivePrivateCarSubscript
                           ),
                         ),
                         Text(
-                          'Active Subscriptions / ${widget.subscriptionTitle} / ID: ${widget.subscriptionId}',
+                          'Active Subscriptions / ${widget
+                              .subscriptionTitle} / ID: ${widget
+                              .subscriptionId}',
                           style: TextStyle(
                             fontSize: 14,
                             color: ColorManager.blue,
@@ -184,14 +189,18 @@ class _ActivePrivateCarSubscriptionState extends State<ActivePrivateCarSubscript
               iconColor: ColorManager.black,
               darkGrayText: 'Subscription',
               blackText: 'Details & Receipt',
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => PrivateCarSubscriptionDetailsScreen(
-                    subscriptioncode: widget.subscriptionId,
+              onTap: () =>
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) =>
+                          PrivateCarSubscriptionDetailsScreen(
+                            subscriptioncode: widget.subscriptionId,
+                            subscriptionID: widget.subscriptionCode,
+
+                          ),
+                    ),
                   ),
-                ),
-              ),
             ),
             Divider(
               height: 30,
@@ -281,7 +290,9 @@ class _ActivePrivateCarSubscriptionState extends State<ActivePrivateCarSubscript
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16.0),
                   child: DropdownButtonFormField<String>(
-                    value: _selectedRescheduleTime.isNotEmpty ? _selectedRescheduleTime : null,
+                    value: _selectedRescheduleTime.isNotEmpty
+                        ? _selectedRescheduleTime
+                        : null,
                     hint: const Text('Select an available time'),
                     items: _availableTimes.map((String time) {
                       return DropdownMenuItem<String>(
@@ -298,16 +309,19 @@ class _ActivePrivateCarSubscriptionState extends State<ActivePrivateCarSubscript
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 8),
                     ),
                   ),
                 ),
                 const SizedBox(height: 20),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 16.0, vertical: 8.0),
                   child: Center(
                     child: ElevatedButton(
-                      onPressed: _handleRescheduleRequest, // Use the corrected handler
+                      onPressed: _handleRescheduleRequest,
+                      // Use the corrected handler
                       style: ElevatedButton.styleFrom(
                         backgroundColor: ColorManager.buttonDark,
                         foregroundColor: Colors.white,
@@ -327,11 +341,13 @@ class _ActivePrivateCarSubscriptionState extends State<ActivePrivateCarSubscript
             ),
             const SizedBox(height: 16),
             ExpansionTile(
-              leading: const Icon(Icons.remove_circle_outline, color: Colors.black),
+              leading: const Icon(
+                  Icons.remove_circle_outline, color: Colors.black),
               title: Text('Cancel_Your_Upcoming_Ride'.tr()),
               children: [
                 const SizedBox(height: 10),
-                Image.asset('assets/images/png/cancel.png', width: 35, height: 24),
+                Image.asset(
+                    'assets/images/png/cancel.png', width: 35, height: 24),
                 const SizedBox(height: 10),
                 Text(
                   'Are_you_sure_you_wish_to_cancel_your'.tr(),
@@ -367,7 +383,8 @@ class _ActivePrivateCarSubscriptionState extends State<ActivePrivateCarSubscript
                           borderRadius: BorderRadius.circular(10),
                         ),
                       ),
-                      child: Text('Yes'.tr(), style: const TextStyle(fontSize: 16)),
+                      child: Text(
+                          'Yes'.tr(), style: const TextStyle(fontSize: 16)),
                     ),
                     const SizedBox(width: 20),
                     OutlinedButton(
@@ -405,10 +422,11 @@ class _ActivePrivateCarSubscriptionState extends State<ActivePrivateCarSubscript
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) => CancellationScreen(
-                          subscriptionId: widget.subscriptionId,
-                          subscriptionTitle: '${widget.subscriptionTitle} ',
-                        ),
+                        builder: (context) =>
+                            CancellationScreen(
+                              subscriptionId: widget.subscriptionId,
+                              subscriptionTitle: '${widget.subscriptionTitle} ',
+                            ),
                       ),
                     );
                   },
@@ -473,7 +491,8 @@ class _ActivePrivateCarSubscriptionState extends State<ActivePrivateCarSubscript
                 ),
               ),
               const Spacer(),
-              const Icon(Icons.arrow_forward_ios, size: 16.0, color: Colors.black),
+              const Icon(
+                  Icons.arrow_forward_ios, size: 16.0, color: Colors.black),
             ],
           ),
         ),
@@ -481,20 +500,22 @@ class _ActivePrivateCarSubscriptionState extends State<ActivePrivateCarSubscript
     );
   }
 
-  /// **WIDGET FIX:** Changed to a date picker and simplified the implementation.
   Widget _buildCupertinoDatePickerSection({
     required ValueChanged<DateTime> onDateChanged,
   }) {
+    // Use a single DateTime.now() value to ensure consistency
+    final DateTime now = DateTime.now();
+
     return SizedBox(
       height: 180,
       child: CupertinoDatePicker(
         // Use `date` mode to select the day
         mode: CupertinoDatePickerMode.date,
         onDateTimeChanged: onDateChanged,
-        // Set the initial date to the current state
-        initialDateTime: _rescheduleDate,
-        // Prevent selecting past dates
-        minimumDate: DateTime.now(),
+        // Set the initial date to the consistent 'now' value
+        initialDateTime: now,
+        // Use the same consistent 'now' value for the minimumDate
+        minimumDate: now,
         backgroundColor: Colors.white,
       ),
     );

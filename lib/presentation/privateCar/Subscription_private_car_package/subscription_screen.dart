@@ -209,6 +209,7 @@ class _PrivateSubscriptionScreenState extends State<PrivateSubscriptionScreen> {
                             ...activeSubscriptions.map((subscription) => SubscriptionTile(
                               title: "${subscription['service_type']?.toString().toTitleCase() ?? 'Private Car'} Plan",
                               id: subscription['code'],
+                              code: subscription['id'],
                               isCancelled: false,
                             )).toList(),
                           ] else ...[ // Cancelled Subscriptions content
@@ -217,6 +218,7 @@ class _PrivateSubscriptionScreenState extends State<PrivateSubscriptionScreen> {
                             ...cancelledSubscriptions.map((subscription) => SubscriptionTile(
                               title: "${subscription['service_type']?.toString().toTitleCase() ?? 'Private Car'} Plan",
                               id: subscription['code'],
+                              code: subscription['id'],
                               isCancelled: true,
                             )).toList(),
                           ],
@@ -482,12 +484,14 @@ class HeaderSection extends StatelessWidget {
 class SubscriptionTile extends StatefulWidget {
   final String title;
   final String id;
+  final int code;
   final bool isCancelled;
 
   const SubscriptionTile({
     super.key,
     required this.title,
     required this.id,
+    required this.code,
     this.isCancelled = false,
   });
 
@@ -538,6 +542,7 @@ class _SubscriptionTileState extends State<SubscriptionTile> {
               builder: (context) => ActivePrivateCarSubscription(
                 subscriptionTitle: widget.title,
                 subscriptionId: widget.id,
+                subscriptionCode: widget.code.toString(),
               ),
             ),
           );
