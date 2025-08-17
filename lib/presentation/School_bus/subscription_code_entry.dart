@@ -37,6 +37,9 @@ class SubscriptionCodeScreen extends ConsumerWidget {
 
     final userProfileAsyncValue = ref.watch(userProfileProvider); //
 
+
+
+
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(

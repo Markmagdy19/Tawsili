@@ -11,8 +11,11 @@ import '../models.dart';
 
 
 class CancelledSubscriptionDetailsScreen extends StatefulWidget {
-  final String subscriptionId; // Add this line
-  const CancelledSubscriptionDetailsScreen({super.key, required this.subscriptionId});
+  final String subscriptionId;
+  final String subscriptionCode;
+
+
+  const CancelledSubscriptionDetailsScreen({super.key, required this.subscriptionId,required this.subscriptionCode});
   @override
   State<CancelledSubscriptionDetailsScreen> createState() => _CancelledSubscriptionDetailsScreenState();
 }

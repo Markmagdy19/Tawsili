@@ -1,25 +1,30 @@
+// payment_content.dart
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
-
 import '../../resources/color_manager.dart';
-import '../API/api_service.dart';
+import '../Subscription_private_car_package/API_service.dart';
+
 
 class PrivateCarPaymentContent extends StatefulWidget {
-  final VoidCallback onPayNow;
+  final void Function(String subscriptionId) onPayNow;
+  final String pickUpID;
+  final String dropOffID;
   final String pickUpAddress;
   final double pickUpLat;
   final double pickUpLng;
   final String dropOffAddress;
   final double dropOffLat;
   final double dropOffLng;
-  final String pickUpTime; // Expected format: "HH:mm" e.g., "08:30"
-  final String dropOffTime; // Expected format: "HH:mm" e.g., "18:00"
+  final String pickUpTime;
+  final String dropOffTime;
   final List<String> selectedDaysOfWeek;
-  final int packageId; // Assuming packageId is passed from previous screen or is fixed for this plan
+  final int packageId;
 
   const PrivateCarPaymentContent({
-    Key? key,
+    super.key,
+    required this.pickUpID,
+    required this.dropOffID,
     required this.onPayNow,
     required this.pickUpAddress,
     required this.pickUpLat,
@@ -30,8 +35,8 @@ class PrivateCarPaymentContent extends StatefulWidget {
     required this.pickUpTime,
     required this.dropOffTime,
     required this.selectedDaysOfWeek,
-    this.packageId = 1, // Default or pass an actual package ID
-  }) : super(key: key);
+    this.packageId = 1,
+  });
 
   @override
   State<PrivateCarPaymentContent> createState() => _PrivateCarPaymentContentState();
@@ -41,16 +46,15 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
   bool? _isOnlinePaymentSelected;
   String _uploadedFileName = '';
   final TextEditingController _voucherCodeController = TextEditingController();
+  final ApiServiceDetails _apiService = ApiServiceDetails();
 
   double _voucherDiscountAmount = 0.0;
-  String _voucherDiscountType = '';
-
   final double _monthlySubscriptionFees = 500.0;
+  bool _isLoading = false;
 
   @override
   void initState() {
     super.initState();
-    initializeApiService(); // Initialize Dio and logger
   }
 
   @override
@@ -59,64 +63,105 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
     super.dispose();
   }
 
+  // This method is now properly called with the returned values
   void _updateVoucherDiscount(double amount, String type) {
     setState(() {
       _voucherDiscountAmount = amount;
-      _voucherDiscountType = type;
     });
   }
 
   void _clearVoucherDiscount() {
     setState(() {
       _voucherDiscountAmount = 0.0;
-      _voucherDiscountType = '';
     });
   }
 
+  // The _applyVoucher method now correctly calls the modified applyVoucher from ApiServiceDetails
+  Future<void> _applyVoucher(BuildContext context, String code) async {
+    if (code.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter a voucher code.')),
+      );
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final response = await _apiService.applyVoucher(context, code);
+      // The response is now a Map<String, dynamic> containing 'amount' and 'type'
+      _updateVoucherDiscount(response['amount'], response['type']);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Voucher applied successfully! Discount: ${response['amount']} SAR')),
+      );
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to apply voucher: ${e.toString()}')),
+      );
+      _clearVoucherDiscount();
+    } finally {
+      setState(() {
+        _isLoading = false;
+      });
+    }
+  }
+
+
+  // The _handleSubscribePressed method now correctly calls the modified subscribeToService from ApiServiceDetails
   void _handleSubscribePressed() async {
-    final double totalAmount = _monthlySubscriptionFees - _voucherDiscountAmount;
-    final String paymentMethod;
-    if (_isOnlinePaymentSelected == true) {
-      paymentMethod = 'online';
-    } else if (_isOnlinePaymentSelected == false) {
-      paymentMethod = 'wire_transfer';
-    } else {
+    if (_isOnlinePaymentSelected == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please select a payment method.')),
       );
       return;
     }
 
+    final double totalAmount = _monthlySubscriptionFees - _voucherDiscountAmount;
+    final String paymentMethod = _isOnlinePaymentSelected! ? 'online' : 'wire_transfer';
+
+    String formatTime(String time) {
+      if (time.isEmpty) return "00:00:00";
+      if (time.length == 8 && time.split(':').length == 3) return time;
+      if (time.length == 5 && time.split(':').length == 2) return "$time:00";
+      return "00:00:00";
+    }
+
+    final String formattedPickUpTime = formatTime(widget.pickUpTime);
+    final String formattedDropOffTime = formatTime(widget.dropOffTime);
+
     final List<Map<String, dynamic>> addresses = [
-      {
-        "address_id": 1, // Example ID, you should use the actual ID
-        "time": widget.pickUpTime,
-        "lat": widget.pickUpLat,
-        "lng": widget.pickUpLng,
-        "address": widget.pickUpAddress,
-      },
-      {
-        "address_id": 2, // Example ID, you should use the actual ID
-        "time": widget.dropOffTime,
-        "lat": widget.dropOffLat,
-        "lng": widget.dropOffLng,
-        "address": widget.dropOffAddress,
-      },
+      {widget.pickUpID: formattedPickUpTime},
+      {widget.dropOffID: formattedDropOffTime},
     ];
 
     final List<String> schedule = widget.selectedDaysOfWeek;
 
-    await subscribeToService(
-      context,
-      totalAmount,
-      paymentMethod,
-      widget.packageId,
-      addresses,
-      schedule,
-      _voucherDiscountAmount,
-    );
+    setState(() {
+      _isLoading = true;
+    });
 
-    widget.onPayNow();
+    try {
+      final String newSubscriptionId = await _apiService.subscribeToService(
+        context,
+        totalAmount,
+        paymentMethod,
+        widget.packageId,
+        addresses,
+        schedule,
+        _voucherDiscountAmount,
+      );
+      widget.onPayNow(newSubscriptionId);
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Subscription failed: ${e.toString()}')),
+      );
+    } finally {
+      setState(() {
+        _isLoading = false;
+      });
+    }
   }
 
   @override
@@ -225,7 +270,7 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
 
   Widget _buildOnlinePaymentForm() {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start, // Align titles to the start
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
@@ -342,17 +387,17 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
             border: Border.all(color: Colors.grey.shade300),
           ),
           child: TextField(
-            controller: TextEditingController(text: _uploadedFileName), // Display selected file name
+            controller: TextEditingController(text: _uploadedFileName),
             decoration: InputDecoration(
               hintText: '--',
               contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
               border: InputBorder.none,
               suffixIcon: IconButton(
                 icon: Icon(Icons.cloud_upload_outlined, color: Colors.grey),
-                onPressed: _pickFile, // Call the file picker method
+                onPressed: _pickFile,
               ),
             ),
-            readOnly: true, // Make it read-only as it's for file selection
+            readOnly: true,
             style: const TextStyle(fontSize: 14),
           ),
         ),
@@ -460,7 +505,7 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
             GestureDetector(
               onTap: () {
                 _voucherCodeController.clear();
-                _clearVoucherDiscount(); // Clear applied voucher discount
+                _clearVoucherDiscount();
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('Voucher input cleared and discount removed.')),
                 );
@@ -490,10 +535,10 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
               contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
               border: InputBorder.none,
               suffixIcon: TextButton(
-                onPressed: () async {
-                  await applyVoucher(context, _voucherCodeController.text, _updateVoucherDiscount);
-                },
-                child: Text(
+                onPressed: _isLoading ? null : () => _applyVoucher(context, _voucherCodeController.text),
+                child: _isLoading
+                    ? const CircularProgressIndicator(color: Colors.blue)
+                    : Text(
                   'submit_Code'.tr(),
                   style: TextStyle(color: Colors.blue, fontWeight: FontWeight.bold),
                 ),
@@ -547,7 +592,7 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
   Widget _buildPayNowButton() {
     return Center(
       child: ElevatedButton(
-        onPressed: _handleSubscribePressed,
+        onPressed: _isLoading ? null : _handleSubscribePressed,
         style: ElevatedButton.styleFrom(
           backgroundColor: Colors.blue,
           shape: RoundedRectangleBorder(
@@ -555,7 +600,9 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
           ),
           padding: const EdgeInsets.symmetric(horizontal: 100, vertical: 15),
         ),
-        child: Text(
+        child: _isLoading
+            ? const CircularProgressIndicator(color: Colors.white)
+            : Text(
           'Subscribe'.tr(),
           style: TextStyle(
             fontSize: 18,

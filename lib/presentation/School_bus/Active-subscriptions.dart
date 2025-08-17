@@ -1,14 +1,21 @@
 import 'package:flutter/material.dart';
-import 'package:tawsilii/presentation/School_bus/school-bus-subscription-details-screen.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tawsilii/presentation/School_bus/suscription_code_notifier.dart';
 
-import '../resources/color_manager.dart';
+import 'Subscription_school_bus.dart';
 
+final allSubscriptionsProvider = FutureProvider.autoDispose((ref) async {
+  final notifier = ref.watch(subscriptionCodeProvider.notifier);
+  return notifier.fetchAllSchoolSubscriptions();
+});
 
-class SchoolBusTrackingScreen extends StatelessWidget {
+class SchoolBusTrackingScreen extends ConsumerWidget {
   const SchoolBusTrackingScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final subscriptionsAsyncValue = ref.watch(allSubscriptionsProvider);
+
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -24,49 +31,64 @@ class SchoolBusTrackingScreen extends StatelessWidget {
             fontWeight: FontWeight.bold,
           ),
         ),
-        backgroundColor: Colors.transparent,
+        backgroundColor: Colors.white,
       ),
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
-            begin: Alignment.topCenter, // Corresponds to 180deg (from top to bottom)
+            begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              Color(0xFFFFFFFF), // #FFFFFF at 0%
-              Color(0xFFEEF6FF), // #EEF6FF at 54.81%
-              Color(0xFF96BEF1), // #96BEF1 at 100%
+              Color(0xFFFFFFFF),
+              Color(0xFFEEF6FF),
+              Color(0xFF96BEF1),
             ],
-            stops: [0.0, 0.5481, 1.0], // Corresponding stop values
+            stops: [0.0, 0.5481, 1.0],
           ),
         ),
         child: Padding(
           padding: const EdgeInsets.all(16.0),
-          child: Column(
-            children: [
-              SizedBox(height: 15,),
-              _buildChildInfoCard(context), // Pass context to the helper method
-              const Divider(
-                height: 23,
-                thickness: 1,
-                indent: 20,
-                endIndent: 20,
-                color: ColorManager.divider,
-              ),
-            ],
+          child: subscriptionsAsyncValue.when(
+            // Show a loading indicator while fetching data
+            loading: () => const Center(child: CircularProgressIndicator()),
+            // Show an error message if the fetch fails
+            error: (error, stack) => Center(child: Text('Error: $error')),
+            // Display the data when it's available
+            data: (data) {
+              // Extract the list of subscriptions from the response
+              final List<dynamic> subscriptionsData = data['data']['subscriptions'];
+
+              if (subscriptionsData.isEmpty) {
+                return const Center(
+                    child: Text("No active subscriptions found."));
+              }
+
+              return ListView.builder(
+                itemCount: subscriptionsData.length,
+                itemBuilder: (context, index) {
+                  final subscription = subscriptionsData[index];
+                  // Build a card for each subscription
+                  return _buildChildInfoCard(context, subscription);
+                },
+              );
+            },
           ),
         ),
       ),
     );
   }
 
-  Widget _buildChildInfoCard(BuildContext context) { // Accept BuildContext
-    return InkWell( // Wrap with InkWell
-      onTap: () {
+  Widget _buildChildInfoCard(BuildContext context, Map<String, dynamic> subscription) {
+    // Extract data from the subscription map
+    final childFullName = subscription['child']['name'] ?? 'N/A';
+    final subscriptionId = subscription['code'] ?? 'N/A';
 
+    return InkWell(
+      onTap: () {
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => const SchoolBusSubscriptionDetailsScreen(),
+            builder: (context) => SchoolBusTrackingSubscription(subscription: subscription),
           ),
         );
       },
@@ -80,31 +102,32 @@ class SchoolBusTrackingScreen extends StatelessWidget {
               backgroundColor: Colors.transparent,
             ),
             const SizedBox(width: 16.0),
-            const Expanded(
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    "Child's Full Name",
-                    style: TextStyle(
+                    childFullName,
+                    style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  SizedBox(height: 4.0),
-                  Text(
+                  const SizedBox(height: 4.0),
+                  const Text(
                     "Subscription ID Number",
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: 13,
                       color: Colors.black,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                   Text(
-                    "T2KHJ69U",
-                    style: TextStyle(
-                      fontSize: 14,
+                    subscriptionId,
+                    style: const TextStyle(
+                      fontSize: 13,
                       color: Colors.black,
+                      fontWeight: FontWeight.w300,
                     ),
                   ),
                 ],

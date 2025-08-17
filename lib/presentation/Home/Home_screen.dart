@@ -4,12 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../domain/models/user.dart' as user_model;
-import '../../domain/models/user.dart';
 import '../Authentication/Login/auth_service-login.dart';
 import '../Historical Data & Reports/Historical_data_screen.dart';
 import '../Notifications/Notification_screen.dart';
 import '../School_bus/Active-subscriptions.dart';
-import '../School_bus/subscription_code_entry.dart';
 import '../base/Navigation_Bottom/navigation_bottom.dart';
 import '../base/dotted-line.dart';
 import '../chat/chat_driver/chat_driver_screen.dart';
@@ -41,6 +39,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     });
   }
 
+
+  Future<void> _refreshData() async {
+
+    ref.refresh(userProfileProvider);
+  }
+
+
+
+
+
   @override
   Widget build(BuildContext context) {
     // We watch the userProfileProvider to get user data.
@@ -48,7 +56,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     _widgetOptions = <Widget>[
       // We pass the fetched user data to the home screen content.
-      _HomeScreenContent(userProfileAsyncValue: userProfileAsyncValue),
+      // Wrap _HomeScreenContent in a RefreshIndicator
+      RefreshIndicator(
+        onRefresh: _refreshData,
+        child: _HomeScreenContent(userProfileAsyncValue: userProfileAsyncValue),
+      ),
       const ProfileSideMenu(),
       const NotificationScreen(),
       const SupportPage(),
@@ -89,12 +101,16 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
   // State variables for card expansion
   bool _isRidePrivSectionExpanded = false;
   bool _isRideUniSectionExpanded = false;
+ bool _isPrivRideStartedExpanded = false;
 
+
+  bool BusExpanded = false;
   bool _isUpcomingSchoolBusExpanded = false;
+  bool _isSchoolBusStartedExpanded = false;
+  bool _isUniBusStarted = false;
   bool _isPrivDriverOnWayExpanded = false;
 
   bool _isUniDriverOnWayExpanded = false;
-
 
   bool _isSchoolBusOnWayExpanded = false;
 
@@ -441,7 +457,6 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                     ),
                                     textAlign: TextAlign.center,
                                   ),
-
                                   const SizedBox(height: 30),
                                   Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
@@ -887,6 +902,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
     final screenHeight = MediaQuery.of(context).size.height;
 
     return SingleChildScrollView(
+
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: screenWidth * 0.05),
         child: Column(
@@ -954,27 +970,17 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
             _buildPrivDriverOnWaySection(),
             SizedBox(height: screenHeight * 0.01),
 
-
-
-
-
             _buildRideUniSection(),
 
             SizedBox(height: screenHeight * 0.01),
-
-
 
             _buildUniDriverOnWaySection(),
 
             SizedBox(height: screenHeight * 0.01),
 
-
-
             _buildUniRideStartedSection(),
 
             SizedBox(height: screenHeight * 0.01),
-
-
 
             _buildSchoolBusRideSection(),
             SizedBox(height: screenHeight * 0.01),
@@ -983,9 +989,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
 
             SizedBox(height: screenHeight * 0.03),
 
-
             _buildSchoolRideStartedSection(),
-
 
             SizedBox(height: screenHeight * 0.03),
 
@@ -993,11 +997,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
             _buildServicesSection(widget.userProfileAsyncValue),
             SizedBox(height: screenHeight * 0.1),
 
-
-
             SizedBox(height: screenHeight * 0.1),
-
-
           ],
         ),
       ),
@@ -1113,738 +1113,849 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
     );
   }
 
-
-
   ////////////////////////////////////////////////////////
+
   Widget _buildPrivRideStartedSection() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 20.0),
-      decoration: BoxDecoration(
-        color: Colors.blue.shade50,
-        borderRadius: BorderRadius.circular(15.0),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Your Ride has started'.tr(),
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w300,
-                      // fontStyle: 'Poppins'
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Estimated distance till drop-off'.tr(),
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: ColorManager.blue,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-              Text(
-                '25 KM/H'.tr(),
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: ColorManager.blue,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          Column(
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.check, color: ColorManager.blue, size: 20),
-                  Expanded(
-                    child: DottedLine(
-                      dashColor: ColorManager.blue,
-                      lineThickness: 2.0,
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: ColorManager.blue, width: 2),
-                    ),
-                    child: Image.asset('assets/images/png/car.png',width: 30,height:30),
-                    // Icon(Icons.directions_car, color: ColorManager.blue, size: 20),
-                  ),
-                  Expanded(
-                    child: DottedLine(
-                      dashColor: Colors.grey.shade400,
-                      lineThickness: 2.0,
-                    ),
-                  ),
-                  Icon(Icons.circle, color: ColorManager.blue, size: 12),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Padding(
-                padding: const EdgeInsets.only(right: 8.0),
-                // Adjust padding to align text
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _isPrivRideStartedExpanded = !_isPrivRideStartedExpanded;
+        });
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 20.0),
+        decoration: BoxDecoration(
+          color: Colors.blue.shade50,
+          borderRadius: BorderRadius.circular(15.0),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Started'.tr(),
-                      style: TextStyle(
-                        color: Colors.grey.shade600,
-                        fontSize: 12,
+                      'Your Ride has started'.tr(),
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w300,
                       ),
                     ),
+                    const SizedBox(height: 4),
                     Text(
-                      'Drop-Off'.tr(),
+                      'Estimated distance till drop-off'.tr(),
                       style: TextStyle(
-                        color: Colors.grey.shade600,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Mohamed Rezk'.tr(),
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Silver BYD SUV'.tr(),
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w300,
-                      color: ColorManager.darkGray,
-                    ),
-                  ),
-                ],
-              ),
-              const Text(
-                'ق ب ع 2847',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
-                  fontFamily: 'ArabicFont',
-                ),
-              ),
-            ],
-          ),
-          const Divider(height: 30),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              GestureDetector(
-                onTap: () {
-                  Navigator.pushNamed(context, Routes.TrackRoute);
-                  debugPrint('Track Vehicle tapped');
-                },
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.location_on_outlined,
-                      color: ColorManager.blue,
-                      size: 24,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Track Vehicle'.tr(),
-                      style: TextStyle(
-                        color: ColorManager.blue,
                         fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        decoration: TextDecoration.underline,
-                        decorationColor: ColorManager.blue,
+                        color: ColorManager.blue,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ],
                 ),
-              ),
-              Row(
-                children: [
-                  IconButton(
-                    icon: Image.asset(
-                      'assets/images/png/chat.png',
-                      width: 42,
-                      height: 42,
-                      color: ColorManager.blue,
-                    ),
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder:
-                              (context) => const ChatDriverScreen(),
-                        ),
-                      );
-                    },
+                Text(
+                  '25 KM/H'.tr(),
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: ColorManager.blue,
                   ),
-                  const SizedBox(width: 10),
-                  IconButton(
-                    icon: Image.asset(
-                      'assets/images/png/dial.png',
-                      width: 42,
-                      height: 42,
+                ),
+
+                Icon(
+                  _isPrivRideStartedExpanded
+                      ? Icons.keyboard_arrow_up
+                      : Icons.keyboard_arrow_down,
+                  color: Colors.black,
+                  size: 20,
+                ),
+
+
+
+              ],
+            ),
+            const SizedBox(height: 20),
+            // Progress tracker section
+            Column(
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.check, color: ColorManager.blue, size: 20),
+                    Expanded(
+                      child: DottedLine(
+                        dashColor: ColorManager.blue,
+                        lineThickness: 2.0,
+                      ),
                     ),
-                    onPressed: () async {
-                      final Uri launchUri = Uri(
-                        scheme: 'tel',
-                        path: _driverPhoneNumber,
-                      );
-                      if (await canLaunchUrl(launchUri)) {
-                        await launchUrl(launchUri);
-                      } else {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Could not launch phone dialer.',
+                    Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: ColorManager.blue, width: 2),
+                      ),
+                      child: Image.asset(
+                        'assets/images/png/car.png',
+                        width: 30,
+                        height: 30,
+                        // This will only work if the asset is in your project
+                        // You can use an Icon instead as a fallback
+                      ),
+                    ),
+                    Expanded(
+                      child: DottedLine(
+                        dashColor: Colors.grey.shade400,
+                        lineThickness: 2.0,
+                      ),
+                    ),
+                    Icon(Icons.circle, color: ColorManager.blue, size: 12),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Padding(
+                  padding: const EdgeInsets.only(right: 8.0),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Started'.tr(),
+                        style: TextStyle(
+                          color: Colors.grey.shade600,
+                          fontSize: 12,
+                        ),
+                      ),
+                      Text(
+                        'Drop-Off'.tr(),
+                        style: TextStyle(
+                          color: Colors.grey.shade600,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            // Driver info section
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Mohamed Rezk'.tr(),
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Silver BYD SUV'.tr(),
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w300,
+                        color: ColorManager.darkGray,
+                      ),
+                    ),
+                  ],
+                ),
+                const Text(
+                  'ق ب ع 2847',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black,
+                    fontFamily: 'ArabicFont',
+                  ),
+                ),
+              ],
+            ),
+            const Divider(height: 30),
+            // Action buttons section
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                GestureDetector(
+                  onTap: () {
+                    // This will not work in a live preview without a valid navigator
+                    debugPrint('Track Vehicle tapped');
+                  },
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.location_on_outlined,
+                        color: ColorManager.blue,
+                        size: 24,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Track Vehicle'.tr(),
+                        style: TextStyle(
+                          color: ColorManager.blue,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          decoration: TextDecoration.underline,
+                          decorationColor: ColorManager.blue,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Row(
+                  children: [
+                    IconButton(
+                      icon: Image.asset(
+                        'assets/images/png/chat.png',
+                        width: 42,
+                        height: 42,
+                        color: ColorManager.blue,
+                      ),
+                      onPressed: () {
+                        // This will not work in a live preview without a valid navigator
+                        debugPrint('Chat tapped');
+                      },
+                    ),
+                    const SizedBox(width: 10),
+                    IconButton(
+                      icon: Image.asset(
+                        'assets/images/png/dial.png',
+                        width: 42,
+                        height: 42,
+                      ),
+                      onPressed: () async {
+                        final Uri launchUri = Uri(
+                          scheme: 'tel',
+                          path: _driverPhoneNumber,
+                        );
+                        if (await canLaunchUrl(launchUri)) {
+                          await launchUrl(launchUri);
+                        } else {
+                          debugPrint('Could not launch phone dialer.');
+                        }
+                      },
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            // The expanded section with the reschedule/cancel buttons
+            if (_isPrivRideStartedExpanded)
+              Padding(
+                padding: const EdgeInsets.only(top: 10.0),
+                child: Column(
+                  children: [
+                    const Divider(
+                      height: 20,
+                      thickness: 1,
+                      indent: 20,
+                      endIndent: 20,
+                      color: ColorManager.divider,
+                    ),
+                    Text(
+                      'Wish to reschedule or Cancel this upcoming ride?',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                      ),
+                      textAlign: TextAlign.center, // Center the text
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        ElevatedButton(
+                          onPressed: () {
+                            _showRescheduleBottomSheet(context);
+                          },
+                          style: ElevatedButton.styleFrom(
+                            minimumSize: const Size(126, 45),
+                            backgroundColor: ColorManager.darkGray,
+                            foregroundColor: ColorManager.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(15),
                             ),
                           ),
-                        );
-                      }
-                    },
-                  ),
-                ],
+                          child: Text(
+                            'Reschedule'.tr(),
+                            style: const TextStyle(fontSize: 16),
+                          ),
+                        ),
+                        OutlinedButton(
+                          onPressed: () {
+                            _showCancelRideBottomSheet(context);
+                          },
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(126, 45),
+                            side: const BorderSide(
+                              color: Color(0xFF9E9E9E),
+                            ),
+                            foregroundColor: const Color(0xFF2C3E50),
+                            backgroundColor: ColorManager.transparent,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(15),
+                            ),
+                          ),
+                          child: Text(
+                            'Cancel'.tr(),
+                            style: const TextStyle(fontSize: 16),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
+
   ///////////////////////////////////////////////////////////////
 
-
-
-
-
-
-
-
   Widget _buildUniRideStartedSection() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 20.0),
-      decoration: BoxDecoration(
-        color: Colors.blue.shade50,
-        borderRadius: BorderRadius.circular(15.0),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      return GestureDetector(
+        onTap: () {
+          setState(() {
+            _isUniBusStarted = !_isUniBusStarted;
+          });
+        },
+
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 20.0),
+          decoration: BoxDecoration(
+            color: Colors.blue.shade50,
+            borderRadius: BorderRadius.circular(15.0),
+          ),
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Column(
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Your Ride has started'.tr(),
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w300,
-                      // fontStyle: 'Poppins'
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Estimated distance till drop-off'.tr(),
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: ColorManager.blue,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-              Text(
-                '25 KM/H'.tr(),
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: ColorManager.blue,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          Column(
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.check, color: ColorManager.blue, size: 20),
-                  Expanded(
-                    child: DottedLine(
-                      dashColor: ColorManager.blue,
-                      lineThickness: 2.0,
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: ColorManager.blue, width: 2),
-                    ),
-                    child: Image.asset('assets/images/png/smallBus.png',width: 30,height:30),
-                    // Icon(Icons.directions_car, color: ColorManager.blue, size: 20),
-                  ),
-                  Expanded(
-                    child: DottedLine(
-                      dashColor: Colors.grey.shade400,
-                      lineThickness: 2.0,
-                    ),
-                  ),
-                  Icon(Icons.circle, color: ColorManager.blue, size: 12),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Padding(
-                padding: const EdgeInsets.only(right: 8.0),
-                // Adjust padding to align text
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Started'.tr(),
-                      style: TextStyle(
-                        color: Colors.grey.shade600,
-                        fontSize: 12,
-                      ),
-                    ),
-                    Text(
-                      'Drop-Off'.tr(),
-                      style: TextStyle(
-                        color: Colors.grey.shade600,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Mohamed Rezk'.tr(),
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Silver BYD SUV'.tr(),
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w300,
-                      color: ColorManager.darkGray,
-                    ),
-                  ),
-                ],
-              ),
-              const Text(
-                'ق ب ع 2847',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
-                  fontFamily: 'ArabicFont',
-                ),
-              ),
-            ],
-          ),
-          const Divider(height: 30),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              GestureDetector(
-                onTap: () {
-                  Navigator.pushNamed(context, Routes.TrackRoute);
-                  debugPrint('Track Vehicle tapped');
-                },
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.location_on_outlined,
-                      color: ColorManager.blue,
-                      size: 24,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Track Vehicle'.tr(),
-                      style: TextStyle(
-                        color: ColorManager.blue,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        decoration: TextDecoration.underline,
-                        decorationColor: ColorManager.blue,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Row(
-                children: [
-                  IconButton(
-                    icon: Image.asset(
-                      'assets/images/png/chat.png',
-                      width: 42,
-                      height: 42,
-                      color: ColorManager.blue,
-                    ),
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder:
-                              (context) => const ChatDriverScreen(),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Your Ride has started'.tr(),
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w300,
+                          // fontStyle: 'Poppins'
                         ),
-                      );
-                    },
-                  ),
-                  const SizedBox(width: 10),
-                  IconButton(
-                    icon: Image.asset(
-                      'assets/images/png/dial.png',
-                      width: 42,
-                      height: 42,
-                    ),
-                    onPressed: () async {
-                      final Uri launchUri = Uri(
-                        scheme: 'tel',
-                        path: _driverPhoneNumber,
-                      );
-                      if (await canLaunchUrl(launchUri)) {
-                        await launchUrl(launchUri);
-                      } else {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Could not launch phone dialer.',
-                            ),
-                          ),
-                        );
-                      }
-                    },
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-
-
-
-  Widget _buildSchoolRideStartedSection() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 20.0),
-      decoration: BoxDecoration(
-        color: Colors.blue.shade50,
-        borderRadius: BorderRadius.circular(15.0),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Your Ride has started'.tr(),
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w300,
-                      // fontStyle: 'Poppins'
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Estimated distance till drop-off'.tr(),
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: ColorManager.blue,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-              Text(
-                '25 KM/H'.tr(),
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: ColorManager.blue,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          Column(
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.check, color: ColorManager.blue, size: 20),
-                  Expanded(
-                    child: DottedLine(
-                      dashColor: ColorManager.blue,
-                      lineThickness: 2.0,
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: ColorManager.blue, width: 2),
-                    ),
-                    child: Image.asset('assets/images/png/smallBus.png',width: 30,height:30),
-                    // Icon(Icons.directions_car, color: ColorManager.blue, size: 20),
-                  ),
-                  Expanded(
-                    child: DottedLine(
-                      dashColor: Colors.grey.shade400,
-                      lineThickness: 2.0,
-                    ),
-                  ),
-                  Icon(Icons.circle, color: ColorManager.blue, size: 12),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Padding(
-                padding: const EdgeInsets.only(right: 8.0),
-                // Adjust padding to align text
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Started'.tr(),
-                      style: TextStyle(
-                        color: Colors.grey.shade600,
-                        fontSize: 12,
                       ),
-                    ),
-                    Text(
-                      'Drop-Off'.tr(),
-                      style: TextStyle(
-                        color: Colors.grey.shade600,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  GestureDetector(
-                    onTap: () {
-                      Navigator.pushNamed(context, Routes.TrackRoute);
-                      debugPrint('Track Vehicle tapped');
-                    },
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.location_on_outlined,
+                      const SizedBox(height: 4),
+                      Text(
+                        'Estimated distance till drop-off'.tr(),
+                        style: TextStyle(
+                          fontSize: 14,
                           color: ColorManager.blue,
-                          size: 24,
+                          fontWeight: FontWeight.w500,
                         ),
-                        const SizedBox(width: 8),
+                      ),
+                    ],
+                  ),
+                  Text(
+                    '25 KM/H'.tr(),
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: ColorManager.blue,
+                    ),
+                  ),
+                  Icon(
+                    _isSchoolBusStartedExpanded
+                        ? Icons.keyboard_arrow_up
+                        : Icons.keyboard_arrow_down,
+                    color: Colors.black,
+                    size: 20,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              Column(
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.check, color: ColorManager.blue, size: 20),
+                      Expanded(
+                        child: DottedLine(
+                          dashColor: ColorManager.blue,
+                          lineThickness: 2.0,
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: ColorManager.blue, width: 2),
+                        ),
+                        child: Image.asset(
+                          'assets/images/png/smallBus.png',
+                          width: 30,
+                          height: 30,
+                        ),
+                        // Icon(Icons.directions_car, color: ColorManager.blue, size: 20),
+                      ),
+                      Expanded(
+                        child: DottedLine(
+                          dashColor: Colors.grey.shade400,
+                          lineThickness: 2.0,
+                        ),
+                      ),
+                      Icon(Icons.circle, color: ColorManager.blue, size: 12),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8.0),
+                    // Adjust padding to align text
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
                         Text(
-                          'Track Vehicle'.tr(),
+                          'Started'.tr(),
                           style: TextStyle(
-                            color: ColorManager.blue,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            decoration: TextDecoration.underline,
-                            decorationColor: ColorManager.blue,
+                            color: Colors.grey.shade600,
+                            fontSize: 12,
+                          ),
+                        ),
+                        Text(
+                          'Drop-Off'.tr(),
+                          style: TextStyle(
+                            color: Colors.grey.shade600,
+                            fontSize: 12,
                           ),
                         ),
                       ],
                     ),
                   ),
-
                 ],
               ),
-              const SizedBox(height: 4),
-
-              Column(
+              const SizedBox(height: 20),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'ق ب ع 2847',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black,
-                      fontFamily: 'ArabicFont',
-                    ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      GestureDetector(
+                        onTap: () {
+                          Navigator.pushNamed(context, Routes.TrackRoute);
+                          debugPrint('Track Vehicle tapped');
+                        },
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.location_on_outlined,
+                              color: ColorManager.blue,
+                              size: 24,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Track Vehicle'.tr(),
+                              style: TextStyle(
+                                color: ColorManager.blue,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                decoration: TextDecoration.underline,
+                                decorationColor: ColorManager.blue,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                  Text(
-                    'Silver BYD SUV'.tr(),
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w300,
-                      color: ColorManager.darkGray,
-                    ),
-                  ),
+                  const SizedBox(height: 4),
+                  Column(
+                    children: [
+                      const Text(
+                        'ق ب ع 2847',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black,
+                          fontFamily: 'ArabicFont',
+                        ),
+                      ),
+                      Text(
+                        'Silver BYD SUV'.tr(),
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w300,
+                          color: ColorManager.darkGray,
+                        ),
+                      ),
 
+
+
+
+
+
+
+
+
+                    ],
+                  ),
 
                 ],
               ),
+              if(_isUniBusStarted)
+
+                Padding(
+                  padding: const EdgeInsets.only(top: 10.0),
+                  child: Column(
+                    children: [
+                      const Divider(
+                        height: 20,
+                        thickness: 1,
+                        indent: 20,
+                        endIndent: 20,
+                        color: ColorManager.divider,
+                      ),
+                      Text(
+                        'Wish to reschedule or Cancel this upcoming ride?',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                        ),
+                        textAlign: TextAlign.center, // Center the text
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: [
+                          ElevatedButton(
+                            onPressed: () {
+                              _showRescheduleBottomSheet(context);
+                            },
+                            style: ElevatedButton.styleFrom(
+                              minimumSize: const Size(126, 45),
+                              backgroundColor: ColorManager.darkGray,
+                              foregroundColor: ColorManager.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(15),
+                              ),
+                            ),
+                            child: Text(
+                              'Reschedule'.tr(),
+                              style: const TextStyle(fontSize: 16),
+                            ),
+                          ),
+                          OutlinedButton(
+                            onPressed: () {
+                              _showCancelRideBottomSheet(context);
+                            },
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(126, 45),
+                              side: const BorderSide(
+                                color: Color(0xFF9E9E9E),
+                              ),
+                              foregroundColor: const Color(0xFF2C3E50),
+                              backgroundColor: ColorManager.transparent,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(15),
+                              ),
+                            ),
+                            child: Text(
+                              'Cancel'.tr(),
+                              style: const TextStyle(fontSize: 16),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+
+
             ],
           ),
-       //   const Divider(height: 30),
-   //        Row(
-   //          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-   //          children: [
-   //            GestureDetector(
-   //              onTap: () {
-   //                Navigator.pushNamed(context, Routes.TrackRoute);
-   //                debugPrint('Track Vehicle tapped');
-   //              },
-   //    //           child: Row(
-   //    //             children: [
-   //    //               Icon(
-   //    //                 Icons.location_on_outlined,
-   //    //                 color: ColorManager.blue,
-   //    //                 size: 24,
-   //    //               ),
-   //    //               const SizedBox(width: 8),
-   //    //               Text(
-   //    //                 'Track Vehicle'.tr(),
-   //    //                 style: TextStyle(
-   //    //                   color: ColorManager.blue,
-   //    //                   fontSize: 14,
-   //    //                   fontWeight: FontWeight.w600,
-   //    //                   decoration: TextDecoration.underline,
-   //    //                   decorationColor: ColorManager.blue,
-   //    //                 ),
-   //    //               ),
-   //    //             ],
-   //    //           ),
-   //    //         ),
-   //    //     //     Row(
-   //    //     //       children: [
-   //    //     //         IconButton(
-   //    //     //           icon: Image.asset(
-   //    //     //             'assets/images/png/chat.png',
-   //    //     //             width: 42,
-   //    //     //             height: 42,
-   //    //     //             color: ColorManager.blue,
-   //    //     //           ),
-   //    //     //           onPressed: () {
-   //    //     //             Navigator.push(
-   //    //     //               context,
-   //    //     //               MaterialPageRoute(
-   //    //     //                 builder:
-   //    //     //                     (context) => const ChatDriverScreen(),
-   //    //     //               ),
-   //    //     //             );
-   //    //     //           },
-   //    //     //         ),
-   //    //     //         const SizedBox(width: 10),
-   //    //     //         IconButton(
-   //    //     //           icon: Image.asset(
-   //    //     //             'assets/images/png/dial.png',
-   //    //     //             width: 42,
-   //    //     //             height: 42,
-   //    //     //           ),
-   //    //     //           onPressed: () async {
-   //    //     //             final Uri launchUri = Uri(
-   //    //     //               scheme: 'tel',
-   //    //     //               path: _driverPhoneNumber,
-   //    //     //             );
-   //    //     //             if (await canLaunchUrl(launchUri)) {
-   //    //     //               await launchUrl(launchUri);
-   //    //     //             } else {
-   //    //     //               ScaffoldMessenger.of(context).showSnackBar(
-   //    //     //                 const SnackBar(
-   //    //     //                   content: Text(
-   //    //     //                     'Could not launch phone dialer.',
-   //    //     //                   ),
-   //    //     //                 ),
-   //    //     //               );
-   //    //     //             }
-   //    //     //           },
-   //    //     //         ),
-   //    //     //       ],
-   //    //     //     ),
-   //    //     //   ],
-   //    //     // ),
-   //    //   ],
-   //    // ),
-   // ]
-   //    )
 
 
-   ]) );
+        ),
+      );
+
+
+    }
+
+
+  /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+  Widget _buildSchoolRideStartedSection() {
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _isSchoolBusStartedExpanded = !_isSchoolBusStartedExpanded;
+        });
+      },
+
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 20.0),
+        decoration: BoxDecoration(
+          color: Colors.blue.shade50,
+          borderRadius: BorderRadius.circular(15.0),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Your Ride has started'.tr(),
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w300,
+                        // fontStyle: 'Poppins'
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Estimated distance till drop-off'.tr(),
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: ColorManager.blue,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+                Text(
+                  '25 KM/H'.tr(),
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: ColorManager.blue,
+                  ),
+                ),
+                Icon(
+                  _isSchoolBusStartedExpanded
+                      ? Icons.keyboard_arrow_up
+                      : Icons.keyboard_arrow_down,
+                  color: Colors.black,
+                  size: 20,
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            Column(
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.check, color: ColorManager.blue, size: 20),
+                    Expanded(
+                      child: DottedLine(
+                        dashColor: ColorManager.blue,
+                        lineThickness: 2.0,
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: ColorManager.blue, width: 2),
+                      ),
+                      child: Image.asset(
+                        'assets/images/png/smallBus.png',
+                        width: 30,
+                        height: 30,
+                      ),
+                      // Icon(Icons.directions_car, color: ColorManager.blue, size: 20),
+                    ),
+                    Expanded(
+                      child: DottedLine(
+                        dashColor: Colors.grey.shade400,
+                        lineThickness: 2.0,
+                      ),
+                    ),
+                    Icon(Icons.circle, color: ColorManager.blue, size: 12),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Padding(
+                  padding: const EdgeInsets.only(right: 8.0),
+                  // Adjust padding to align text
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Started'.tr(),
+                        style: TextStyle(
+                          color: Colors.grey.shade600,
+                          fontSize: 12,
+                        ),
+                      ),
+                      Text(
+                        'Drop-Off'.tr(),
+                        style: TextStyle(
+                          color: Colors.grey.shade600,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    GestureDetector(
+                      onTap: () {
+                        Navigator.pushNamed(context, Routes.TrackRoute);
+                        debugPrint('Track Vehicle tapped');
+                      },
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.location_on_outlined,
+                            color: ColorManager.blue,
+                            size: 24,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Track Vehicle'.tr(),
+                            style: TextStyle(
+                              color: ColorManager.blue,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              decoration: TextDecoration.underline,
+                              decorationColor: ColorManager.blue,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Column(
+                  children: [
+                    const Text(
+                      'ق ب ع 2847',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black,
+                        fontFamily: 'ArabicFont',
+                      ),
+                    ),
+                    Text(
+                      'Silver BYD SUV'.tr(),
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w300,
+                        color: ColorManager.darkGray,
+                      ),
+                    ),
+
+
+
+
+
+
+
+
+
+                          ],
+                        ),
+
+                  ],
+                ),
+            if(_isSchoolBusStartedExpanded)
+
+              Padding(
+                padding: const EdgeInsets.only(top: 10.0),
+                child: Column(
+                  children: [
+                    const Divider(
+                      height: 20,
+                      thickness: 1,
+                      indent: 20,
+                      endIndent: 20,
+                      color: ColorManager.divider,
+                    ),
+                    Text(
+                      'Wish to reschedule or Cancel this upcoming ride?',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                      ),
+                      textAlign: TextAlign.center, // Center the text
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        ElevatedButton(
+                          onPressed: () {
+                            _showRescheduleBottomSheet(context);
+                          },
+                          style: ElevatedButton.styleFrom(
+                            minimumSize: const Size(126, 45),
+                            backgroundColor: ColorManager.darkGray,
+                            foregroundColor: ColorManager.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(15),
+                            ),
+                          ),
+                          child: Text(
+                            'Reschedule'.tr(),
+                            style: const TextStyle(fontSize: 16),
+                          ),
+                        ),
+                        OutlinedButton(
+                          onPressed: () {
+                            _showCancelRideBottomSheet(context);
+                          },
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(126, 45),
+                            side: const BorderSide(
+                              color: Color(0xFF9E9E9E),
+                            ),
+                            foregroundColor: const Color(0xFF2C3E50),
+                            backgroundColor: ColorManager.transparent,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(15),
+                            ),
+                          ),
+                          child: Text(
+                            'Cancel'.tr(),
+                            style: const TextStyle(fontSize: 16),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+
+
+              ],
+            ),
+
+
+        ),
+      );
+
+
   }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
   ////////////////////////////////////////////////////////////////////////////////
 
@@ -1941,23 +2052,6 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
-                        // ElevatedButton(
-                        //   onPressed: () {
-                        //     _showPickDropBottomSheet(context);
-                        //   },
-                        //   style: ElevatedButton.styleFrom(
-                        //     minimumSize: const Size(126, 45),
-                        //     backgroundColor: ColorManager.darkGray,
-                        //     foregroundColor: ColorManager.white,
-                        //     shape: RoundedRectangleBorder(
-                        //       borderRadius: BorderRadius.circular(15),
-                        //     ),
-                        //   ),
-                        //   child:  Text(
-                        //     'Manage'.tr(),
-                        //     style: const TextStyle(fontSize: 16),
-                        //   ),
-                        // ),
                         Center(
                           child: OutlinedButton(
                             onPressed: () {
@@ -2129,13 +2223,8 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
       ),
     );
   }
+
   ////////////////////////////////////////////////////////////////////////////////////////
-
-
-
-
-
-
 
   Widget _buildRideUniSection() {
     return GestureDetector(
@@ -2275,15 +2364,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
     );
   }
 
-
-
-
-
-
-
-
-
-//////////////////////////////////////////////////////////////////////////////////////////
+  //////////////////////////////////////////////////////////////////////////////////////////
   Widget _buildPrivDriverOnWaySection() {
     return GestureDetector(
       onTap: () {
@@ -2350,7 +2431,6 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                 ],
               ),
             ),
-            if (_isPrivDriverOnWayExpanded)
               Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10.0,
@@ -2557,9 +2637,89 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                             ),
                           ],
                         ),
+
+
+
+
+
+
+
+
+
+
                       ],
                     ),
                     const SizedBox(height: 20),
+
+                    if (_isPrivDriverOnWayExpanded)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10.0),
+                        child: Column(
+                          children: [
+                            const Divider(
+                              height: 20,
+                              thickness: 1,
+                              indent: 20,
+                              endIndent: 20,
+                              color: ColorManager.divider,
+                            ),
+                            Text(
+                              'Wish to reschedule or Cancel this upcoming ride?',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 14,
+                              ),
+                              textAlign: TextAlign.center, // Center the text
+                            ),
+                            const SizedBox(height: 10),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                              children: [
+                                ElevatedButton(
+                                  onPressed: () {
+                                    _showRescheduleBottomSheet(context);
+                                  },
+                                  style: ElevatedButton.styleFrom(
+                                    minimumSize: const Size(126, 45),
+                                    backgroundColor: ColorManager.darkGray,
+                                    foregroundColor: ColorManager.white,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(15),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    'Reschedule'.tr(),
+                                    style: const TextStyle(fontSize: 16),
+                                  ),
+                                ),
+                                OutlinedButton(
+                                  onPressed: () {
+                                    _showCancelRideBottomSheet(context);
+                                  },
+                                  style: OutlinedButton.styleFrom(
+                                    minimumSize: const Size(126, 45),
+                                    side: const BorderSide(
+                                      color: Color(0xFF9E9E9E),
+                                    ),
+                                    foregroundColor: const Color(0xFF2C3E50),
+                                    backgroundColor: ColorManager.transparent,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(15),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    'Cancel'.tr(),
+                                    style: const TextStyle(fontSize: 16),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+
+
+
                   ],
                 ),
               ),
@@ -2568,14 +2728,6 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
       ),
     );
   }
-
-
-
-
-
-
-
-
 
   //////////////////////////////////////////////////////////////////////////////////////////
   Widget _buildUniDriverOnWaySection() {
@@ -2644,7 +2796,6 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                 ],
               ),
             ),
-            if (_isUniDriverOnWayExpanded)
               Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10.0,
@@ -2701,7 +2852,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                 ),
                                 child: Row(
                                   mainAxisAlignment:
-                                  MainAxisAlignment.spaceBetween,
+                                      MainAxisAlignment.spaceBetween,
                                   children: [
                                     Text(
                                       'Pick_Up'.tr(),
@@ -2854,6 +3005,77 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                       ],
                     ),
                     const SizedBox(height: 20),
+
+
+                    if (_isUniDriverOnWayExpanded)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10.0),
+                        child: Column(
+                          children: [
+                            const Divider(
+                              height: 20,
+                              thickness: 1,
+                              indent: 20,
+                              endIndent: 20,
+                              color: ColorManager.divider,
+                            ),
+                            Text(
+                              'Wish to reschedule or Cancel this upcoming ride?',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 14,
+                              ),
+                              textAlign: TextAlign.center, // Center the text
+                            ),
+                            const SizedBox(height: 10),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                              children: [
+                                ElevatedButton(
+                                  onPressed: () {
+                                    _showRescheduleBottomSheet(context);
+                                  },
+                                  style: ElevatedButton.styleFrom(
+                                    minimumSize: const Size(126, 45),
+                                    backgroundColor: ColorManager.darkGray,
+                                    foregroundColor: ColorManager.white,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(15),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    'Reschedule'.tr(),
+                                    style: const TextStyle(fontSize: 16),
+                                  ),
+                                ),
+                                OutlinedButton(
+                                  onPressed: () {
+                                    _showCancelRideBottomSheet(context);
+                                  },
+                                  style: OutlinedButton.styleFrom(
+                                    minimumSize: const Size(126, 45),
+                                    side: const BorderSide(
+                                      color: Color(0xFF9E9E9E),
+                                    ),
+                                    foregroundColor: const Color(0xFF2C3E50),
+                                    backgroundColor: ColorManager.transparent,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(15),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    'Cancel'.tr(),
+                                    style: const TextStyle(fontSize: 16),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+
+
+
                   ],
                 ),
               ),
@@ -2862,43 +3084,6 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
       ),
     );
   }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
   ////////////////////////////////////////////////////////////////////////////////////////////
   Widget _buildSchoolBusOnWaySection() {
@@ -2967,224 +3152,219 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                 ],
               ),
             ),
-            if (_isSchoolBusOnWayExpanded)
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10.0,
-                  vertical: 10,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: DottedLine(
-                                      dashLength: 4.0,
-                                      dashGapLength: 2.0,
-                                      lineThickness: 2.0,
-                                      dashColor: ColorManager.black,
-                                    ),
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 10.0,
+                vertical: 10,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: DottedLine(
+                                    dashLength: 4.0,
+                                    dashGapLength: 2.0,
+                                    lineThickness: 2.0,
+                                    dashColor: ColorManager.black,
                                   ),
-                                  Padding(
-                                    padding: const EdgeInsets.only(left: 1.0),
-                                    child: Icon(
-                                      Icons.circle_outlined,
-                                      color: ColorManager.blue,
-                                      size: 10,
-                                    ),
-                                  ),
-                                  Expanded(
-                                    child: DottedLine(
-                                      dashLength: 4.0,
-                                      dashGapLength: 2.0,
-                                      lineThickness: 2.0,
-                                      dashColor: ColorManager.black,
-                                    ),
-                                  ),
-                                  Icon(
-                                    Icons.circle,
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.only(left: 1.0),
+                                  child: Icon(
+                                    Icons.circle_outlined,
                                     color: ColorManager.blue,
-                                    size: 8,
+                                    size: 10,
+                                  ),
+                                ),
+                                Expanded(
+                                  child: DottedLine(
+                                    dashLength: 4.0,
+                                    dashGapLength: 2.0,
+                                    lineThickness: 2.0,
+                                    dashColor: ColorManager.black,
+                                  ),
+                                ),
+                                Icon(
+                                  Icons.circle,
+                                  color: ColorManager.blue,
+                                  size: 8,
+                                ),
+                              ],
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                              ),
+                              child: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    'Pick-Up'.tr(),
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: ColorManager.darkGray,
+                                    ),
+                                  ),
+                                  Text(
+                                    'Drop_Off'.tr(),
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: ColorManager.darkGray,
+                                    ),
                                   ),
                                 ],
                               ),
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 20,
-                                ),
-                                child: Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(
-                                      'Pick-Up'.tr(),
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: ColorManager.darkGray,
-                                      ),
-                                    ),
-                                    Text(
-                                      'Drop_Off'.tr(),
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: ColorManager.darkGray,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 25),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Mohamed_Rezk'.tr(),
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: ColorManager.darkGray,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'School Bus ID: SB-789',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w300,
-                                color: ColorManager.darkGray,
-                              ),
                             ),
                           ],
                         ),
-                        const Text(
-                          'أ ب ج 1234',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.black,
-                            fontFamily: 'ArabicFont',
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 25),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Mohamed_Rezk'.tr(),
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: ColorManager.darkGray,
+                            ),
                           ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'School Bus ID: SB-789',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w300,
+                              color: ColorManager.darkGray,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const Text(
+                        'أ ب ج 1234',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black,
+                          fontFamily: 'ArabicFont',
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        GestureDetector(
-                          onTap: () {
-                            Navigator.pushNamed(
-                              context,
-                              Routes.TrackRouteUniBus,
-                            );
-                            debugPrint('Track Vehicle tapped');
-                          },
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.start,
-                            children: [
-                              Image.asset(
-                                'assets/images/png/map-pin.png',
-                                color: ColorManager.blue,
-                                width: 18,
-                                height: 20,
-                              ),
-                              const SizedBox(width: 5),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 8,
-                                ),
-                                decoration: BoxDecoration(
-                                  border: Border(
-                                    bottom: BorderSide(
-                                      color: ColorManager.blue,
-                                      width: 2,
-                                    ),
-                                  ),
-                                ),
-                                child: Text(
-                                  'Track_Vehicle'.tr(),
-                                  style: TextStyle(
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      GestureDetector(
+                        onTap: () {
+                          Navigator.pushNamed(context, Routes.TrackRouteUniBus);
+                          debugPrint('Track Vehicle tapped');
+                        },
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.start,
+                          children: [
+                            Image.asset(
+                              'assets/images/png/map-pin.png',
+                              color: ColorManager.blue,
+                              width: 18,
+                              height: 20,
+                            ),
+                            const SizedBox(width: 5),
+                            Container(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              decoration: BoxDecoration(
+                                border: Border(
+                                  bottom: BorderSide(
                                     color: ColorManager.blue,
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
+                                    width: 2,
                                   ),
                                 ),
                               ),
-                            ],
-                          ),
-                        ),
-                        Row(
-                          children: [
-                            IconButton(
-                              icon: Image.asset(
-                                'assets/images/png/chat.png',
-                                width: 42,
-                                height: 42,
-                                color: ColorManager.blue,
+                              child: Text(
+                                'Track_Vehicle'.tr(),
+                                style: TextStyle(
+                                  color: ColorManager.blue,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
-                              onPressed: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder:
-                                        (context) => const ChatDriverScreen(),
-                                  ),
-                                );
-                              },
-                            ),
-                            const SizedBox(width: 10),
-                            IconButton(
-                              icon: Image.asset(
-                                'assets/images/png/dial.png',
-                                width: 42,
-                                height: 42,
-                              ),
-                              onPressed: () async {
-                                final Uri launchUri = Uri(
-                                  scheme: 'tel',
-                                  path: _driverPhoneNumber,
-                                );
-                                if (await canLaunchUrl(launchUri)) {
-                                  await launchUrl(launchUri);
-                                } else {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        'Could not launch phone dialer.',
-                                      ),
-                                    ),
-                                  );
-                                }
-                              },
                             ),
                           ],
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    const Divider(
-                      height: 1,
-                      thickness: 2,
-                      color: ColorManager.divider,
-                    ),
-                    const SizedBox(height: 20),
+                      ),
+                      Row(
+                        children: [
+                          IconButton(
+                            icon: Image.asset(
+                              'assets/images/png/chat.png',
+                              width: 42,
+                              height: 42,
+                              color: ColorManager.blue,
+                            ),
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder:
+                                      (context) => const ChatDriverScreen(),
+                                ),
+                              );
+                            },
+                          ),
+                          const SizedBox(width: 10),
+                          IconButton(
+                            icon: Image.asset(
+                              'assets/images/png/dial.png',
+                              width: 42,
+                              height: 42,
+                            ),
+                            onPressed: () async {
+                              final Uri launchUri = Uri(
+                                scheme: 'tel',
+                                path: _driverPhoneNumber,
+                              );
+                              if (await canLaunchUrl(launchUri)) {
+                                await launchUrl(launchUri);
+                              } else {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Could not launch phone dialer.',
+                                    ),
+                                  ),
+                                );
+                              }
+                            },
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  const Divider(
+                    height: 1,
+                    thickness: 2,
+                    color: ColorManager.divider,
+                  ),
+                  const SizedBox(height: 20),
+                  if (_isSchoolBusOnWayExpanded)
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -3207,16 +3387,15 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                         ),
                       ],
                     ),
-                  ],
-                ),
+                ],
               ),
+            ),
           ],
         ),
       ),
     );
   }
 
-  // MODIFIED: This function now takes the user profile data directly.
   Widget _buildServicesSection(
     AsyncValue<user_model.User> userProfileAsyncValue,
   ) {
@@ -3237,10 +3416,8 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
           ),
         ),
         SizedBox(height: screenHeight * 0.015),
-        // We handle the async states of the user profile here.
         userProfileAsyncValue.when(
           data: (user) {
-            // Once we have the user data, we can access the subscriptions.
             final subscriptions = user.subscriptions;
             return Column(
               children: [
@@ -3295,30 +3472,22 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                   },
                 ),
                 SizedBox(height: screenHeight * 0.015),
-                if (subscriptions.schoolBus > 1)
+                if (subscriptions.schoolBus >= 1)
                   _buildServiceCard(
                     context,
                     title: 'School_Bus'.tr(),
                     imagePath: 'assets/images/png/schoolBus.png',
                     count: subscriptions.schoolBus,
                     onTap: () {
-                      if (subscriptions.schoolBus > 0) {
+
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder:
-                                (context) => const SchoolBusTrackingScreen(),
-                          ),
-                        );
-                      } else {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => SubscriptionCodeScreen(),
+                            builder: (context) => SchoolBusTrackingScreen(),
                           ),
                         );
                       }
-                    },
+
                   ),
               ],
             );

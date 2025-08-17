@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart'; // Import PrettyDioLogger
 
@@ -115,7 +116,8 @@ class SubscriptionCodeNotifier extends StateNotifier<SubscriptionCodeState> {
         final prefs = await SharedPreferences.getInstance();
         await prefs.setBool("school_tracking_enabled", true);
 
-        final subscription = Subscription.fromJson(response.data['data']['subscription']);
+        final subscription = Subscription.fromJson(
+            response.data['data']['subscription']);
 
         state = state.copyWith(
           isLoading: false,
@@ -134,7 +136,8 @@ class SubscriptionCodeNotifier extends StateNotifier<SubscriptionCodeState> {
     } on DioError catch (e) {
       String errorMessage = "An error occurred. Please try again.";
       if (e.response != null) {
-        errorMessage = e.response?.data['message'] ?? 'Server error: ${e.response?.statusCode}';
+        errorMessage = e.response?.data['message'] ??
+            'Server error: ${e.response?.statusCode}';
         print("❌ DioError Response Data: ${e.response?.data}");
         print("❌ DioError Status Code: ${e.response?.statusCode}");
       } else {
@@ -158,7 +161,6 @@ class SubscriptionCodeNotifier extends StateNotifier<SubscriptionCodeState> {
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
 
 
   Future<bool> verifySubscriptionCode(String code) async {
@@ -190,7 +192,8 @@ class SubscriptionCodeNotifier extends StateNotifier<SubscriptionCodeState> {
       print("Full API Response (verify): ${response.data}");
 
       if (response.statusCode == 201 && response.data['status'] == true) {
-        final subscription = Subscription.fromJson(response.data['data']['subscription']);
+        final subscription = Subscription.fromJson(
+            response.data['data']['subscription']);
         state = state.copyWith(subscriptionDetails: subscription);
         return true;
       } else {
@@ -203,7 +206,8 @@ class SubscriptionCodeNotifier extends StateNotifier<SubscriptionCodeState> {
     } on DioError catch (e) {
       String errorMessage = "Network or server error.";
       if (e.response != null) {
-        errorMessage = e.response?.data['message'] ?? 'Server error: ${e.response?.statusCode}';
+        errorMessage = e.response?.data['message'] ??
+            'Server error: ${e.response?.statusCode}';
         print('❌ DioError Response Data (verify): ${e.response?.data}');
         print('❌ DioError Status Code (verify): ${e.response?.statusCode}');
       } else {
@@ -229,9 +233,8 @@ class SubscriptionCodeNotifier extends StateNotifier<SubscriptionCodeState> {
   ///////////////////////////////////////////////////////
 
 
-
-
-  Future<void> onSubmit(String userCode, BuildContext context, VoidCallback onSuccessNavigation) async {
+  Future<void> onSubmit(String userCode, BuildContext context,
+      VoidCallback onSuccessNavigation) async {
     state = state.copyWith(isLoading: true, error: null, responseMessage: null);
 
     bool isValid = await verifySubscriptionCode(userCode);
@@ -248,16 +251,57 @@ class SubscriptionCodeNotifier extends StateNotifier<SubscriptionCodeState> {
     } else {
       state = state.copyWith(isLoading: false, isSuccess: false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("❌ ${state.error ?? 'Invalid or expired subscription code'}")),
+        SnackBar(content: Text(
+            "❌ ${state.error ?? 'Invalid or expired subscription code'}")),
       );
     }
   }
-
-
 
 
   Future<bool> isTrackingEnabled() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getBool("school_tracking_enabled") ?? false;
   }
+
+
+///////////////////////////////////////////////////////////////////////////////
+
+  final String _activeSubscriptionsEndpoint = '${Constants.baseUrl1}/client/subscriptions/school';
+
+
+  Future<Map<String, dynamic>> fetchAllSchoolSubscriptions() async {
+    final token = await _getToken();
+    if (token == null || token.isEmpty) {
+      throw Exception('Authentication token not found. Please log in.');
+    }
+
+    try {
+      final response = await _dio.get(
+        _activeSubscriptionsEndpoint,
+        options: Options(
+          headers: {
+            'Authorization': 'Bearer $token',
+          },
+        ),
+      );
+
+      if (response.statusCode == 200) {
+        return response.data;
+      } else {
+        throw DioException(
+          requestOptions: response.requestOptions,
+          response: response,
+          message: 'API error: ${response.statusCode}',
+        );
+      }
+    } on DioException catch (e) {
+      // Handle errors
+      rethrow;
+    }
+  }
+//////////////////////////////////////////////////////////////////
+
 }
+
+
+

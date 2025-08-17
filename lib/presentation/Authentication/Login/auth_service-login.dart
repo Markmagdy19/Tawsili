@@ -138,12 +138,12 @@ class AuthService {
     final token = await getToken();
 
     if (token == null || token.isEmpty) {
-      log('No token found in local storage. Returning false.');
+      log('validateTokenApi: No token found. Returning false.');
       return false;
     }
 
     try {
-      log('⏳ Attempting to validate token with backend...');
+      log('validateTokenApi: Attempting to validate token with backend...');
       final url = '${Constants.baseUrl1}/client/auth/validate-token';
       final response = await _dio.post(
         url,
@@ -152,29 +152,29 @@ class AuthService {
             'Authorization': 'Bearer $token',
           },
         ),
-      ).timeout(const Duration(seconds: 15)); // ADDED TIMEOUT
+      ).timeout(const Duration(seconds: 15));
 
-      log('✅ Token validation response - Status Code: ${response.statusCode}');
+      log('validateTokenApi: Response status code: ${response.statusCode}');
       if (response.statusCode == 200) {
-        log('🎉 Token is valid.');
+        log('validateTokenApi: Token is valid. Returning true.');
         return true;
       } else {
-        log('❌ Token validation failed with status: ${response.statusCode}');
+        log('validateTokenApi: Token validation failed. Unexpected status code: ${response.statusCode}. Returning false.');
         return false;
       }
     } on TimeoutException {
-      log('❌ Token validation timed out.');
+      log('validateTokenApi: Request timed out. Returning false.');
       return false;
     } on DioException catch (e) {
       if (e.response?.statusCode == 401 || e.response?.statusCode == 403) {
-        log('❌ Token is invalid or expired, deleting from local storage.');
+        log('validateTokenApi: Token invalid or expired (401/403). Deleting token and returning false.');
         await deleteTokenAndProfile();
       } else {
-        log('❌ DioException during token validation: ${e.message}');
+        log('validateTokenApi: DioException occurred. Message: ${e.message}. Status code: ${e.response?.statusCode}. Returning false.');
       }
       return false;
     } catch (e) {
-      log('❌ An unexpected error occurred during token validation: $e');
+      log('validateTokenApi: An unexpected error occurred. Error: $e. Returning false.');
       return false;
     }
   }
@@ -432,8 +432,8 @@ class AuthService {
 
   Future<void> signOut()async{
     await _firebaseAuth.signOut();
-    await logoutBackend();
     await deleteTokenAndProfile();
+    await logoutBackend();
   }
 }
 

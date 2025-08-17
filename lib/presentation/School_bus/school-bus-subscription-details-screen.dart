@@ -9,7 +9,6 @@ import 'package:tawsilii/presentation/School_bus/suscription_code_notifier.dart'
 
 
 
-// ... (imports and other code)
 
 class SchoolBusSubscriptionDetailsScreen extends ConsumerWidget {
   const SchoolBusSubscriptionDetailsScreen({super.key});
@@ -341,7 +340,7 @@ class SchoolBusSubscriptionDetailsScreen extends ConsumerWidget {
 
   String _formatTime(String dateTimeString) {
     try {
-      final DateTime dateTime = DateTime.parse(dateTimeString);
+      final DateTime dateTime = DateTime.parse(dateTimeString.replaceFirst(' ', 'T'));
       int hour = dateTime.hour;
       final String ampm = hour >= 12 ? 'PM' : 'AM';
       hour = hour % 12;

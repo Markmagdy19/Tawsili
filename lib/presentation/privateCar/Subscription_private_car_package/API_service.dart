@@ -1,8 +1,11 @@
-import 'package:pretty_dio_logger/pretty_dio_logger.dart'; // Added PrettyDioLogger import
+// API_service.dart
+
+import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart'; // Import SharedPreferences
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../app/constants.dart';
+import '../../university_bus/active_university_bus_subscription/models.dart';
 import 'models.dart';
 
 class ApiServiceDetails {
@@ -15,7 +18,7 @@ class ApiServiceDetails {
         'Accept': 'application/json',
       },
     ),
-  )..interceptors.add(PrettyDioLogger( // Pretty Dio Logger added here
+  )..interceptors.add(PrettyDioLogger(
     requestHeader: true,
     requestBody: true,
     responseBody: true,
@@ -25,15 +28,126 @@ class ApiServiceDetails {
     maxWidth: 90,
   ));
 
-  static const String _tokenKey = 'client_token'; // Key for the client token
+  static const String _tokenKey = 'client_token';
 
-  // Helper method to retrieve the token
   Future<String?> _getToken() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(_tokenKey);
   }
 
+  // Changed the return type from Future<void> to Future<Map<String, dynamic>> to match the calling function
+  Future<Map<String, dynamic>> applyVoucher(BuildContext context, String voucherCode) async {
+    const String apiUrl = '${Constants.baseUrl1}/client/vouchers/apply';
 
+    final prefs = await SharedPreferences.getInstance();
+    final clientToken = prefs.getString('client_token');
+
+    if (clientToken == null || clientToken.isEmpty) {
+      throw Exception('Client token not found. Please log in again.');
+    }
+
+    try {
+      Response response = await _dio.post(
+        apiUrl,
+        data: {
+          'code': voucherCode,
+        },
+        options: Options(
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer $clientToken',
+          },
+        ),
+      );
+
+      if (response.statusCode == 200 && response.data['status'] == true) {
+        final Map<String, dynamic> responseData = response.data['data'];
+        return {
+          'amount': responseData['amount'],
+          'type': responseData['type'],
+        };
+      } else {
+        throw Exception(response.data['message'] ?? 'Failed to apply voucher.');
+      }
+    } on DioException catch (e) {
+      if (e.response != null) {
+        // Handle Dio-specific errors, extracting a message if available
+        throw Exception(e.response?.data['message'] ?? 'Something went wrong on the server.');
+      } else {
+        // Handle network errors
+        throw Exception('Network Error: Could not connect to the server.');
+      }
+    } catch (e) {
+      // Handle any other unexpected errors
+      throw Exception('An unexpected error occurred: $e');
+    }
+  }
+
+
+  Future<String> subscribeToService(
+      BuildContext context,
+      double totalAmount,
+      String paymentMethod,
+      int packageId,
+      List<Map<String, dynamic>> addresses,
+      List<String> schedule,
+      double discount,
+      ) async {
+    const String apiUrl = '${Constants.baseUrl1}/client/subscriptions/car/submit';
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Subscribing...')),
+    );
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final clientToken = prefs.getString('client_token');
+
+      if (clientToken == null || clientToken.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+              content: Text('Client token not found. Please log in again.')),
+        );
+        throw Exception('Client token not found.');
+      }
+
+      Response response = await _dio.post(
+        apiUrl,
+        data: {
+          'package_id': packageId,
+          'schedule': schedule,
+          'addresses': addresses,
+          // Removed payment_method and discount as they are commented out in the original file,
+          // but if they are meant to be used, they should be uncommented here.
+          // 'payment_method': paymentMethod,
+          // 'discount': discount,
+        },
+        options: Options(
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer $clientToken',
+          },
+        ),
+      );
+
+      if (response.statusCode == 201 && response.data['status'] == true) {
+        // Assuming the response returns the subscription ID in a field like 'id'
+        // or a similar identifier. This part might need adjustment based on the actual API response.
+        return response.data['data']['id'].toString();
+      } else {
+        throw Exception(response.data['message'] ?? 'Failed to create subscription.');
+      }
+    } on DioException catch (e) {
+      if (e.response != null) {
+        String errorMessage = e.response?.data['message'] ?? 'Failed to process your request.';
+        throw Exception('API Error: $errorMessage');
+      } else {
+        throw Exception('Network Error: Could not connect to the server.');
+      }
+    } catch (e) {
+      throw Exception('An unexpected error occurred: $e');
+    }
+  }
 
 
   Future<Subscription>getSubscriptionDetails(String subscriptionId, ) async {
@@ -53,26 +167,58 @@ class ApiServiceDetails {
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer $clientToken',
+            'Accept-Language': 'en',
+
           },
         ),
       );
 
       if (response.statusCode == 200 && response.data['status'] == true) {
-        // Assuming the subscription data is in response.data['data']
         return Subscription.fromJson(response.data['data']);
       } else {
         throw Exception('Failed to load subscription details: ${response.data['message']}');
       }
     } on DioException catch (e) {
-      // Handle Dio-specific errors
       throw Exception('Failed to load subscription details: ${e.message}');
     } catch (e) {
-      // Handle other errors
       throw Exception('An unexpected error occurred: $e');
     }
   }
 
+  Future<UniSubscription>getUniSubscriptionDetails(String subscriptionId, ) async {
 
+    final String apiUrl = '${Constants.baseUrl1}/client/subscriptions/university/$subscriptionId';
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final clientToken = prefs.getString('client_token');
+
+      if (clientToken == null || clientToken.isEmpty) {
+        throw Exception('Client token not found. Please log in again.');
+      }
+
+      final response = await _dio.get(
+        apiUrl,
+        options: Options(
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer $clientToken',
+            'Accept-Language': 'en',
+          },
+        ),
+      );
+
+      if (response.statusCode == 200 && response.data['status'] == true) {
+        return UniSubscription.fromJson(response.data['data']);
+      } else {
+        throw Exception('Failed to load subscription details: ${response.data['message']}');
+      }
+    } on DioException catch (e) {
+      throw Exception('Failed to load subscription details: ${e.message}');
+    } catch (e) {
+      throw Exception('An unexpected error occurred: $e');
+    }
+  }
 
   Future<Subscription> fetchUniSubscriptionDetails(String id) async {
     final token = await _getToken();
@@ -85,7 +231,7 @@ class ApiServiceDetails {
       final response = await _dio.get('${Constants.baseUrl1}/client/subscriptions/university/$id',
         options: Options(
           headers: {
-            'Authorization': 'Bearer $token', // Add the Authorization header
+            'Authorization': 'Bearer $token',
           },
         ),);
 

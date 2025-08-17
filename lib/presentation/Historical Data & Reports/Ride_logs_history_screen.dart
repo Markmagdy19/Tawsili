@@ -151,19 +151,22 @@ class _RideLogsHistoryScreenState extends State<RideLogsHistoryScreen> {
 
   Widget _buildRideLogItem(
       BuildContext context, {
-        required RideLog log, // Receive the entire RideLog object
+        required RideLog log,
       }) {
     Color statusColor = log.isCompleted ? ColorManager.blue : ColorManager.red;
     IconData statusIcon = log.isCompleted ? Icons.check_circle : Icons.cancel;
     Color containerColor = log.isCompleted ? ColorManager.BlueNotification : ColorManager.redNotification;
 
-    return InkWell( // Wrap the container with InkWell for tap detection
+    // Corrected line to use the `rideDate` property from the RideLog object.
+    // The previous code had a placeholder which was causing the error.
+    String formattedDateTime = _getFormattedDateTime(log.date);
+
+    return InkWell(
       onTap: () {
-        // Navigate to the RideDetailsScreen when the item is tapped
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => RideDetailsScreen(rideLog: log), // Pass the RideLog object to the details screen
+            builder: (context) => RideDetailsScreen(rideLog: log),
           ),
         );
       },
@@ -181,7 +184,7 @@ class _RideLogsHistoryScreenState extends State<RideLogsHistoryScreen> {
             ),
           ],
         ),
-        height: 153, // Set container height to 153
+        height: 153,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -227,9 +230,10 @@ class _RideLogsHistoryScreenState extends State<RideLogsHistoryScreen> {
                           fontFamily: 'Poppins',
                         ),
                       ),
-                      const Spacer(), // Replaced SizedBox with Spacer to prevent overflow
+                      const Spacer(),
                       Text(
-                        '${log.date} ${log.time}',
+                        // Use the safely formatted string here
+                        formattedDateTime,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           fontFamily: 'Poppins',
                           color: Colors.black87,
@@ -240,7 +244,7 @@ class _RideLogsHistoryScreenState extends State<RideLogsHistoryScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 8.0), // Added SizedBox for vertical spacing
+            const SizedBox(height: 8.0),
             Row(
               children: [
                 Expanded(
@@ -272,5 +276,22 @@ class _RideLogsHistoryScreenState extends State<RideLogsHistoryScreen> {
         ),
       ),
     );
+  }
+
+// Helper function to safely parse and format date and time
+  String _getFormattedDateTime(String dateTimeString) {
+    if (dateTimeString.isEmpty) {
+      return 'N/A'; // Or any other placeholder
+    }
+    try {
+      DateTime dateTime = DateTime.parse(dateTimeString);
+      // Format the date and time as needed. For example: "Aug 04, 2025 04:00 PM"
+      String formattedDate = '${dateTime.day}/${dateTime.month}/${dateTime.year}';
+      String formattedTime = '${dateTime.hour.toString().padLeft(2, '0')}:${dateTime.minute.toString().padLeft(2, '0')}';
+      return '$formattedDate $formattedTime';
+    } catch (e) {
+      developer.log('Error parsing date string: $dateTimeString, Error: $e', name: 'RideLogsHistoryScreen');
+      return 'Invalid Date';
+    }
   }
 }

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../../resources/color_manager.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
-import '../curves&edges.dart';
 import 'api_service_complain_details.dart';
 import 'complaint_details_model.dart';
 
@@ -53,7 +52,7 @@ class _ComplaintDetailsScreenState extends State<ComplaintDetailsScreen> {
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
-          'Complaint Form',
+          'Complaint Forms',
           style: GoogleFonts.poppins(
             fontWeight: FontWeight.w600,
             color: Colors.black,

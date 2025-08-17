@@ -208,8 +208,8 @@ class _PrivateSubscriptionScreenState extends State<PrivateSubscriptionScreen> {
                               const Center(child: Text('No active subscriptions')),
                             ...activeSubscriptions.map((subscription) => SubscriptionTile(
                               title: "${subscription['service_type']?.toString().toTitleCase() ?? 'Private Car'} Plan",
-                              id: subscription['code'],
-                              code: subscription['id'],
+                              id: subscription['code'].toString(),
+                              code: subscription['id'].toString(),
                               isCancelled: false,
                             )).toList(),
                           ] else ...[ // Cancelled Subscriptions content
@@ -217,8 +217,8 @@ class _PrivateSubscriptionScreenState extends State<PrivateSubscriptionScreen> {
                               Center(child: Text('No_cancelled_subscriptions'.tr())),
                             ...cancelledSubscriptions.map((subscription) => SubscriptionTile(
                               title: "${subscription['service_type']?.toString().toTitleCase() ?? 'Private Car'} Plan",
-                              id: subscription['code'],
-                              code: subscription['id'],
+                              id: subscription['code'].toString(),
+                              code: subscription['id'].toString(),
                               isCancelled: true,
                             )).toList(),
                           ],
@@ -484,7 +484,7 @@ class HeaderSection extends StatelessWidget {
 class SubscriptionTile extends StatefulWidget {
   final String title;
   final String id;
-  final int code;
+  final String code;
   final bool isCancelled;
 
   const SubscriptionTile({
@@ -532,7 +532,7 @@ class _SubscriptionTileState extends State<SubscriptionTile> {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => CancelledSubscriptionDetailsScreen(subscriptionId: widget.id,),
+              builder: (context) => CancelledSubscriptionDetailsScreen(subscriptionId: widget.code,subscriptionCode: widget.code.toString(),),
             ),
           );
         } else {

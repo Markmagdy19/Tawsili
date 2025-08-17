@@ -8,22 +8,33 @@ import 'dart:convert'; // Import for jsonEncode
 import 'package:intl/intl.dart'; // Import for DateFormat
 
 import '../../app/constants.dart';
-import '../resources/color_manager.dart'; // Import file_picker
+import '../resources/color_manager.dart';
+import 'active_university_bus_subscription/models.dart'; // Import file_picker
+
 
 
 class UniversityBusPaymentContent extends StatefulWidget {
-  final VoidCallback onPayNow;
-  // Add the new parameters
+  final Function(UniSubscription subscription) onPayNow;
   final String pickUpAddress;
   final double pickUpLat;
   final double pickUpLng;
   final String dropOffAddress;
   final double dropOffLat;
   final double dropOffLng;
-  final String pickUpTime;
-  final String dropOffTime;
+  final String departureTime;
+  final String returnTime;
   final List<String> selectedDaysOfWeek;
-  final int packageId; // Add packageId
+  final int packageId;
+  // Add the new parameters here
+  final int departureRouteId;
+  final int departurePickUpId;
+  final int departureDropOffId;
+  final int returnRouteId;
+  final int returnPickUpId;
+  final int returnDropOffId;
+  // MODIFIED: Accept schedule maps instead of single time strings
+  final Map<String, String> departureSchedule;
+  final Map<String, String> returnSchedule;
 
   const UniversityBusPaymentContent({
     super.key,
@@ -34,10 +45,19 @@ class UniversityBusPaymentContent extends StatefulWidget {
     required this.dropOffAddress,
     required this.dropOffLat,
     required this.dropOffLng,
-    required this.pickUpTime,
-    required this.dropOffTime,
+    required this.departureTime,
+    required this.returnTime,
     required this.selectedDaysOfWeek,
     required this.packageId,
+    // Initialize the new parameters
+    required this.departureRouteId,
+    required this.departurePickUpId,
+    required this.departureDropOffId,
+    required this.returnRouteId,
+    required this.returnPickUpId,
+    required this.returnDropOffId,
+    required this.departureSchedule,
+    required this.returnSchedule,
   });
 
   @override
@@ -85,8 +105,6 @@ class _UniversityBusPaymentContentState extends State<UniversityBusPaymentConten
         return ''; // Return an empty string or handle error
     }
   }
-
-  // Method to call the API and create a subscription
   Future<void> _createSubscription() async {
     final Dio _dio = Dio(
       BaseOptions(
@@ -94,10 +112,11 @@ class _UniversityBusPaymentContentState extends State<UniversityBusPaymentConten
         maxRedirects: 5,
         headers: {
           'Content-Type': 'application/json',
-          'Accept': 'application/json',
+          'Accept':'application/json',
+          'Accept-language':'en'
         },
       ),
-    )..interceptors.add(PrettyDioLogger( // Pretty Dio Logger added here
+    )..interceptors.add(PrettyDioLogger(
       requestHeader: true,
       requestBody: true,
       responseBody: true,
@@ -107,57 +126,36 @@ class _UniversityBusPaymentContentState extends State<UniversityBusPaymentConten
       maxWidth: 90,
     ));
 
-    const String _tokenKey = 'client_token'; // Key for the client token
-
-    // Helper method to retrieve the token
+    const String _tokenKey = 'client_token';
     Future<String?> _getToken() async {
       final prefs = await SharedPreferences.getInstance();
       return prefs.getString(_tokenKey);
     }
 
-    final int departureRouteId = 1; // Replace with actual valid departure route ID
-    final int departurePickUpId = 16; // Replace with actual valid departure pick up ID
-    final int returnRouteId = 4;     // Replace with actual valid return route ID
-    final int returnPickUpId = 19;    // Replace with actual valid return pick up ID
-    final int returnDropOffId = 20;   // Replace with actual valid return drop off ID
-
-    // Parse the time and format it to "HH:mm:ss"
+    // This helper function formats time from "4:00 PM" to "16:00:00"
     String formatTime(String time) {
       try {
-        final inputFormat = DateFormat('h:mm a'); // e.g., 7:04 AM
-        final outputFormat = DateFormat('HH:mm:ss'); // e.g., 07:04:00
+        final inputFormat = DateFormat.jm(); // Use locale-aware parser
+        final outputFormat = DateFormat('HH:mm:ss');
         final dateTime = inputFormat.parse(time);
         return outputFormat.format(dateTime);
       } catch (e) {
-        // Handle the case where the time is already in HH:mm:ss format
-        final outputFormat = DateFormat('HH:mm:ss');
-        final dateTime = outputFormat.parse(time);
-        return outputFormat.format(dateTime);
+        debugPrint("Could not format time '$time'. Error: $e");
+        return time; // Return original if parsing fails
       }
     }
 
+    // Process the schedule maps to format the time values
+    final formattedDepartureSchedule = widget.departureSchedule.map(
+          (day, time) => MapEntry(day, formatTime(time)),
+    );
+    final formattedReturnSchedule = widget.returnSchedule.map(
+          (day, time) => MapEntry(day, formatTime(time)),
+    );
 
-    final formattedPickUpTime = formatTime(widget.pickUpTime);
-    final formattedDropOffTime = formatTime(widget.dropOffTime);
+    final String departureScheduleJson = jsonEncode(formattedDepartureSchedule);
+    final String returnScheduleJson = jsonEncode(formattedReturnSchedule);
 
-
-    Map<String, String> departureDays = {};
-    for (String day in widget.selectedDaysOfWeek) {
-      // Use the helper function to get the full day name
-      departureDays[_getDayFullName(day)] = formattedPickUpTime;
-    }
-
-    Map<String, String> returnDays = {};
-    for (String day in widget.selectedDaysOfWeek) {
-      // Use the helper function to get the full day name
-      returnDays[_getDayFullName(day)] = formattedDropOffTime;
-    }
-
-    final String departureScheduleJson = jsonEncode(departureDays);
-    final String returnScheduleJson = jsonEncode(returnDays);
-
-
-    // Prepare the data to be sent to the API
     final Map<String, dynamic> requestData = {
       "pick_up_address": widget.pickUpAddress,
       "pick_up_lat": widget.pickUpLat,
@@ -165,19 +163,17 @@ class _UniversityBusPaymentContentState extends State<UniversityBusPaymentConten
       "drop_off_address": widget.dropOffAddress,
       "drop_off_lat": widget.dropOffLat,
       "drop_off_lng": widget.dropOffLng,
-      "pick_up_time": widget.pickUpTime,
-      "drop_off_time": widget.dropOffTime,
       "selected_days_per_week": widget.selectedDaysOfWeek,
       "package_id": widget.packageId,
 
-      // Use the actual JSON strings and valid IDs here
       "departure_schedule": departureScheduleJson,
-      "departure_route_id": departureRouteId,
-      "departure_pick_up_id": departurePickUpId,
+      "departure_route_id": widget.departureRouteId,
+      "departure_pick_up_id": widget.departurePickUpId,
+      "departure_drop_off_id": widget.departureDropOffId,
       "return_schedule": returnScheduleJson,
-      "return_route_id": returnRouteId,
-      "return_pick_up_id": returnPickUpId,
-      "return_drop_off_id": returnDropOffId,
+      "return_route_id": widget.returnRouteId,
+      "return_pick_up_id": widget.returnPickUpId,
+      "return_drop_off_id": widget.returnDropOffId,
 
       "payment_method": _isOnlinePaymentSelected == true ? "online_payment" : "wire_transfer",
       if (_isOnlinePaymentSelected == true) ...{
@@ -189,58 +185,54 @@ class _UniversityBusPaymentContentState extends State<UniversityBusPaymentConten
         "card_cvv": _cvvController.text,
       } else if (_isOnlinePaymentSelected == false) ...{
         "wire_transfer_comment": _wireTransferCommentController.text,
-        "uploaded_file_name": _uploadedFileName, // Include the uploaded file name
-        // In a real app, you would also send the actual file.
+        "uploaded_file_name": _uploadedFileName,
       }
     };
+
     final token = await _getToken();
     if (token == null || token.isEmpty) {
       throw Exception('Authentication token not found. Please log in.');
     }
+
     try {
-      // Make the POST request
       final Response response = await _dio.post(
         '${Constants.baseUrl1}/client/subscriptions/university/submit',
         data: requestData,
         options: Options(
-          headers: {
-            'Authorization': 'Bearer $token', // Add the Authorization header
-          },
+          headers: {'Authorization': 'Bearer $token', 'Accept':'application/json', 'Accept-language':'en'},
         ),
       );
 
-      // Print the response data
-      print('Subscription API Response: ${response.data}');
-
-      // You can also show a success message to the user
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Subscription created successfully! Check console for details.')),
-      );
-
-      // Call the onPayNow callback to expand the next tile
-      widget.onPayNow();
-
-
-    } on DioException catch (e) {
-
-      if (e.response != null) {
-        print('Subscription API Error Response Data: ${e.response?.data}');
-        print('Subscription API Error Response Headers: ${e.response?.headers}');
-        print('Subscription API Error Response Request Options: ${e.response?.requestOptions}');
-      } else {
-
-        print('Subscription API Error Request: ${e.requestOptions}');
-        print('Subscription API Error Message: ${e.message}');
+      debugPrint('Subscription API Response: ${response.data}');
+      if (mounted) {
+        if (response.data['status'] == true) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Subscription created successfully!')),
+          );
+          // MODIFIED: Parse the response data and pass the UniSubscription object
+          final UniSubscription subscription = UniSubscription.fromJson(response.data['data']);
+          widget.onPayNow(subscription); // This line now correctly passes the object
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Failed to create subscription: ${response.data['message']}')),
+          );
+        }
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to create subscription: ${e.message}')),
-      );
+    } on DioException catch (e) {
+      final errorMessage = e.response?.data['message'] ?? e.message;
+      debugPrint('Subscription API Error Response Data: ${e.response?.data}');
+      if(mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to create subscription: $errorMessage')),
+        );
+      }
     } catch (e) {
-      // Handle any other unexpected errors
-      print('An unexpected error occurred: $e');
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('An unexpected error occurred: $e')),
-      );
+      debugPrint('An unexpected error occurred: $e');
+      if(mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('An unexpected error occurred: $e')),
+        );
+      }
     }
   }
 

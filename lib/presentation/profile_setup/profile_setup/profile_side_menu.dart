@@ -8,7 +8,6 @@ import '../../resources/color_manager.dart';
 import '../../resources/language/language_manager.dart';
 import '../../resources/language/language_notifier.dart';
 import '../../resources/routes_manager.dart';
-import 'profile_Notifier.dart';
 
 class ProfileSideMenu extends ConsumerStatefulWidget {
   const ProfileSideMenu({super.key});
@@ -550,7 +549,6 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                         onTap: () async {
                           Dialogs.showProgressBar(context);
                           try {
-                            // Call the signOut method which now includes logoutBackend()
                             await ref.read(authServiceProvider).signOut();
                             if (context.mounted) {
                               Navigator.pop(context); // Dismiss the progress bar

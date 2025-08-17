@@ -11,10 +11,10 @@ import 'package:tawsilii/presentation/university_bus/API/route-api-service.dart'
 import '../Home/Home_screen.dart';
 import '../base/Navigation_Bottom/navigation_bottom.dart';
 import '../privateCar/Subscription_private_car_package/API_service.dart';
-import '../privateCar/Subscription_private_car_package/models.dart';
 import '../resources/color_manager.dart';
 import 'API/package-API.dart';
 import 'Days&Destination.dart';
+import 'active_university_bus_subscription/models.dart';
 import 'final_confirmation_content_university-bus.dart';
 
 
@@ -46,6 +46,7 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
 
   String _pickUpAddress = '';
   String _dropOffAddress = '';
+  // These are no longer the primary source for time and can be removed if not used elsewhere.
   String _pickUpTime = '';
   String _dropOffTime = '';
   List<String> _selectedDaysPerWeek = [];
@@ -61,13 +62,27 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
   int? _packageId;
   List<Package>? _availablePackages;
 
-  Future<Subscription>? _subscriptionFuture;
+  // MODIFIED: Changed the Future type from Subscription to UniSubscription
+  Future<UniSubscription>? _subscriptionFuture;
   final ApiServiceDetails _apiService = ApiServiceDetails();
   final UniversityBusApiService _universityBusApiService = UniversityBusApiService();
 
   int _selectedIndex = 0;
 
   final ScrollController _scrollController = ScrollController();
+
+  // State variables for route and schedule details
+  int? _departureRouteId;
+  int? _departurePickUpId;
+  int? _departureDropOffId;
+  int? _returnRouteId;
+  int? _returnPickUpId;
+  int? _returnDropOffId;
+
+  // MODIFIED: Added state variables to hold the selected schedules
+  Map<String, String> _departureSchedule = {};
+  Map<String, String> _returnSchedule = {};
+
 
   @override
   void initState() {
@@ -161,14 +176,15 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
     });
   }
 
-  void _goToFinalConfirmation() {
+  // MODIFIED: This function now accepts the UniSubscription object
+  void _goToFinalConfirmation(UniSubscription subscription) {
     setState(() {
       _isPaymentCompleted = true;
       _isFinalConfirmationExpanded = true;
       _isPaymentExpanded = false;
       _isSubscriptionPlanExpanded = false;
       _isRoutePickUpPointConfirmationExpanded = false;
-      _subscriptionFuture = _apiService.fetchUniSubscriptionDetails(_packageId.toString());
+      _subscriptionFuture = Future.value(subscription);
       _hideUIElements = false;
     });
   }
@@ -213,7 +229,7 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
         ),
         title:  Text(
           'University_Bus_Service'.tr(),
-          style: TextStyle(
+          style: const TextStyle(
             color: Colors.black,
             fontWeight: FontWeight.bold,
             fontSize: 25,
@@ -375,19 +391,31 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
                 selectedRoute: _selectedRoute,
               )
                   : RouteTimeConfirmationContent(
-                onNext: (List<Point> points) {
+                // MODIFIED: This onNext callback now captures all the necessary data
+                onNext: (Map<String, Object> data) {
                   setState(() {
                     _isRouteTimeConfirmationComplete = true;
                     _isRoutePickUpPointConfirmationExpanded = true;
                     _isRouteTimeConfirmationExpanded = false;
                     _isCustomizingRouteTime = false;
-                    _selectedRoutePoints = points;
+
+                    // Store all the IDs and schedules from the returned map
+                    _departureRouteId = data['departureRouteId'] as int?;
+                    _departurePickUpId = data['departurePickUpId'] as int?;
+                    _departureDropOffId = data['departureDropOffId'] as int?;
+                    _returnRouteId = data['returnRouteId'] as int?;
+                    _returnPickUpId = data['returnPickUpId'] as int?;
+                    _returnDropOffId = data['returnDropOffId'] as int?;
+
+                    _departureSchedule = data['departureSchedule'] as Map<String, String>;
+                    _returnSchedule = data['returnSchedule'] as Map<String, String>;
+                    _selectedRoutePoints = data['points'] as List<Point>;
+
                   });
                 },
                 pickUpAddress: _pickUpAddress,
                 dropOffAddress: _dropOffAddress,
                 onChangeDestination: _changeDaysDestination,
-                // CORRECTED: The callback function signature has been fixed to match the expected parameters.
                 onCustomize: (int? selectedRoute, String pickUpAddress, List<String> selectedDays) {
                   setState(() {
                     _isCustomizingRouteTime = true;
@@ -479,20 +507,29 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
                   _isPaymentExpanded = !_isPaymentExpanded;
                 });
               },
+              // The onPayNow callback is now a function that accepts UniSubscription
               content: UniversityBusPaymentContent(
                 onPayNow: _goToFinalConfirmation,
                 pickUpAddress: _pickUpAddress,
-                pickUpLat: _pickUpLat ?? 0.0,
-                pickUpLng: _pickUpLng ?? 0.0,
                 dropOffAddress: _dropOffAddress,
-                dropOffLat: _dropOffLat ?? 0.0,
-                dropOffLng: _dropOffLng ?? 0.0,
-                pickUpTime: _pickUpTime,
-                dropOffTime: _dropOffTime,
+                pickUpLat: _pickUpLat ?? 0,
+                pickUpLng: _pickUpLng ?? 0,
+                dropOffLat: _dropOffLat ?? 0,
+                dropOffLng: _dropOffLng ?? 0,
                 selectedDaysOfWeek: _selectedDaysPerWeek,
                 packageId: _packageId ?? 0,
+                departureRouteId: _departureRouteId ?? 0,
+                departurePickUpId: _departurePickUpId ?? 0,
+                departureDropOffId: _departureDropOffId ?? 0,
+                returnRouteId: _returnRouteId ?? 0,
+                returnPickUpId: _returnPickUpId ?? 0,
+                returnDropOffId: _returnDropOffId ?? 0,
+
+                departureSchedule: _departureSchedule,
+                returnSchedule: _returnSchedule, departureTime: _pickUpTime, returnTime: _dropOffTime,
               ),
             ),
+
             const SizedBox(height: 7.0),
             _buildServiceStep(
               title: 'Final Confirmation',
@@ -527,7 +564,7 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
               },
 
               content: _isFinalConfirmationExpanded && _subscriptionFuture != null
-                  ? FutureBuilder<Subscription>(
+                  ? FutureBuilder<UniSubscription>( // MODIFIED: Change the FutureBuilder type
                 future: _subscriptionFuture,
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
@@ -587,7 +624,7 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
               children: [
                 Text(
                   'For_an_easy_booking_process'.tr(),
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w500,
                     color: Colors.black87,
@@ -595,7 +632,7 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
                 ),
                 Text(
                   'Continue_with_the_following_steps'.tr(),
-                  style: TextStyle(
+                  style:  TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                     color: ColorManager.black,
@@ -643,9 +680,13 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
                   onTap: onTap,
                   child: Row(
                     children: [
-                      SizedBox(
+                      Container(
                         width: 24,
                         height: 24,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: isCompleted ? Colors.blue : Colors.white,
+                        ),
                         child: isCompleted
                             ? const Center(
                           child: Icon(
@@ -654,10 +695,10 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
                             color: Colors.white,
                           ),
                         )
-                            : Center(
+                            : const Center(
                           child: Icon(
                             Icons.circle,
-                            size: 30,
+                            size: 25,
                             color: Colors.white,
                           ),
                         ),

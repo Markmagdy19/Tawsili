@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:tawsilii/presentation/privateCar/Subscription_private_car_package/subscription_screen.dart';
 import '../complaint/curves&edges.dart';
-import '../privateCar/Subscription_private_car_package/cancelled_subscription/cancelled_subscription_details.dart';
 import '../resources/color_manager.dart';
 import 'API/subscription_api.dart';
 import 'active_university_bus_subscription/active-subscription.dart';
+import 'active_university_bus_subscription/cancelled_uni_bus_subscription_details.dart';
 import 'university_bus_subscription_screen.dart';
 import 'package:easy_localization/easy_localization.dart';
 
@@ -534,7 +534,7 @@ class _SubscriptionTileState extends State<SubscriptionTile> {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) =>  CancelledSubscriptionDetailsScreen(subscriptionId: widget.id,),
+              builder: (context) =>  CancelledSubscriptionUniDetailsScreen(subscriptionId: widget.id,),
             ),
           );
         } else {
@@ -571,7 +571,7 @@ class _SubscriptionTileState extends State<SubscriptionTile> {
             children: [
               Text("Subscription_ID_No".tr()),
               Text(
-                widget.id,
+                widget.code,
                 style: TextStyle(color: ColorManager.darkGray, fontWeight: FontWeight.bold),
               ),
             ],

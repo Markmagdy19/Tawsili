@@ -1,9 +1,6 @@
-// Days&Destination.dart
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart'; // Import Riverpod
-import '../map/private/search_location_screen_priv_car.dart';
 import '../map/uni/search_location_screen_uni_bus.dart';
 import '../privateCar/PrivateCar_subscription/location-provider.dart'; // This is the correct import for locationProvider
 import '../privateCar/PrivateCar_subscription/subscribe_plan_Private_car.dart';
@@ -329,7 +326,7 @@ class _DaysDestinationContentState extends ConsumerState<DaysDestinationContent>
             await Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (context) => const SearchLocationScreen(),
+                builder: (context) => const SearchLocationUniScreen(),
               ),
             );
           },

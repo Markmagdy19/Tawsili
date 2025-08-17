@@ -24,8 +24,6 @@ class SubscriptionData {
   SubscriptionData({required this.subscription});
 
   factory SubscriptionData.fromJson(Map<String, dynamic> json) {
-    // Directly parse the incoming JSON as a Subscription object
-    // as the API response 'data' field directly contains the subscription details.
     return SubscriptionData(
       subscription: Subscription.fromJson(json),
     );
@@ -43,6 +41,7 @@ class Subscription {
   final double subscriptionFees;
   final double discount;
   final double total;
+  final String? cancelledAt;
 
   Subscription({
     required this.id,
@@ -55,20 +54,23 @@ class Subscription {
     required this.subscriptionFees,
     required this.discount,
     required this.total,
+    this.cancelledAt,
   });
 
   factory Subscription.fromJson(Map<String, dynamic> json) {
-    var addressesList = json['addresses'] as List;
-    List<Address> addresses =
-    addressesList.map((i) => Address.fromJson(i as Map<String, dynamic>)).toList();
+    // Directly access the 'addresses' list from the JSON.
+    final List<dynamic> addressesJson = json['addresses'] as List<dynamic>;
+    List<Address> addresses = addressesJson.map((i) =>
+        Address.fromJson(i as Map<String, dynamic>)).toList();
 
-    var weekdaysList = json['weekdays'] as List;
-    List<String> weekdays =
-    weekdaysList.map((i) => i.toString()).toList();
+    // Directly access the 'weekdays' list from the JSON.
+    final List<dynamic> weekdaysJson = json['weekdays'] as List<dynamic>;
+    List<String> weekdays = weekdaysJson.map((i) => i as String).toList();
 
-    var timeList = json['time'] as List;
-    List<TimeEntry> timeEntries =
-    timeList.map((i) => TimeEntry.fromJson(i as Map<String, dynamic>)).toList();
+    // Directly access the 'time' list from the JSON.
+    final List<dynamic> timeJson = json['time'] as List<dynamic>;
+    List<TimeEntry> timeEntries = timeJson.map((i) =>
+        TimeEntry.fromJson(i as Map<String, dynamic>)).toList();
 
     return Subscription(
       id: json['id'] as int,
@@ -78,23 +80,24 @@ class Subscription {
       addresses: addresses,
       weekdays: weekdays,
       time: timeEntries,
-      subscriptionFees: (json['subscription_fees'] as num).toDouble(),
-      discount: (json['discount'] as num).toDouble(),
-      total: (json['total'] as num).toDouble(),
+      subscriptionFees: (json['subscription_fees'] ?? 0).toDouble(),
+      discount: (json['discount'] ?? 0).toDouble(),
+      total: (json['total'] ?? 0).toDouble(),
+      cancelledAt: json['cancelled_at'] as String?,
     );
   }
 }
 
 class Address {
   final int id;
-  final String? title; // This can be null
+  final String? title;
   final String address;
   final double lng;
   final double lat;
 
   Address({
     required this.id,
-    this.title, // Made optional
+    this.title,
     required this.address,
     required this.lng,
     required this.lat,
@@ -103,10 +106,10 @@ class Address {
   factory Address.fromJson(Map<String, dynamic> json) {
     return Address(
       id: json['id'] as int,
-      title: json['label'] as String?, // Use 'label' from API response and make it nullable
+      title: json['label'] as String?,
       address: json['address'] as String,
-      lng: (json['longitude'] as num).toDouble(), // Use 'longitude' from API response
-      lat: (json['latitude'] as num).toDouble(), // Use 'latitude' from API response
+      lng: (json['longitude'] as num?)?.toDouble() ?? 0.0,
+      lat: (json['latitude'] as num?)?.toDouble() ?? 0.0,
     );
   }
 }

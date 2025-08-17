@@ -15,6 +15,8 @@ class LocationState {
   final double selectedDropOffLat;
   final double selectedDropOffLng;
   final String? selectedDropOffTitle;
+  final String? selectedPickUpID; // Added selectedPickUpID
+  final String? selectedDropOffID; // Added selectedDropOffID
   final LocationType? currentLocationTypeBeingSet;
 
   LocationState({
@@ -26,6 +28,8 @@ class LocationState {
     this.selectedDropOffLat = 0.0,
     this.selectedDropOffLng = 0.0,
     this.selectedDropOffTitle,
+    this.selectedPickUpID, // Updated constructor
+    this.selectedDropOffID, // Updated constructor
     this.currentLocationTypeBeingSet,
   });
 
@@ -38,6 +42,8 @@ class LocationState {
     double? selectedDropOffLat,
     double? selectedDropOffLng,
     String? selectedDropOffTitle,
+    String? selectedPickUpID, // Updated copyWith
+    String? selectedDropOffID, // Updated copyWith
     LocationType? currentLocationTypeBeingSet,
   }) {
     return LocationState(
@@ -51,6 +57,8 @@ class LocationState {
       selectedDropOffLat: selectedDropOffLat ?? this.selectedDropOffLat,
       selectedDropOffLng: selectedDropOffLng ?? this.selectedDropOffLng,
       selectedDropOffTitle: selectedDropOffTitle ?? this.selectedDropOffTitle,
+      selectedPickUpID: selectedPickUpID ?? this.selectedPickUpID, // Updated copyWith
+      selectedDropOffID: selectedDropOffID ?? this.selectedDropOffID, // Updated copyWith
       currentLocationTypeBeingSet:
       currentLocationTypeBeingSet ?? this.currentLocationTypeBeingSet,
     );
@@ -61,22 +69,24 @@ class LocationNotifier extends StateNotifier<LocationState> {
   LocationNotifier() : super(LocationState());
 
   void setPickUpLocation(String address, double lat, double lng,
-      {String? title}) {
+      {String? title, String? id}) {
     state = state.copyWith(
       selectedPickUpAddress: address,
       selectedPickUpLat: lat,
       selectedPickUpLng: lng,
       selectedPickUpTitle: title,
+      selectedPickUpID: id,
     );
   }
 
   void setDropOffLocation(String address, double lat, double lng,
-      {String? title}) {
+      {String? title, String? id}) {
     state = state.copyWith(
       selectedDropOffAddress: address,
       selectedDropOffLat: lat,
       selectedDropOffLng: lng,
       selectedDropOffTitle: title,
+      selectedDropOffID: id,
     );
   }
 
@@ -93,7 +103,6 @@ final locationProvider = StateNotifierProvider<LocationNotifier, LocationState>(
       (ref) => LocationNotifier(),
 );
 
-// New providers for fetching addresses
 class Address {
   final int id;
   final String address;
@@ -116,7 +125,6 @@ class Address {
     );
   }
 }
-
 
 class AddressApiService {
   final Dio _dio = Dio(
@@ -168,7 +176,6 @@ class AddressApiService {
       );
 
       if (response.statusCode == 200) {
-        // Access the 'data' key and then the 'addresses' key
         final List<dynamic> addressJson = response.data['data']['addresses'];
         return addressJson.map((json) => Address.fromJson(json)).toList();
       } else {
@@ -180,16 +187,10 @@ class AddressApiService {
   }
 }
 
-
 final addressListProvider = FutureProvider<List<Address>>((ref) async {
   final apiService = AddressApiService();
   return apiService.fetchAddresses();
 });
-
-
-
-
-
 
 class Package {
   final int id;
@@ -207,12 +208,7 @@ class Package {
   }
 }
 
-
-
-
-
 class PackageApiService {
-
   final Dio _dio = Dio(
     BaseOptions(
       baseUrl: Constants.baseUrl1,
@@ -263,14 +259,12 @@ class PackageApiService {
       if (response.statusCode == 200) {
         final jsonResponse = response.data;
 
-        // Check if the response structure matches your JSON example.
         if (jsonResponse['status'] == true &&
             jsonResponse['data'] != null &&
             jsonResponse['data']['packages'] is List) {
           final List<
               dynamic> packageListJson = jsonResponse['data']['packages'];
 
-          // Map the list of JSON objects to a list of Package objects.
           return packageListJson
               .map((json) => Package.fromJson(json))
               .toList();
@@ -278,12 +272,10 @@ class PackageApiService {
           throw Exception('Invalid data structure in API response');
         }
       } else {
-        // Handle non-200 status codes.
         throw Exception(
             'Failed to load packages. Status code: ${response.statusCode}');
       }
     } on DioException catch (e) {
-      // Handle Dio-specific errors (e.g., network issues, timeouts).
       if (e.response != null) {
         print('DioError response data: ${e.response!.data}');
         print('DioError response headers: ${e.response!.headers}');
@@ -295,13 +287,10 @@ class PackageApiService {
       throw Exception(
           'Failed to connect to the API. Check your network connection.');
     } catch (e) {
-      // Handle any other general exceptions.
       throw Exception('An unexpected error occurred: $e');
     }
   }
-
 }
-
 
 final packageListProvider = FutureProvider<List<Package>>((ref) async {
   final apiService = PackageApiService();

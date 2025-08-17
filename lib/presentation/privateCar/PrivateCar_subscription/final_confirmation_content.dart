@@ -1,7 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:tawsilii/presentation/privateCar/Subscription_private_car_package/API_service.dart';
 import '../../resources/color_manager.dart';
+import '../Subscription_private_car_package/API_service.dart';
 import '../Subscription_private_car_package/models.dart';
 
 
@@ -10,10 +10,10 @@ class FinalConfirmationContent extends StatefulWidget {
   final VoidCallback onDone;
 
   const FinalConfirmationContent({
-    Key? key,
+    super.key,
     required this.subscriptionId,
     required this.onDone,
-  }) : super(key: key);
+  });
 
   @override
   _FinalConfirmationContentState createState() => _FinalConfirmationContentState();
@@ -21,7 +21,6 @@ class FinalConfirmationContent extends StatefulWidget {
 
 class _FinalConfirmationContentState extends State<FinalConfirmationContent> {
   late Future<Subscription> _subscriptionFuture;
-  // Instantiating the ApiService to call the method
   final ApiServiceDetails _apiService = ApiServiceDetails();
 
   @override
@@ -172,8 +171,6 @@ class _FinalConfirmationContentState extends State<FinalConfirmationContent> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-
-
         Expanded(
           child: RichText(
             text: TextSpan(
@@ -187,7 +184,6 @@ class _FinalConfirmationContentState extends State<FinalConfirmationContent> {
                   text: 'Your_Payment_for_Private_Car_Monthly_Subscription_is_now_still_Pending'.tr(),
                   style: TextStyle(fontWeight: FontWeight.w700,fontSize: 16,color: ColorManager.blue,fontFamily: 'Poppins'),
                 ),
-
               ],
             ),
           ),
@@ -195,6 +191,7 @@ class _FinalConfirmationContentState extends State<FinalConfirmationContent> {
       ],
     );
   }
+
   Widget _buildSubscriptionDetailsSection(String subscriptionId, String subscriptionDate, String renewalDate) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -255,15 +252,13 @@ class _FinalConfirmationContentState extends State<FinalConfirmationContent> {
           indent: 0,
           endIndent: 20,
           color: ColorManager.divider,
-        ),        _buildDetailRow('Subscription_Date'.tr(), subscriptionDate, Colors.black, isBold: true),
+        ),
+        _buildDetailRow('Subscription_Date'.tr(), subscriptionDate, Colors.black, isBold: true),
         SizedBox(height: 8,),
         _buildDetailRow('Renewal_Date'.tr(), renewalDate, Colors.grey,),
       ],
     );
   }
-
-
-
 
   Widget _buildSubscriptionPlanDetailsSection(String pickUpAddress, String dropOffAddress, List<String> selectedDays) {
     return Column(
@@ -279,7 +274,7 @@ class _FinalConfirmationContentState extends State<FinalConfirmationContent> {
         ),
         const SizedBox(height: 15),
         _buildSectionTitle('Destination'.tr()),
-        _buildDashedText('Pick_Up $pickUpAddress'.tr()),
+        _buildDashedText(pickUpAddress, dropOffAddress),
         const Divider(
           height: 35,
           thickness: 1,
@@ -288,7 +283,6 @@ class _FinalConfirmationContentState extends State<FinalConfirmationContent> {
           color: ColorManager.divider,
         ),
         _buildSectionTitle('Selected_Days'.tr()),
-
         ...selectedDays.map((day) => _buildWeekDayItem(day)),
       ],
     );
@@ -361,7 +355,7 @@ class _FinalConfirmationContentState extends State<FinalConfirmationContent> {
     );
   }
 
-  Widget _buildDashedText(String text) {
+  Widget _buildDashedText(String pickUpAddress, String dropOffAddress) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4.0),
       child:
@@ -405,14 +399,27 @@ class _FinalConfirmationContentState extends State<FinalConfirmationContent> {
                     color:ColorManager.black,
                   ),
                 ),
-
-                const SizedBox(height: 25),
+                Text(
+                  pickUpAddress,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: ColorManager.black,
+                  ),
+                ),
+                const SizedBox(height: 10),
                 Text(
                   'Drop_off'.tr(),
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
                     color:ColorManager.black,
+                  ),
+                ),
+                Text(
+                  dropOffAddress,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: ColorManager.black,
                   ),
                 ),
               ],

@@ -1,20 +1,27 @@
-// location_confirmation.dart
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:tawsilii/presentation/resources/color_manager.dart'; // Ensure this import is correct
+import 'package:tawsilii/presentation/resources/color_manager.dart';
+
+// The custom callback type is good as is.
+typedef LocationConfirmationCallback = void Function({
+required String pickUpID,
+required String dropOffID,
+});
 
 class LocationConfirmationContent extends StatelessWidget {
   final String pickUpAddress;
-  final double pickUpLat; // Still keeping these in case they are used elsewhere in the data model
-  final double pickUpLng; // Still keeping these in case they are used elsewhere in the data model
+  final double pickUpLat;
+  final double pickUpLng;
   final String dropOffAddress;
-  final double dropOffLat; // Still keeping these in case they are used elsewhere in the data model
-  final double dropOffLng; // Still keeping these in case they are used elsewhere in the data model
+  final double dropOffLat;
+  final double dropOffLng;
   final String pickUpTime;
   final String dropOffTime;
   final List<String> selectedDaysPerWeek;
-  final VoidCallback onConfirm;
-  final double totalSubscriptionFees; // New parameter for total fees
+  final String pickUpID; // <-- 1. Add this field
+  final String dropOffID; // <-- 2. Add this field
+  final LocationConfirmationCallback onConfirm;
+  final double totalSubscriptionFees;
 
   const LocationConfirmationContent({
     Key? key,
@@ -27,8 +34,10 @@ class LocationConfirmationContent extends StatelessWidget {
     required this.pickUpTime,
     required this.dropOffTime,
     required this.selectedDaysPerWeek,
+    required this.pickUpID, // <-- 3. Add to constructor
+    required this.dropOffID, // <-- 4. Add to constructor
     required this.onConfirm,
-    required this.totalSubscriptionFees, // Initialize new parameter
+    required this.totalSubscriptionFees,
   }) : super(key: key);
 
   @override
@@ -36,9 +45,9 @@ class LocationConfirmationContent extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(height: 15.0),
+        const SizedBox(height: 15.0),
         _buildSectionTitle('Destination'.tr()),
-        _buildDestinationDashedText(pickUpAddress, dropOffAddress), // Updated destination section
+        _buildDestinationDashedText(pickUpAddress, dropOffAddress),
         const Divider(
           height: 35,
           thickness: 1,
@@ -47,7 +56,7 @@ class LocationConfirmationContent extends StatelessWidget {
           color: ColorManager.divider,
         ),
         _buildSectionTitle('Selected_Days'.tr()),
-        ...selectedDaysPerWeek.map((day) => _buildWeekDayItem(day)), // Use selectedDaysPerWeek here
+        ...selectedDaysPerWeek.map((day) => _buildWeekDayItem(day)),
         const Divider(
           height: 35,
           thickness: 1,
@@ -59,9 +68,9 @@ class LocationConfirmationContent extends StatelessWidget {
         _buildTimeDetailRow('Pick_Up_Time'.tr(), pickUpTime, Icons.circle_outlined),
         _buildTimeDetailRow('Drop_Off_Time'.tr(), dropOffTime, Icons.circle),
         const SizedBox(height: 25.0),
-        _buildNoteSection(), // Add the Note section
+        _buildNoteSection(),
         const SizedBox(height: 25.0),
-        _buildTotalSubscriptionFees(totalSubscriptionFees), // Add total fees section
+        _buildTotalSubscriptionFees(totalSubscriptionFees),
         const SizedBox(height: 40.0),
         _buildConfirmButton(context),
       ],
@@ -82,7 +91,6 @@ class LocationConfirmationContent extends StatelessWidget {
     );
   }
 
-  // Modified Destination section with dashed line and two addresses
   Widget _buildDestinationDashedText(String pickUpAddress, String dropOffAddress) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4.0),
@@ -91,19 +99,19 @@ class LocationConfirmationContent extends StatelessWidget {
         children: [
           Column(
             children: [
-              SizedBox(height: 5,),
-              Icon(
+              const SizedBox(height: 5,),
+               Icon(
                 Icons.circle_outlined,
                 color: ColorManager.black,
                 size: 10,
               ),
               SizedBox(
-                height: 40, // Height for the dashed line
+                height: 40,
                 child: CustomPaint(
                   painter: DashedLinePainter(),
                 ),
               ),
-              Icon(
+               Icon(
                 Icons.circle,
                 color: ColorManager.black,
                 size: 10,
@@ -117,7 +125,7 @@ class LocationConfirmationContent extends StatelessWidget {
               children: [
                 Text(
                   'Pick_Up_Point'.tr(),
-                  style: TextStyle(
+                  style:  TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
                     color: ColorManager.black,
@@ -130,10 +138,10 @@ class LocationConfirmationContent extends StatelessWidget {
                     color: Colors.black,
                   ),
                 ),
-                const SizedBox(height: 10), // Space between addresses
+                const SizedBox(height: 10),
                 Text(
                   'Drop_Off'.tr(),
-                  style: TextStyle(
+                  style:  TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
                     color: ColorManager.black,
@@ -154,13 +162,12 @@ class LocationConfirmationContent extends StatelessWidget {
     );
   }
 
-  // New widget to display each weekday with a check icon (copied from final_confirmation_content)
   Widget _buildWeekDayItem(String day) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4.0),
       child: Row(
         children: [
-          Icon(Icons.check, size: 18, color: ColorManager.blue), // Check icon
+          Icon(Icons.check, size: 18, color: ColorManager.blue),
           const SizedBox(width: 8),
           Text(
             day,
@@ -171,7 +178,6 @@ class LocationConfirmationContent extends StatelessWidget {
     );
   }
 
-  // Modified helper widget for time details with icons and right-aligned time (copied from final_confirmation_content)
   Widget _buildTimeDetailRow(String label, String value, IconData icon) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4.0),
@@ -180,20 +186,20 @@ class LocationConfirmationContent extends StatelessWidget {
           Icon(
             icon,
             color: ColorManager.black,
-            size: 10, // Adjust size as needed
+            size: 10,
           ),
           const SizedBox(width: 8),
           Text(
-            label, // The label stays on the left
+            label,
             style: const TextStyle(
               fontSize: 14,
               color: Colors.black,
               fontWeight: FontWeight.normal,
             ),
           ),
-          const Spacer(), // This pushes the next widget to the end
+          const Spacer(),
           Text(
-            value, // The time value is pushed to the right
+            value,
             style: const TextStyle(
               fontSize: 14,
               color: Colors.black,
@@ -205,14 +211,13 @@ class LocationConfirmationContent extends StatelessWidget {
     );
   }
 
-  // Widget for the "Note!" section
   Widget _buildNoteSection() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           'Note!'.tr(),
-          style: TextStyle(
+          style: const TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.bold,
             color: Colors.black87,
@@ -220,8 +225,8 @@ class LocationConfirmationContent extends StatelessWidget {
         ),
         const SizedBox(height: 5),
         Text(
-          'The Driver will wait only 10 mins'.tr(), // Placeholder text
-          style: TextStyle(
+          'The Driver will wait only 10 mins'.tr(),
+          style: const TextStyle(
             fontSize: 14,
             color: Colors.black54,
           ),
@@ -230,14 +235,13 @@ class LocationConfirmationContent extends StatelessWidget {
     );
   }
 
-  // Widget for "Total Subscription Fees"
   Widget _buildTotalSubscriptionFees(double fees) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
           'Total_Subscription_Fees'.tr(),
-          style: TextStyle(
+          style: const TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.bold,
             color: Colors.black,
@@ -245,7 +249,7 @@ class LocationConfirmationContent extends StatelessWidget {
         ),
         Text(
           '${fees.toStringAsFixed(2)} SAR',
-          style: TextStyle(
+          style: const TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.bold,
             color: Colors.black,
@@ -258,7 +262,10 @@ class LocationConfirmationContent extends StatelessWidget {
   Widget _buildConfirmButton(BuildContext context) {
     return Center(
       child: ElevatedButton(
-        onPressed: onConfirm,
+        onPressed: () {
+          // Now, use the actual IDs passed to the widget
+          onConfirm(pickUpID: pickUpID, dropOffID: dropOffID); // <-- 5. Use the real IDs
+        },
         style: ElevatedButton.styleFrom(
           backgroundColor: ColorManager.blue,
           shape: RoundedRectangleBorder(
@@ -279,7 +286,6 @@ class LocationConfirmationContent extends StatelessWidget {
   }
 }
 
-// Custom Painter for the dashed line (copied from final_confirmation_content)
 class DashedLinePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {

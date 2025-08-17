@@ -68,6 +68,8 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
   Widget build(BuildContext context) {
     print('DEBUG: [WelcomeScreen] build called. Current _selectedLanguage for UI: $_selectedLanguage');
     final localeNotifier = ref.read(localeProvider.notifier);
+
+
     final userProfileAsyncValue = ref.watch(userProfileProvider);
     final profileUpdateNotifier = ref.read(profileUpdateNotifierProvider.notifier);
     final profileUpdateState = ref.watch(profileUpdateNotifierProvider);

@@ -2,7 +2,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:tawsilii/presentation/resources/color_manager.dart';
 import 'package:intl/intl.dart';
-import '../../privateCar/cancel-private-car-subscription/cancel subscription_screen.dart';
 import '../../privateCar/cancel-private-car-subscription/cancel_confirmation_screen.dart';
 import 'api_service.dart';
 import 'models.dart';

@@ -90,7 +90,6 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
     super.dispose();
   }
 
-  // --- Complaint Form Logic ---
   void _checkFormValidity() {
     setState(() {
       _isSubmitButtonEnabled =

@@ -169,15 +169,16 @@ class SubscriptionApi {
         'Accept': 'application/json',
       },
     ),
-  )..interceptors.add(PrettyDioLogger( // Pretty Dio Logger added here
-    requestHeader: true,
-    requestBody: true,
-    responseBody: true,
-    responseHeader: false,
-    error: true,
-    compact: true,
-    maxWidth: 90,
-  ));
+  )
+    ..interceptors.add(PrettyDioLogger( // Pretty Dio Logger added here
+      requestHeader: true,
+      requestBody: true,
+      responseBody: true,
+      responseHeader: false,
+      error: true,
+      compact: true,
+      maxWidth: 90,
+    ));
 
   static const String _tokenKey = 'client_token'; // Key for the client token
 
@@ -195,12 +196,11 @@ class SubscriptionApi {
     // Add other service types as needed
   };
 
-  // Method to fetch ride logs from the API
   Future<List<subscriptionHistorie>> getRideLogs({
     DateTime? dateFrom,
     DateTime? dateTo,
-    String? serviceType, // This will be the string like 'Private Car'
-    String? period, // 'Today', 'This Week', 'This Month'
+    String? serviceType,
+    String? period,
   }) async {
     // Prepare query parameters
     Map<String, dynamic> queryParams = {};
@@ -208,19 +208,17 @@ class SubscriptionApi {
     if (period != null) {
       DateTime now = DateTime.now();
       DateTime startDate;
-      DateTime endDate = DateTime(now.year, now.month, now.day, 23, 59, 59); // End of today
+      DateTime endDate = DateTime(now.year, now.month, now.day, 23, 59, 59);
 
       if (period == 'Today') {
         startDate = DateTime(now.year, now.month, now.day);
       } else if (period == 'This Week') {
-        // Calculate start of the week (assuming Monday is the first day of the week)
         startDate = now.subtract(Duration(days: now.weekday - 1));
         startDate = DateTime(startDate.year, startDate.month, startDate.day);
       } else if (period == 'This Month') {
         startDate = DateTime(now.year, now.month, 1);
       } else {
-        // Fallback or no specific period filter
-        startDate = DateTime(2000); // A very old date if no specific period is chosen
+        startDate = DateTime(2000);
       }
       dateFrom = startDate;
       dateTo = endDate;
@@ -228,7 +226,6 @@ class SubscriptionApi {
 
     // Add date range parameters if provided
     if (dateFrom != null) {
-      // Format date to 'YYYY-MM-DD' as typically expected by APIs
       queryParams['date_from'] = DateFormat('yyyy-MM-dd').format(dateFrom);
     }
     if (dateTo != null) {
@@ -239,51 +236,50 @@ class SubscriptionApi {
       queryParams['service_type_id'] = _serviceTypeToIdMap[serviceType];
     }
 
-    // Get the client token
     final token = await _getToken();
     if (token == null || token.isEmpty) {
       throw Exception('Authentication token not found. Please log in.');
     }
 
     try {
-
+      // The Dio library automatically appends the queryParameters to the URL.
+      // So, you should remove the hardcoded query parameters from the URL string.
       final response = await _dio.get(
-        '${Constants.baseUrl1}/client/subscriptions/history?page=1&date_from=2025-07-15&date_to=2025-07-22&service_type_id=1',
+        '${Constants.baseUrl1}/client/subscriptions/history',
         queryParameters: queryParams,
         options: Options(
           headers: {
-            'Authorization': 'Bearer $token', // Add the Authorization header
+            'Authorization': 'Bearer $token',
           },
         ),
       );
 
       if (response.statusCode == 200) {
-
         final Map<String, dynamic> responseBody = response.data;
 
-        if (responseBody.containsKey('data') && responseBody['data'].containsKey('subscriptions')) {
-          final List<dynamic> subscriptionsData = responseBody['data']['subscriptions'];
-          return subscriptionsData.map((json) => subscriptionHistorie.fromJson(json)).toList();
+        if (responseBody.containsKey('data') &&
+            responseBody['data'].containsKey('subscriptions')) {
+          final List<
+              dynamic> subscriptionsData = responseBody['data']['subscriptions'];
+          return subscriptionsData.map((json) =>
+              subscriptionHistorie.fromJson(json)).toList();
         } else {
-          throw Exception('API response structure is unexpected: Missing "data" or "subscriptions" key.');
+          throw Exception(
+              'API response structure is unexpected: Missing "data" or "subscriptions" key.');
         }
       } else {
-        // Handle non-200 status codes
         throw Exception('Failed to load ride logs: ${response.statusCode}');
       }
     } on DioException catch (e) {
-      // Handle Dio-specific errors (e.g., network issues, timeouts)
       if (e.response != null) {
-        // Server responded with an error status
-        print('Dio error: ${e.response?.statusCode} - ${e.response?.statusMessage}');
+        print('Dio error: ${e.response?.statusCode} - ${e.response
+            ?.statusMessage}');
         throw Exception('Server error: ${e.response?.statusMessage}');
       } else {
-        // Request failed before receiving a response
         print('Dio error: ${e.message}');
         throw Exception('Network error: ${e.message}');
       }
     } catch (e) {
-      // Handle any other unexpected errors
       print('An unexpected error occurred: $e');
       throw Exception('An unexpected error occurred: $e');
     }

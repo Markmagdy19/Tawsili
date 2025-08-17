@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../privateCar/Subscription_private_car_package/models.dart';
 import '../resources/color_manager.dart';
+import 'active_university_bus_subscription/models.dart';
 
 
 class FinalConfirmationContentUniversityBus extends StatelessWidget {
-  final Subscription subscription;
+  final UniSubscription subscription;
   final VoidCallback onDone;
 
   const FinalConfirmationContentUniversityBus({
@@ -14,7 +14,7 @@ class FinalConfirmationContentUniversityBus extends StatelessWidget {
     required this.onDone,
   });
 
-  // Helper function to format date strings (copied from subscription_details.dart)
+
   String _formatDate(String dateTimeString) {
     try {
       DateTime dateTime = DateTime.parse(dateTimeString);
@@ -31,7 +31,7 @@ class FinalConfirmationContentUniversityBus extends StatelessWidget {
     }
   }
 
-  // Helper function to get month name (copied from subscription_details.dart)
+  // Helper function to get month name
   String _getMonthName(int month) {
     switch (month) {
       case 1: return 'January';
@@ -50,44 +50,37 @@ class FinalConfirmationContentUniversityBus extends StatelessWidget {
     }
   }
 
-  // Helper function to format time strings (copied from subscription_details.dart)
-  String _formatTime(String dateTimeString) {
+  // Helper function to format time strings
+  String _formatTime(String timeString) {
+    // The schedule map contains "day": "HH:MM" format.
+    // We can assume it's a 24-hour format and convert it.
     try {
-      DateTime dateTime = DateTime.parse(dateTimeString);
-      String period = dateTime.hour < 12 ? 'AM' : 'PM';
-      int hour = dateTime.hour % 12;
-      if (hour == 0) hour = 12;
-      String minute = dateTime.minute.toString().padLeft(2, '0');
-      return '$hour:$minute $period';
+      final parts = timeString.split(':');
+      final hour = int.parse(parts[0]);
+      final minute = int.parse(parts[1]);
+      final period = hour < 12 ? 'AM' : 'PM';
+      final formattedHour = hour % 12 == 0 ? 12 : hour % 12;
+      final formattedMinute = minute.toString().padLeft(2, '0');
+      return '$formattedHour:$formattedMinute $period';
     } catch (e) {
-      return dateTimeString;
+      return timeString;
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    // Determine pick-up and drop-off addresses/times
-    // This assumes specific address IDs or order. Adjust logic if needed.
-    // For simplicity, let's assume the first address in the list is pick-up
-    // and the second is drop-off, if available.
-    String pickUpAddress = subscription.addresses.isNotEmpty
-        ? subscription.addresses.first.address
+    // Access data from the UniSubscription model
+    final departureRoute = subscription.departureRoute;
+    final returnRoute = subscription.returnRoute;
+
+    final departureAddress = departureRoute.points.isNotEmpty
+        ? departureRoute.points.first.address
         : 'N/A';
-    String dropOffAddress = subscription.addresses.length > 1
-        ? subscription.addresses[1].address
+    final returnAddress = returnRoute.points.isNotEmpty
+        ? returnRoute.points.first.address
         : 'N/A';
 
-    String pickUpTime = subscription.time.isNotEmpty
-        ? _formatTime(subscription.time.first.time)
-        : 'N/A';
-    String dropOffTime = subscription.time.length > 1
-        ? _formatTime(subscription.time[1].time)
-        : 'N/A';
-
-    // Modify this to directly pass the list of weekdays for the new layout
-    List<String> formattedDays = subscription.weekdays.map((day) =>
-    day.substring(0, 1).toUpperCase() + day.substring(1)).toList();
-
+    final weekdays = departureRoute.schedule.keys.toList();
 
     return Container(
       decoration: BoxDecoration(
@@ -110,7 +103,6 @@ class FinalConfirmationContentUniversityBus extends StatelessWidget {
             _formatDate(subscription.subscriptionDate),
             _formatDate(subscription.subscriptionRenewalDate),
           ),
-
           const Divider(
             height: 35,
             thickness: 1,
@@ -119,15 +111,12 @@ class FinalConfirmationContentUniversityBus extends StatelessWidget {
             color: ColorManager.divider,
           ),
           _buildSubscriptionPlanDetailsSection(
-            pickUpAddress,
-            dropOffAddress,
-            formattedDays, // Pass the list of formatted days
+            departureAddress,
+            returnAddress,
+            departureRoute,
+            returnRoute,
+            weekdays,
           ),
-          const SizedBox(height: 20),
-          // _buildScheduledRideSection( // This section is replaced by the content in _buildSubscriptionPlanDetailsSection
-          //   pickUpTime,
-          //   dropOffTime,
-          // ),
           const SizedBox(height: 20),
           _buildSubscriptionPaidAmountSection(
             '${subscription.total.toStringAsFixed(2)} SAR',
@@ -139,6 +128,8 @@ class FinalConfirmationContentUniversityBus extends StatelessWidget {
       ),
     );
   }
+
+  // Existing helper widgets remain largely the same, but access new properties.
 
   Widget _buildSuccessMessage() {
     return Row(
@@ -154,7 +145,7 @@ class FinalConfirmationContentUniversityBus extends StatelessWidget {
               ),
               children: [
                 TextSpan(
-                  text: 'Your Payment for Private Car Monthly Subscription is now still Pending.',
+                  text: 'Your Payment for University Bus Subscription is now still Pending.',
                   style: TextStyle(fontWeight: FontWeight.w700,fontSize: 16,color: ColorManager.blue,fontFamily: 'Poppins'),
                 ),
               ],
@@ -164,6 +155,7 @@ class FinalConfirmationContentUniversityBus extends StatelessWidget {
       ],
     );
   }
+
   Widget _buildSubscriptionDetailsSection(String subscriptionId, String subscriptionDate, String renewalDate) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -173,7 +165,7 @@ class FinalConfirmationContentUniversityBus extends StatelessWidget {
           children: [
             SizedBox(height: 20),
             Image.asset(
-              'assets/images/png/Shape.png', // Assuming this asset exists and is the document icon
+              'assets/images/png/Shape.png',
               width: 25.6,
               height: 33,
               color: ColorManager.black,
@@ -202,7 +194,7 @@ class FinalConfirmationContentUniversityBus extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 17), // Added spacing
+        const SizedBox(height: 17),
         Text('University Bus Service',style: TextStyle(color: ColorManager.darkGray,fontSize: 16,fontWeight: FontWeight.w700),),
         const Divider(
           height: 35,
@@ -210,21 +202,29 @@ class FinalConfirmationContentUniversityBus extends StatelessWidget {
           indent: 20,
           endIndent: 20,
           color: ColorManager.divider,
-        ),        _buildDetailRow('Subscription ID No.', subscriptionId, Colors.black, isBold: true), // isBold set to false as per image
+        ),
+        _buildDetailRow('Subscription ID No.', subscriptionId, Colors.black, isBold: true),
         const Divider(
           height: 35,
           thickness: 1,
           indent: 20,
           endIndent: 20,
           color: ColorManager.divider,
-        ),        _buildDetailRow('Subscription Date', subscriptionDate, Colors.black, isBold: true), // isBold set to false as per image
+        ),
+        _buildDetailRow('Subscription Date', subscriptionDate, Colors.black, isBold: true),
         SizedBox(height: 8,),
-        _buildDetailRow('Renewal Date', renewalDate, Colors.grey, isBold: false), // isBold set to false as per image
+        _buildDetailRow('Renewal Date', renewalDate, Colors.grey, isBold: false),
       ],
     );
   }
 
-  Widget _buildSubscriptionPlanDetailsSection(String pickUpAddress, String dropOffAddress, List<String> selectedDays) {
+  Widget _buildSubscriptionPlanDetailsSection(
+      String departureAddress,
+      String returnAddress,
+      RouteDetails departureRoute,
+      RouteDetails returnRoute,
+      List<String> weekdays,
+      ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -237,25 +237,38 @@ class FinalConfirmationContentUniversityBus extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 15),
-        _buildSectionTitle('Destination'),
-        _buildLocationDetails(pickUpAddress, dropOffAddress), // Combined pick-up and drop-off
+
         const Divider(
           height: 35,
           thickness: 1,
           indent: 20,
           endIndent: 20,
           color: ColorManager.divider,
-        ),        _buildSectionTitle('Selected Days & Times'),
-        // Use a loop to call _buildWeekDayItem for each day
-        _buildWeekDayItem('Sundays', '9:00 AM', '3:30 PM'),
-        _buildWeekDayItem('Mondays', '10:00 AM', '4:30 PM'),
-        _buildWeekDayItem('Tuesdays', '8:00 AM', '2:30 PM'),
-        _buildWeekDayItem('Wednesdays', '10:00 AM', '3:30 PM'),
+        ),
+
+        _buildSectionTitle('Destination'),
+        _buildLocationDetails(departureAddress, returnAddress, departureRoute.name),
+        const Divider(
+          height: 35,
+          thickness: 1,
+          indent: 20,
+          endIndent: 20,
+          color: ColorManager.divider,
+        ),
+        _buildSectionTitle('Selected Days & Times'),
+        ...weekdays.map((day) {
+          final formattedDay = day.substring(0, 1).toUpperCase() + day.substring(1);
+          final departureTime = departureRoute.schedule[day] ?? 'N/A';
+          final returnTime = returnRoute.schedule[day] ?? 'N/A';
+          return _buildWeekDayItem(
+            formattedDay,
+            _formatTime(departureTime),
+            _formatTime(returnTime),
+          );
+        }).toList(),
       ],
     );
   }
-
-  // Removed _buildScheduledRideSection as its content is now part of _buildSubscriptionPlanDetailsSection
 
   Widget _buildSubscriptionPaidAmountSection(String paidAmount, String paymentMethod) {
     return Column(
@@ -311,7 +324,7 @@ class FinalConfirmationContentUniversityBus extends StatelessWidget {
     );
   }
 
-  Widget _buildLocationDetails(String pickUpAddress, String dropOffAddress) {
+  Widget _buildLocationDetails(String pickUpAddress, String dropOffAddress, String routeName) {
     return Column(
       children: [
         Row(
@@ -343,16 +356,16 @@ class FinalConfirmationContentUniversityBus extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Location#1 lorem ipsum dolor sit amet...',
+                    pickUpAddress,
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.bold,
                       color:ColorManager.black,
                     ),
                   ),
-                  const SizedBox(height: 25), // Adjusted spacing
+                  const SizedBox(height: 25),
                   Text(
-                    'Location#2 lorem ipsum dolor sit amet...',
+                    dropOffAddress,
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.bold,
@@ -364,18 +377,13 @@ class FinalConfirmationContentUniversityBus extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 10), // Spacing after locations
+        const SizedBox(height: 10),
         Row(
           children: [
             Image.asset('assets/images/png/route.png', width: 18, height: 18, color: ColorManager.black),
-            // Icon(
-            //   Icons.alt_route, // Icon for route
-            //   color: ColorManager.black,
-            //   size: 18,
-            // ),
             const SizedBox(width: 8),
             Text(
-              'Route 2: lorem ipsum dolor sit amet',
+              routeName,
               style: const TextStyle(fontSize: 13, color: Colors.black, fontWeight: FontWeight.bold),
             ),
             const Divider(
@@ -391,7 +399,6 @@ class FinalConfirmationContentUniversityBus extends StatelessWidget {
     );
   }
 
-  // Modified widget to display each weekday with check icon and times
   Widget _buildWeekDayItem(String day, String departureTime, String returnTime) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4.0),
@@ -399,7 +406,7 @@ class FinalConfirmationContentUniversityBus extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.check, size: 18, color: ColorManager.black), // Check icon
+              Icon(Icons.check, size: 18, color: ColorManager.black),
               const SizedBox(width: 8),
               Text(
                 day,
@@ -408,7 +415,7 @@ class FinalConfirmationContentUniversityBus extends StatelessWidget {
             ],
           ),
           Padding(
-            padding: const EdgeInsets.only(left: 26.0), // Align times with the text above
+            padding: const EdgeInsets.only(left: 26.0),
             child: Column(
               children: [
                 _buildTimeDetailRow('Departure', departureTime,('assets/images/png/Departure.png') ),
@@ -416,22 +423,22 @@ class FinalConfirmationContentUniversityBus extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 10), // Spacing between days
+          const SizedBox(height: 10),
         ],
       ),
     );
   }
 
-  Widget _buildTimeDetailRow(String label, String value, String imagePath) { // Changed IconData icon to String imagePath
+  Widget _buildTimeDetailRow(String label, String value, String imagePath) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4.0),
       child: Row(
         children: [
-          Image.asset( // Replaced Icon with Image.asset
+          Image.asset(
             imagePath,
-            width: 10, // Set desired width
-            height: 10, // Set desired height
-            color: ColorManager.black, // Apply color if your image is a monochrome icon
+            width: 10,
+            height: 10,
+            color: ColorManager.black,
           ),
           const SizedBox(width: 8),
           Text(
@@ -480,13 +487,12 @@ class FinalConfirmationContentUniversityBus extends StatelessWidget {
   }
 }
 
-// Custom Painter for Dashed Line (from the original code, assuming it exists)
 class DashedLinePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     double dashWidth = 5, dashSpace = 3, startY = 0;
     final paint = Paint()
-      ..color = ColorManager.black // Use ColorManager.black for the dashed line
+      ..color = ColorManager.black
       ..strokeWidth = 1;
     while (startY < size.height) {
       canvas.drawLine(Offset(0, startY), Offset(0, startY + dashWidth), paint);

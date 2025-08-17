@@ -14,7 +14,7 @@ class RoutePickUpPointConfirmationContent extends StatefulWidget {
   final String dropOffTime;
   final List<String> selectedDaysPerWeek;
   final VoidCallback onConfirm;
-  final List<Point> points; // New required parameter
+  final List<Point> points;
 
   const RoutePickUpPointConfirmationContent({
     super.key,
@@ -24,7 +24,7 @@ class RoutePickUpPointConfirmationContent extends StatefulWidget {
     required this.dropOffTime,
     required this.selectedDaysPerWeek,
     required this.onConfirm,
-    required this.points, // Initialize the new parameter
+    required this.points,
   });
 
   @override
@@ -38,7 +38,7 @@ class _RoutePickUpPointConfirmationContentState
   String _selectedPickUpPointName = '';
   GoogleMapController? _mapController;
   BitmapDescriptor? _userLocationIcon;
-  BitmapDescriptor? _busStartIcon; // New variable for the bus icon
+  BitmapDescriptor? _busStartIcon;
   final Map<String, BitmapDescriptor> _customStopIcons = {};
 
   List<LatLng> _busRoutePoints = [];
@@ -47,9 +47,13 @@ class _RoutePickUpPointConfirmationContentState
   @override
   void initState() {
     super.initState();
+    // --- DIAGNOSTIC LINE ---
+    // Check your debug console for this message when the map screen loads.
+    debugPrint("--- MAP SCREEN: Received ${widget.points.length} points. ---");
+
     _processRoutePoints();
     _loadCustomMarkerIcon();
-    _loadBusMarkerIcon(); // Load the bus icon
+    _loadBusMarkerIcon();
     _loadAllStopIcons();
     if (_busStops.isNotEmpty) {
       _selectedPickUpPoint = _busStops[0]['location'];
@@ -58,18 +62,18 @@ class _RoutePickUpPointConfirmationContentState
   }
 
   void _processRoutePoints() {
-    // Use the points from the widget instead of hardcoded data
-    _busRoutePoints = widget.points.map((point) => LatLng(point.lat, point.lng)).toList();
-    _busStops = widget.points.map((point) {
-      return {
-        'name': point.address,
-        'location': LatLng(point.lat, point.lng),
-        'iconAsset': 'assets/images/png/pick-up-point.png',
-        'time': '${point.duration} mins',
-      };
-    }).toList();
+    _busRoutePoints =
+        widget.points.map((point) => LatLng(point.lat, point.lng)).toList();
+    _busStops =
+        widget.points.map((point) {
+          return {
+            'name': point.address,
+            'location': LatLng(point.lat, point.lng),
+            'iconAsset': 'assets/images/png/pick-up-point.png',
+            'time': '${point.duration} mins',
+          };
+        }).toList();
   }
-
 
   Future<void> _loadBusMarkerIcon() async {
     try {
@@ -78,7 +82,7 @@ class _RoutePickUpPointConfirmationContentState
         'assets/images/png/map_bus.png',
       );
       setState(() {
-        _busStartIcon = busIcon; // Assign the bus icon to the new variable
+        _busStartIcon = busIcon;
       });
     } catch (e) {
       debugPrint("Failed to load user location marker icon: $e");
@@ -112,9 +116,7 @@ class _RoutePickUpPointConfirmationContentState
               size: Size(5500, 5500),
             );
           } else {
-            imageConfiguration = const ImageConfiguration(
-              size: Size(30, 5),
-            );
+            imageConfiguration = const ImageConfiguration(size: Size(30, 5));
           }
 
           final BitmapDescriptor customIcon =
@@ -142,10 +144,9 @@ class _RoutePickUpPointConfirmationContentState
         Marker(
           markerId: const MarkerId('busRouteStart'),
           position: _busRoutePoints.first,
-          icon: _busStartIcon ?? // Use the new bus icon variable here
-              BitmapDescriptor.defaultMarkerWithHue(
-                BitmapDescriptor.hueBlue,
-              ),
+          icon:
+          _busStartIcon ??
+              BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueBlue),
           infoWindow: const InfoWindow(title: 'BUS Route Start'),
         ),
       );
@@ -154,10 +155,9 @@ class _RoutePickUpPointConfirmationContentState
         Marker(
           markerId: const MarkerId('dropOffPoint'),
           position: _busRoutePoints.last,
-          icon: _userLocationIcon ??
-              BitmapDescriptor.defaultMarkerWithHue(
-                BitmapDescriptor.hueRed,
-              ),
+          icon:
+          _userLocationIcon ??
+              BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed),
           infoWindow: const InfoWindow(title: 'Drop-Off'),
         ),
       );
@@ -167,13 +167,10 @@ class _RoutePickUpPointConfirmationContentState
       Marker(
         markerId: const MarkerId('userLocation'),
         position: const LatLng(30.110357, 31.377417),
-        icon: _userLocationIcon ??
-            BitmapDescriptor
-                .defaultMarker,
+        icon: _userLocationIcon ?? BitmapDescriptor.defaultMarker,
         infoWindow: const InfoWindow(title: 'Your Location'),
       ),
     );
-
 
     for (var stop in _busStops) {
       final LatLng stopLocation = stop['location'];
@@ -185,7 +182,8 @@ class _RoutePickUpPointConfirmationContentState
           markerId: MarkerId(stopName),
           position: stopLocation,
 
-          icon: _customStopIcons[stopName] ??
+          icon:
+          _customStopIcons[stopName] ??
               (isSelected
                   ? BitmapDescriptor.defaultMarkerWithHue(
                 BitmapDescriptor.hueCyan,
@@ -234,7 +232,8 @@ class _RoutePickUpPointConfirmationContentState
             borderRadius: BorderRadius.circular(15.0),
             child: GoogleMap(
               initialCameraPosition: CameraPosition(
-                target: _busRoutePoints.isNotEmpty
+                target:
+                _busRoutePoints.isNotEmpty
                     ? _busRoutePoints[0]
                     : const LatLng(0, 0),
                 zoom: 13.0,
@@ -281,29 +280,28 @@ class _RoutePickUpPointConfirmationContentState
                 _selectedPickUpPointName.isNotEmpty
                     ? _busStops.firstWhere(
                       (stop) => stop['location'] == _selectedPickUpPoint,
-                  orElse: () => {
-                    'time': 'Not Selected'
-                  } as Map<String, Object>,
-                )['time'] as String
+                  orElse:
+                      () =>
+                  {'time': 'Not Selected'}
+                  as Map<String, Object>,
+                )['time']
+                as String
                     : 'Not Selected',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                   color: ColorManager.blue,
                 ),
-              )
+              ),
             ],
           ),
         ),
         const SizedBox(height: 30),
         Center(
           child: ElevatedButton(
-            onPressed:
-            _selectedPickUpPoint != null
-                ? () {
+            onPressed: () {
               widget.onConfirm();
-            }
-                : null,
+            },
             style: ElevatedButton.styleFrom(
               backgroundColor: ColorManager.blue,
               shape: RoundedRectangleBorder(

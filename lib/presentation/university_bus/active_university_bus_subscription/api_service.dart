@@ -14,6 +14,7 @@ class ApiServicesUniBus {
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
+        'Accept-language': 'en'
       },
     ),
   )..interceptors.add(PrettyDioLogger(
@@ -69,6 +70,7 @@ class ApiServicesUniBus {
         options: Options(
           headers: {
             'Authorization': 'Bearer $token',
+            'Accept-language': 'en'
           },
         ),
       );
@@ -131,6 +133,8 @@ class FetchUniBusApiServiceDetails {
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
+        'Accept-language': 'en'
+
       },
     ),
   )..interceptors.add(PrettyDioLogger(
@@ -161,6 +165,8 @@ class FetchUniBusApiServiceDetails {
         options: Options(
           headers: {
             'Authorization': 'Bearer $token',
+            'Accept-language': 'en'
+
           },
         ),
       );
@@ -192,6 +198,8 @@ class FetchUniBusApiServiceDetails {
         options: Options(
           headers: {
             'Authorization': 'Bearer $token',
+            'Accept-language': 'en'
+
           },
         ),
       );

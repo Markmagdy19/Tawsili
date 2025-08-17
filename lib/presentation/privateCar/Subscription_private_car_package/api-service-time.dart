@@ -49,17 +49,24 @@ class ApiServices {
       ),
     );
   }
+/////////////////////////////////////////////////////
 
 
 
-  Future<String> fetchUpcomingRideTime(String subscriptionCode) async {
+
+  Future<String> fetchPrivUpcomingRideTime(String ID) async {
 
     final token = await _getToken();
     if (token == null || token.isEmpty) {
       throw Exception('Authentication token not found. Please log in.');
     }
 
-    final String rescheduleActiveSubscriptionsEndpoint = '${Constants.baseUrl1}/client/subscriptions/university/rides/';
+    // Get the current date and time
+    final now = DateTime.now();
+    // Format the current date to 'yyyy-MM-dd HH:mm:ss'
+    final formattedDate = DateFormat('yyyy-MM-dd HH:mm:ss').format(now);
+
+    final String rescheduleActiveSubscriptionsEndpoint = '${Constants.baseUrl1}/client/subscriptions/car/rides/$ID/upcoming?current_date=$formattedDate';
 
     try {
 
@@ -79,7 +86,7 @@ class ApiServices {
         if (subscriptionsList != null && subscriptionsList.isNotEmpty) {
 
           final Map<String, dynamic>? targetSubscription = subscriptionsList.firstWhere(
-                (sub) => sub['code'] == subscriptionCode,
+                (sub) => sub['Id'] == ID,
             orElse: () => null, // Return null if no matching subscription is found
           );
 
@@ -107,7 +114,7 @@ class ApiServices {
             }
           }
         }
-        return 'Time not available';
+        return '7:00 AM';
       } else {
         // API returned a non-200 status code.
         throw DioException(
@@ -131,6 +138,108 @@ class ApiServices {
       return 'Failed to get time due to unexpected error.'; // Generic error message for other exceptions.
     }
   }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+//////////////////////////////////////////////////////////
+
+
+
+//   Future<String> fetchUpcomingRideTime(String subscriptionCode) async {
+//
+//     final token = await _getToken();
+//     if (token == null || token.isEmpty) {
+//       throw Exception('Authentication token not found. Please log in.');
+//     }
+//
+//     final String rescheduleActiveSubscriptionsEndpoint = '${Constants.baseUrl1}/client/subscriptions/university/rides/';
+//
+//     try {
+//
+//       final response = await _dio.get(rescheduleActiveSubscriptionsEndpoint,   options: Options(
+//         headers: {
+//           'Authorization': 'Bearer $token', // Add the Authorization header
+//         },
+//       ),);
+//
+//       if (response.statusCode == 200) {
+//         final Map<String, dynamic> responseData = response.data;
+//
+//
+//         final Map<String, dynamic>? dataWrapper = responseData['data'];
+//         final List<dynamic>? subscriptionsList = dataWrapper?['subscriptions'];
+//
+//         if (subscriptionsList != null && subscriptionsList.isNotEmpty) {
+//
+//           final Map<String, dynamic>? targetSubscription = subscriptionsList.firstWhere(
+//                 (sub) => sub['code'] == subscriptionCode,
+//             orElse: () => null, // Return null if no matching subscription is found
+//           );
+//
+//           if (targetSubscription != null && targetSubscription.containsKey('time')) {
+//             final List<dynamic>? times = targetSubscription['time'];
+//
+//             if (times != null && times.isNotEmpty) {
+//
+//               final Map<String, dynamic>? timeEntryForAddressId2 = times.firstWhere(
+//                     (timeMap) => timeMap['address_id'] == 2, // Changed back to 2
+//                 orElse: () => null, // Return null if no entry with address_id 2 is found
+//               );
+//
+//               if (timeEntryForAddressId2 != null) {
+//                 final String? dateTimeString = timeEntryForAddressId2['time'] as String?;
+//
+//                 if (dateTimeString != null && dateTimeString.isNotEmpty) {
+//                   // Parse the full date-time string.
+//                   final DateTime parsedDateTime = DateTime.parse(dateTimeString);
+//
+//                   // Format to only show the clock time (e.g., "04:00 PM").
+//                   return DateFormat('hh:mm a').format(parsedDateTime);
+//                 }
+//               }
+//             }
+//           }
+//         }
+//         return 'Time not available';
+//       } else {
+//         // API returned a non-200 status code.
+//         throw DioException(
+//           requestOptions: response.requestOptions,
+//           response: response,
+//           message: 'API error: ${response.statusCode}',
+//         );
+//       }
+//     } on DioException catch (e) {
+//       // Handle Dio-specific errors like network issues or server responses with errors.
+//       if (e.response != null) {
+//         print('DioError: Server responded with status ${e.response?.statusCode} and data: ${e.response?.data}');
+//         return 'Server error: ${e.response?.statusCode}'; // Return a user-friendly server error message.
+//       } else {
+//         print('DioError: Network or request error: ${e.message}');
+//         return 'Network error: ${e.message}'; // Return a user-friendly network error message.
+//       }
+//     } catch (e) {
+//       // Catch any other unexpected errors during parsing or execution.
+//       print('An unexpected error occurred: $e');
+//       return 'Failed to get time due to unexpected error.'; // Generic error message for other exceptions.
+//     }
+//   }
+
+
+
 //////////////////////////////////////////////////////////////////
 
 
@@ -226,9 +335,9 @@ class ApiServices {
     if (token == null || token.isEmpty) {
       throw Exception('Authentication token not found. Please log in.');
     }
+///client/subscriptions/university/routes/$ID
 
-
-    final String availableTimesEndpoint = '${Constants.baseUrl1}/client/subscriptions/university/routes/$ID';
+    final String availableTimesEndpoint = '${Constants.baseUrl1}/client/subscriptions/car/rides/$ID/active';
 
     try {
       final response = await _dio.get(
@@ -274,8 +383,8 @@ class ApiServices {
       throw Exception('Authentication token not found. Please log in.');
     }
 
-    // Define the API endpoint for rescheduling
-    final String rescheduleEndpoint = '${Constants.baseUrl1}/client/subscriptions/car/$subscriptionId/reschedule'; // Adjust this endpoint as needed
+
+    final String rescheduleEndpoint = '${Constants.baseUrl1}/client/subscriptions/car/rides/$subscriptionId/reschedule'; // Adjust this endpoint as needed
 
     try {
       final response = await _dio.post(

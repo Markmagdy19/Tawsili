@@ -1,11 +1,11 @@
+// route_time_confirmation.dart
 import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../../resources/color_manager.dart';
 import '../API/route-api-service.dart';
 
 class RouteTimeConfirmationContent extends StatefulWidget {
-
-  final Function(List<Point>) onNext;
+  final Function(Map<String, Object>) onNext;
   final String pickUpAddress;
   final String dropOffAddress;
   final VoidCallback onChangeDestination;
@@ -40,16 +40,17 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
   bool _isAvaliableReturnExpanded = false;
   int? _selectedDepartureRoute;
   int? _selectedReturnRoute;
-  final Map<int, String?> _selectedDepartureTimes = {};
-  final Map<int, String?> _selectedReturnTimes = {};
+
+  final Map<int, Map<String, String?>> _selectedDepartureTimes = {};
+  final Map<int, Map<String, String?>> _selectedReturnTimes = {};
 
   bool _isLoading = true;
   String? _errorMessage;
   List<Routes> _departureRoutes = [];
   List<Routes> _returnRoutes = [];
 
-  // Assuming this variable holds the selected points, which will be passed to onNext
-  List<Point> _selectedPoints = [];
+  // This list will now exclusively hold the points for the selected DEPARTURE route.
+  List<Point> _selectedDeparturePoints = [];
 
   final RouteApiService _routeApiService = RouteApiService();
 
@@ -67,24 +68,7 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
 
     try {
       final daysForApi = widget.selectedDaysPerWeek.map((day) {
-        switch (day.toLowerCase()) {
-          case 'mon':
-            return 'monday';
-          case 'tue':
-            return 'tuesday';
-          case 'wed':
-            return 'wednesday';
-          case 'thu':
-            return 'thursday';
-          case 'fri':
-            return 'friday';
-          case 'sat':
-            return 'saturday';
-          case 'sun':
-            return 'sunday';
-          default:
-            return day;
-        }
+        return _abbreviatedToFullDayName(day.toLowerCase());
       }).toList();
 
       final response = await _routeApiService.fetchUniversityRoutes(
@@ -92,16 +76,15 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
         pickUpLng: widget.pickUpLng,
         dropOffLat: widget.dropOffLat,
         dropOffLng: widget.dropOffLng,
-        days: daysForApi, // Use the corrected list of full day names
+        days: daysForApi,
       );
       setState(() {
         _departureRoutes = response.departureRoutes;
         _returnRoutes = response.returnRoutes;
         _isLoading = false;
-        // Assuming you populate _selectedPoints from the fetched routes.
-        // For example, if you want to use the first route as a default:
         if (_departureRoutes.isNotEmpty) {
-          _selectedPoints = _departureRoutes.first.points;
+          // Initialize with points from the first departure route
+          _selectedDeparturePoints = _departureRoutes.first.points;
         }
       });
     } catch (e) {
@@ -112,16 +95,32 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
     }
   }
 
-  bool _areAllFieldsValid() {
+  bool areAllFieldsValid() {
     if (_selectedDepartureRoute == null || _selectedReturnRoute == null) {
       return false;
     }
-    if (_selectedDepartureTimes[_selectedDepartureRoute!] == null) {
+
+    // Validate against the new variable
+    if (_selectedDeparturePoints.isEmpty) {
       return false;
     }
-    if (_selectedReturnTimes[_selectedReturnRoute!] == null) {
-      return false;
+
+    final departureSchedule = _selectedDepartureTimes[_selectedDepartureRoute!];
+    if (departureSchedule == null) return false;
+    for (final day in widget.selectedDaysPerWeek) {
+      if (departureSchedule[_abbreviatedToFullDayName(day)] == null) {
+        return false;
+      }
     }
+
+    final returnSchedule = _selectedReturnTimes[_selectedReturnRoute!];
+    if (returnSchedule == null) return false;
+    for (final day in widget.selectedDaysPerWeek) {
+      if (returnSchedule[_abbreviatedToFullDayName(day)] == null) {
+        return false;
+      }
+    }
+
     return true;
   }
 
@@ -145,10 +144,8 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
     };
 
     for (var day in widget.selectedDaysPerWeek) {
-      final dayKey = day.toLowerCase();
-      // Use the map to get the full day name
-      final fullDayName = _abbreviatedToFullDayName(dayKey);
-      if (scheduleMap.containsKey(fullDayName)) {
+      final fullDayName = _abbreviatedToFullDayName(day.toLowerCase());
+      if (scheduleMap.containsKey(fullDayName) && scheduleMap[fullDayName]!.isNotEmpty) {
         dailyTimes[fullDayName] = scheduleMap[fullDayName]!
             .map((timeString) {
           try {
@@ -164,7 +161,7 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
   }
 
   String _abbreviatedToFullDayName(String abbreviatedDay) {
-    switch (abbreviatedDay) {
+    switch (abbreviatedDay.toLowerCase()) {
       case 'mon': return 'monday';
       case 'tue': return 'tuesday';
       case 'wed': return 'wednesday';
@@ -178,40 +175,61 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
 
   Widget _buildNextButton(bool isSmallScreen) {
     return Center(
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.only(left: 85.0, top: 10.0, right: 10.0),
-          child: Center(
-            child: Center(
-              child: Row(
-                children: [
-                  SizedBox(width: 10),
-                  Center(
-                    child: SizedBox(
-                      width: 160,
-                      height: 60,
-                      child: ElevatedButton(
-                        onPressed: () {
-                          // Corrected: Pass the points to the onNext callback
-                          widget.onNext(_selectedPoints);
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: ColorManager.blue,
-                          padding: EdgeInsets.symmetric(horizontal: 0, vertical: 15),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                        child: Text(
-                          'Next',
-                          style: TextStyle(
-                              fontSize: isSmallScreen ? 16 : 18,
-                              color: Colors.white),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+      child: Padding(
+        padding: const EdgeInsets.only(left: 85.0, top: 10.0, right: 10.0),
+        child: Center(
+          child: SizedBox(
+            width: 160,
+            height: 60,
+            child: ElevatedButton(
+              onPressed: () {
+                if (!areAllFieldsValid()) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Please select a time for each chosen day for both departure and return.')),
+                  );
+                  return;
+                }
+
+                final selectedDepartureRouteData = _departureRoutes.firstWhere((r) => r.id == _selectedDepartureRoute!);
+                final selectedReturnRouteData = _returnRoutes.firstWhere((r) => r.id == _selectedReturnRoute!);
+
+                final int departureRouteId = selectedDepartureRouteData.id;
+                final int returnRouteId = selectedReturnRouteData.id;
+                final int departurePickUpId = selectedDepartureRouteData.points.first.id;
+                final int departureDropOffId = selectedDepartureRouteData.points.last.id;
+                final int returnPickUpId = selectedReturnRouteData.points.first.id;
+                final int returnDropOffId = selectedReturnRouteData.points.last.id;
+
+                final departureSchedule = _selectedDepartureTimes[_selectedDepartureRoute!]!;
+                final returnSchedule = _selectedReturnTimes[_selectedReturnRoute!]!;
+
+                final Map<String, Object> selectionData = {
+                  'departureRouteId': departureRouteId,
+                  'departurePickUpId': departurePickUpId,
+                  'departureDropOffId': departureDropOffId,
+                  'departureSchedule': Map<String, String>.from(departureSchedule),
+                  'returnRouteId': returnRouteId,
+                  'returnPickUpId': returnPickUpId,
+                  'returnDropOffId': returnDropOffId,
+                  'returnSchedule': Map<String, String>.from(returnSchedule),
+                  // Pass the correct departure points list
+                  'points': _selectedDeparturePoints,
+                };
+
+                widget.onNext(selectionData);
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: ColorManager.blue,
+                padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 15),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              child: Text(
+                'Next',
+                style: TextStyle(
+                    fontSize: isSmallScreen ? 16 : 18,
+                    color: Colors.white),
               ),
             ),
           ),
@@ -237,10 +255,7 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
                         color: ColorManager.darkGray),
                   ),
                   TextButton(
-                    onPressed: () {
-                      widget.onChangeDestination();
-                      debugPrint('Change Destination Tapped!');
-                    },
+                    onPressed: widget.onChangeDestination,
                     child: Text(
                       'Change',
                       style: TextStyle(color: ColorManager.blue, fontSize: 14, fontWeight: FontWeight.bold),
@@ -264,16 +279,13 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
     required int routeNumber,
     required String days,
     required String pickUpPoint,
-    required Map<String, List<String>> departureTimesByDay,
-    required Map<String, List<String>> returnTimesByDay,
+    required Map<String, List<String>> timesByDay,
     required bool isSmallScreen,
-    String? selectedDepartureTime,
-    String? selectedReturnTime,
-    required ValueChanged<String> onDepartureTimeSelected,
-    required ValueChanged<String> onReturnTimeSelected,
+    required Map<String, String?>? selectedTimesForThisRoute,
+    required Function(String day, String time) onTimeSelected,
     required VoidCallback onCustomize,
     required bool isDepartureCard,
-    required List<Point> points, // Add points parameter
+    required List<Point> points,
   }) {
     final bool isThisRouteSelected = isDepartureCard
         ? _selectedDepartureRoute == routeNumber
@@ -284,123 +296,95 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
         width: 572,
         child: Card(
           elevation: 2,
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           color: ColorManager.lightBlue1,
           child: Padding(
             padding: const EdgeInsets.all(16.0),
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Image.asset('assets/images/png/route.png',
-                        color: ColorManager.black, width: 24, height: 24,),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Route $routeNumber',
-                        style: TextStyle(
-                            fontSize: isSmallScreen ? 16 : 18,
-                            fontWeight: FontWeight.bold,
-                            color: ColorManager.darkGray),
-                      ),
-                      const Spacer(),
-                      Radio<int>(
-                        value: routeNumber,
-                        groupValue: isDepartureCard ? _selectedDepartureRoute : _selectedReturnRoute,
-                        onChanged: (int? value) {
-                          setState(() {
-                            if (isDepartureCard) {
-                              _selectedDepartureRoute = value;
-                              _selectedDepartureTimes.clear();
-                              // Update selected points here
-                              final selectedRoute = _departureRoutes.firstWhere((r) => r.id == value);
-                              _selectedPoints = selectedRoute.points;
-                            } else {
-                              _selectedReturnRoute = value;
-                              _selectedReturnTimes.clear();
-                              // Update selected points here
-                              final selectedRoute = _returnRoutes.firstWhere((r) => r.id == value);
-                              _selectedPoints = selectedRoute.points;
-                            }
-                          });
-                          debugPrint('Route $value selected!');
-                        },
-                        activeColor: ColorManager.blue,
-                      ),
-                    ],
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 25.0),
-                    child: GestureDetector(
-                      onTap: () {
-                        debugPrint('View Route $routeNumber Tapped!');
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Image.asset('assets/images/png/route.png', color: ColorManager.black, width: 24, height: 24,),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Route $routeNumber',
+                      style: TextStyle(
+                          fontSize: isSmallScreen ? 16 : 18,
+                          fontWeight: FontWeight.bold,
+                          color: ColorManager.darkGray),
+                    ),
+                    const Spacer(),
+                    Radio<int>(
+                      value: routeNumber,
+                      groupValue: isDepartureCard ? _selectedDepartureRoute : _selectedReturnRoute,
+                      onChanged: (int? value) {
+                        setState(() {
+                          if (isDepartureCard) {
+                            _selectedDepartureRoute = value;
+                            final selectedRoute = _departureRoutes.firstWhere((r) => r.id == value);
+                            // Only update points for DEPARTURE routes
+                            _selectedDeparturePoints = selectedRoute.points;
+                          } else {
+                            _selectedReturnRoute = value;
+                            // DO NOT update points for the return route.
+                          }
+                        });
                       },
-                      child: Text(
-                        'View Route',
-                        style: TextStyle(
-                            color: ColorManager.blue,
-                            decoration: TextDecoration.underline,
-                            fontSize: isSmallScreen ? 13 : 14),
-                      ),
+                      activeColor: ColorManager.blue,
+                    ),
+                  ],
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(left: 25.0),
+                  child: GestureDetector(
+                    onTap: () { debugPrint('View Route $routeNumber Tapped!'); },
+                    child: Text(
+                      'View Route',
+                      style: TextStyle(
+                          color: ColorManager.blue,
+                          decoration: TextDecoration.underline,
+                          fontSize: isSmallScreen ? 13 : 14),
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  Text(
-                    'Days: $days',
-                    style: TextStyle(fontSize: isSmallScreen ? 13 : 14,
-                        color: ColorManager.darkGray),
-                  ),
-                  Text(
-                    'Pick-Up Point: ${widget.pickUpAddress}',
-                    style: TextStyle(fontSize: isSmallScreen ? 13 : 14,
-                        color: ColorManager.darkGray),
-                  ),
-                  const SizedBox(height: 15),
-                  if (isDepartureCard)
-                    _buildDailyTimeSections(
-                      dailyTimes: departureTimesByDay,
-                      isSmallScreen: isSmallScreen,
-                      selectedTimeForRoute: selectedDepartureTime, // MODIFIED LINE
-                      onTimeSelected: (time) => onDepartureTimeSelected(time),
-                      isEnabled: isThisRouteSelected,
-                    ),
-                  if (!isDepartureCard)
-                    _buildDailyTimeSections(
-                      dailyTimes: returnTimesByDay,
-                      isSmallScreen: isSmallScreen,
-                      selectedTimeForRoute: selectedReturnTime, // MODIFIED LINE
-                      onTimeSelected: (time) => onReturnTimeSelected(time),
-                      isEnabled: isThisRouteSelected,
-                    ),
-                  if (isThisRouteSelected)
-                    const SizedBox(height: 20),
-                  if (isThisRouteSelected)
-                    Center(
-                      child: SizedBox(
-                        width: double.infinity,
-                        height: 50,
-                        child: ElevatedButton(
-                          onPressed: onCustomize,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: ColorManager.lightBlue1,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
+                ),
+                const SizedBox(height: 10),
+                Text('Days: $days', style: TextStyle(fontSize: isSmallScreen ? 13 : 14, color: ColorManager.darkGray)),
+                Text('Pick-Up Point: ${widget.pickUpAddress}', style: TextStyle(fontSize: isSmallScreen ? 13 : 14, color: ColorManager.darkGray)),
+                const SizedBox(height: 15),
+                _buildDailyTimeSections(
+                  dailyTimes: timesByDay,
+                  isSmallScreen: isSmallScreen,
+                  selectedTimesForRoute: selectedTimesForThisRoute,
+                  onTimeSelected: onTimeSelected,
+                  isEnabled: isThisRouteSelected,
+                ),
+                if (isThisRouteSelected) ...[
+                  const SizedBox(height: 20),
+                  Center(
+                    child: SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: ElevatedButton(
+                        onPressed: onCustomize,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: ColorManager.lightBlue1,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
                           ),
-                          child: Text(
-                            'Customize',
-                            style: TextStyle(
-                              fontSize: isSmallScreen ? 16 : 18,
-                              color: ColorManager.blue,
-                            ),
+                        ),
+                        child: Text(
+                          'Customize',
+                          style: TextStyle(
+                            fontSize: isSmallScreen ? 16 : 18,
+                            color: ColorManager.blue,
                           ),
                         ),
                       ),
                     ),
-                ],
-              ),
+                  ),
+                ]
+              ],
             ),
           ),
         ),
@@ -427,13 +411,9 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
               child: OutlinedButton(
                 onPressed: isEnabled ? () => onTimeSelected(time) : null,
                 style: OutlinedButton.styleFrom(
-                  backgroundColor: isSelected
-                      ? ColorManager.blue
-                      : Colors.transparent,
+                  backgroundColor: isSelected ? ColorManager.blue : Colors.transparent,
                   side: BorderSide(
-                    color: isSelected
-                        ? ColorManager.blue
-                        : ColorManager.darkGray.withOpacity(0.5),
+                    color: isSelected ? ColorManager.blue : ColorManager.darkGray.withOpacity(0.5),
                     width: 1.5,
                   ),
                   shape: RoundedRectangleBorder(
@@ -444,9 +424,7 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
                   time,
                   style: TextStyle(
                     fontSize: isSmallScreen ? 14 : 16,
-                    color: isSelected
-                        ? Colors.white
-                        : ColorManager.darkGray.withOpacity(0.7),
+                    color: isSelected ? Colors.white : ColorManager.darkGray.withOpacity(0.7),
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -461,10 +439,16 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
   Widget _buildDailyTimeSections({
     required Map<String, List<String>> dailyTimes,
     required bool isSmallScreen,
-    required String? selectedTimeForRoute, // MODIFIED LINE
-    required ValueChanged<String> onTimeSelected,
+    required Map<String, String?>? selectedTimesForRoute,
+    required Function(String day, String time) onTimeSelected,
     required bool isEnabled,
   }) {
+    if (dailyTimes.isEmpty) {
+      return Text(
+        "No available times for the selected days.",
+        style: TextStyle(color: ColorManager.darkGray, fontStyle: FontStyle.italic),
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: dailyTimes.entries.map((entry) {
@@ -475,13 +459,15 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
           return const SizedBox.shrink();
         }
 
+        final dayDisplay = '${day[0].toUpperCase()}${day.substring(1)}';
+
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: 8.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '$day Times',
+                '$dayDisplay Times',
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: isSmallScreen ? 14 : 16,
@@ -492,8 +478,8 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
               _buildTimeButtons(
                 times: times,
                 isSmallScreen: isSmallScreen,
-                selectedTime: selectedTimeForRoute, // MODIFIED LINE
-                onTimeSelected: onTimeSelected,
+                selectedTime: selectedTimesForRoute != null ? selectedTimesForRoute[day] : null,
+                onTimeSelected: (time) => onTimeSelected(day, time),
                 isEnabled: isEnabled,
               ),
             ],
@@ -507,11 +493,8 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
     final bool isSmallScreen = screenWidth < _smallScreenBreakpoint;
-    final double horizontalPadding = 0;
-    final double verticalPadding = isSmallScreen ? 12.0 : 20.0;
 
     return SingleChildScrollView(
-      padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: verticalPadding),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -524,12 +507,12 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
             color: ColorManager.divider,
           ),
           if (_isLoading)
-            Center(child: CircularProgressIndicator())
+            const Center(child: CircularProgressIndicator())
           else if (_errorMessage != null)
             Center(child: Text(_errorMessage!))
-          else if (_areAllFieldsValid())
+          else if (areAllFieldsValid())
               _buildNextButton(isSmallScreen),
-          SizedBox(height: isSmallScreen ? 15 : 20),
+          const SizedBox(height: 20),
         ],
       ),
     );
@@ -545,10 +528,7 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
             children: [
               const SizedBox(height: 5),
               Icon(Icons.circle_outlined, color: ColorManager.blue, size: 10),
-              SizedBox(
-                height: 50,
-                child: CustomPaint(painter: DashedLinePainter()),
-              ),
+              SizedBox(height: 50, child: CustomPaint(painter: DashedLinePainter())),
               Icon(Icons.circle, color: ColorManager.blue, size: 10),
             ],
           ),
@@ -558,20 +538,9 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: 4),
-                Text(
-                  widget.pickUpAddress,
-                  style: TextStyle(fontSize: 14,
-                      color: ColorManager.black,
-                      fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 16),
-                const SizedBox(height: 10),
-                Text(
-                  widget.dropOffAddress,
-                  style: TextStyle(fontSize: 14,
-                      color: ColorManager.black,
-                      fontWeight: FontWeight.w700),
-                ),
+                Text(widget.pickUpAddress, style: TextStyle(fontSize: 14, color: ColorManager.black, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 26),
+                Text(widget.dropOffAddress, style: TextStyle(fontSize: 14, color: ColorManager.black, fontWeight: FontWeight.w700)),
               ],
             ),
           ),
@@ -582,93 +551,56 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
 
   Widget buildAvaliableDepartureSection(bool isSmallScreen) {
     return GestureDetector(
-      onTap: () {
-        setState(() {
-          _isAvaliableDepartureExpanded = !_isAvaliableDepartureExpanded;
-        });
-      },
-      child: SizedBox(
-        width: 430,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 0.0, vertical: 15.0),
-          decoration: BoxDecoration(
-            color: Colors.blue.shade50,
-            borderRadius: BorderRadius.circular(15.0),
-          ),
-          child: Column(
-            children: [
+      onTap: () => setState(() => _isAvaliableDepartureExpanded = !_isAvaliableDepartureExpanded),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 15.0),
+        decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(15.0)),
+        child: Column(
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                RichText(
+                  text: TextSpan(
+                    children: [
+                      TextSpan(text: 'Available Departure Routes | ', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: ColorManager.black)),
+                      TextSpan(text: 'Standard Times', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w300, color: ColorManager.black)),
+                    ],
+                  ),
+                ),
+                Icon(_isAvaliableDepartureExpanded ? Icons.expand_less : Icons.expand_more, color: ColorManager.blue),
+              ],
+            ),
+            if (_isAvaliableDepartureExpanded && !_isLoading && _errorMessage == null)
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    RichText(
-                      text: TextSpan(
-                        children: [
-                          TextSpan(
-                            text: 'Available Departure Routes | ',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: ColorManager.black,
-                            ),
-                          ),
-                          TextSpan(
-                            text: 'Standard Times',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w300,
-                              color: ColorManager.black,
-                            ),
-                          ),
-                        ],
+                padding: const EdgeInsets.only(top: 15.0),
+                child: Column(
+                  children: _departureRoutes.map((route) {
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 15.0),
+                      child: _buildRouteCard(
+                        routeNumber: route.id,
+                        days: _formatDaysForDisplay(widget.selectedDaysPerWeek),
+                        pickUpPoint: widget.pickUpAddress,
+                        timesByDay: _getTimesForSelectedDays(route.schedule),
+                        isSmallScreen: isSmallScreen,
+                        selectedTimesForThisRoute: _selectedDepartureTimes[route.id],
+                        onTimeSelected: (day, time) {
+                          setState(() {
+                            _selectedDepartureRoute = route.id;
+                            _selectedDepartureTimes[route.id] ??= {};
+                            _selectedDepartureTimes[route.id]![day] = time;
+                          });
+                        },
+                        onCustomize: () => widget.onCustomize(route.id, widget.pickUpAddress, widget.selectedDaysPerWeek),
+                        isDepartureCard: true,
+                        points: route.points,
                       ),
-                    ),
-                    Icon(
-                      _isAvaliableDepartureExpanded
-                          ? Icons.expand_less
-                          : Icons.expand_more,
-                      color: ColorManager.blue,
-                    ),
-                  ],
+                    );
+                  }).toList(),
                 ),
               ),
-              if (_isAvaliableDepartureExpanded && !_isLoading && _errorMessage == null)
-                Column(
-                  children: [
-                    const SizedBox(height: 15),
-                    ..._departureRoutes.map((route) {
-                      final departureTimesByDay = _getTimesForSelectedDays(route.schedule);
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 15.0),
-                        child: _buildRouteCard(
-                          routeNumber: route.id,
-                          days: _formatDaysForDisplay(widget.selectedDaysPerWeek),
-                          pickUpPoint: widget.pickUpAddress,
-                          departureTimesByDay: departureTimesByDay,
-                          returnTimesByDay: {},
-                          isSmallScreen: isSmallScreen,
-                          selectedDepartureTime: _selectedDepartureTimes[route.id],
-                          selectedReturnTime: null,
-                          onDepartureTimeSelected: (time) {
-                            setState(() {
-                              _selectedDepartureTimes[route.id] = time;
-                              _selectedDepartureRoute = route.id;
-                            });
-                          },
-                          onReturnTimeSelected: (time) {},
-                          onCustomize: () {
-                            widget.onCustomize(route.id, widget.pickUpAddress, widget.selectedDaysPerWeek);
-                          },
-                          isDepartureCard: true,
-                          points: route.points,
-                        ),
-                      );
-                    }).toList(),
-                  ],
-                ),
-            ],
-          ),
+          ],
         ),
       ),
     );
@@ -676,93 +608,56 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
 
   Widget buildAvaliableReturnSection(bool isSmallScreen) {
     return GestureDetector(
-      onTap: () {
-        setState(() {
-          _isAvaliableReturnExpanded = !_isAvaliableReturnExpanded;
-        });
-      },
-      child: SizedBox(
-        width: 418,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 0.0, vertical: 15.0),
-          decoration: BoxDecoration(
-            color: Colors.blue.shade50,
-            borderRadius: BorderRadius.circular(15.0),
-          ),
-          child: Column(
-            children: [
+      onTap: () => setState(() => _isAvaliableReturnExpanded = !_isAvaliableReturnExpanded),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 15.0),
+        decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(15.0)),
+        child: Column(
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                RichText(
+                  text: TextSpan(
+                    children: [
+                      TextSpan(text: 'Available Return Routes | ', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: ColorManager.black)),
+                      TextSpan(text: 'Standard Times', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w300, color: ColorManager.black)),
+                    ],
+                  ),
+                ),
+                Icon(_isAvaliableReturnExpanded ? Icons.expand_less : Icons.expand_more, color: ColorManager.blue),
+              ],
+            ),
+            if (_isAvaliableReturnExpanded && !_isLoading && _errorMessage == null)
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10.0),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    RichText(
-                      text: TextSpan(
-                        children: [
-                          TextSpan(
-                            text: 'Available Return Routes | ',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: ColorManager.black,
-                            ),
-                          ),
-                          TextSpan(
-                            text: 'Standard Times',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w300,
-                              color: ColorManager.black,
-                            ),
-                          ),
-                        ],
+                padding: const EdgeInsets.only(top: 15.0),
+                child: Column(
+                  children: _returnRoutes.map((route) {
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 15.0),
+                      child: _buildRouteCard(
+                        routeNumber: route.id,
+                        days: _formatDaysForDisplay(widget.selectedDaysPerWeek),
+                        pickUpPoint: widget.pickUpAddress,
+                        timesByDay: _getTimesForSelectedDays(route.schedule),
+                        isSmallScreen: isSmallScreen,
+                        selectedTimesForThisRoute: _selectedReturnTimes[route.id],
+                        onTimeSelected: (day, time) {
+                          setState(() {
+                            _selectedReturnRoute = route.id;
+                            _selectedReturnTimes[route.id] ??= {};
+                            _selectedReturnTimes[route.id]![day] = time;
+                          });
+                        },
+                        onCustomize: () => widget.onCustomize(route.id, widget.pickUpAddress, widget.selectedDaysPerWeek),
+                        isDepartureCard: false,
+                        points: route.points,
                       ),
-                    ),
-                    Icon(
-                      _isAvaliableReturnExpanded
-                          ? Icons.expand_less
-                          : Icons.expand_more,
-                      color: ColorManager.blue,
-                    ),
-                  ],
+                    );
+                  }).toList(),
                 ),
               ),
-              if (_isAvaliableReturnExpanded && !_isLoading && _errorMessage == null)
-                Column(
-                  children: [
-                    const SizedBox(height: 15),
-                    ..._returnRoutes.map((route) {
-                      final returnTimesByDay = _getTimesForSelectedDays(route.schedule);
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 15.0),
-                        child: _buildRouteCard(
-                          routeNumber: route.id,
-                          days: _formatDaysForDisplay(widget.selectedDaysPerWeek),
-                          pickUpPoint: widget.pickUpAddress,
-                          departureTimesByDay: {},
-                          returnTimesByDay: returnTimesByDay,
-                          isSmallScreen: isSmallScreen,
-                          selectedDepartureTime: null,
-                          selectedReturnTime: _selectedReturnTimes[route.id],
-                          onDepartureTimeSelected: (time) {},
-                          onReturnTimeSelected: (time) {
-                            setState(() {
-                              _selectedReturnTimes[route.id] = time;
-                              _selectedReturnRoute = route.id;
-                            });
-                          },
-                          onCustomize: () {
-                            widget.onCustomize(route.id, widget.pickUpAddress, widget.selectedDaysPerWeek);
-                          },
-                          isDepartureCard: false,
-                          points: route.points,
-                        ),
-                      );
-                    }).toList(),
-                  ],
-                ),
-            ],
-          ),
+          ],
         ),
       ),
     );

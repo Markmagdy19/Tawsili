@@ -5,9 +5,6 @@ import 'package:tawsilii/presentation/privateCar/PrivateCar_subscription/subscri
 import '../../Home/Home_screen.dart';
 import '../../base/Navigation_Bottom/navigation_bottom.dart';
 import '../../resources/color_manager.dart';
-// REMOVED: Unused imports since the parent no longer deals with the Subscription model or API service directly.
-// import '../Subscription_private_car_package/API_service.dart';
-// import '../Subscription_private_car_package/models.dart';
 import 'final_confirmation_content.dart';
 import 'location_confirmation.dart';
 import 'payment_content.dart';
@@ -41,12 +38,12 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
   String _dropOffTime = '';
   List<String> _selectedDaysPerWeek = [];
 
-  // REMOVED: These are no longer needed as the child widget will handle data fetching.
-  // Future<Subscription>? _subscriptionFuture;
-  // final ApiServiceDetails _apiService = ApiServiceDetails();
+  // Add state variables to hold the IDs
+  String _pickUpID = '';
+  String _dropOffID = '';
 
   int _selectedIndex = 0;
-  int _selectedPackageId = 1;
+  final int _selectedPackageId = 1;
   String _subscriptionId = '';
 
   final ScrollController _scrollController = ScrollController();
@@ -62,6 +59,7 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
     });
   }
 
+  // Corrected method signature to accept pickUpID and dropOffID
   void _goToLocationConfirmation({
     required String pickUpAddress,
     required double pickUpLat,
@@ -72,6 +70,8 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
     required String pickUpTime,
     required String dropOffTime,
     required List<String> selectedDaysOfWeek,
+    required String pickUpID,
+    required String dropOffID,
   }) {
     setState(() {
       _pickUpAddress = pickUpAddress;
@@ -83,6 +83,8 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
       _pickUpTime = pickUpTime;
       _dropOffTime = dropOffTime;
       _selectedDaysPerWeek = selectedDaysOfWeek;
+      _pickUpID = pickUpID;
+      _dropOffID = dropOffID;
 
       _isSubscriptionPlanCompleted = true;
       _isLocationConfirmationExpanded = true;
@@ -92,8 +94,11 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
     });
   }
 
-  void _goToPayment() {
+  // Update this method to accept and store the IDs
+  void _goToPayment({required String pickUpID, required String dropOffID}) {
     setState(() {
+      _pickUpID = pickUpID;
+      _dropOffID = dropOffID;
       _isLocationConfirmationCompleted = true;
       _isPaymentExpanded = true;
       _isLocationConfirmationExpanded = false;
@@ -102,14 +107,14 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
     });
   }
 
-  void _goToFinalConfirmation() {
+  void _goToFinalConfirmation({required String subscriptionId}) {
     setState(() {
+      _subscriptionId = subscriptionId;
       _isPaymentCompleted = true;
       _isFinalConfirmationExpanded = true;
       _isPaymentExpanded = false;
       _isSubscriptionPlanExpanded = false;
       _isLocationConfirmationExpanded = false;
-      // REMOVED: The API call is no longer initiated here.
     });
   }
 
@@ -124,7 +129,7 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeOut,
       );
-      Navigator.pushReplacement( // Using pushReplacement is often better for "Done" actions
+      Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => const HomeScreen()),
       );
@@ -230,7 +235,9 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
                 pickUpTime: _pickUpTime,
                 dropOffTime: _dropOffTime,
                 selectedDaysPerWeek: _selectedDaysPerWeek,
-                onConfirm: _goToPayment, totalSubscriptionFees: 500,
+                // Update onConfirm to pass the IDs
+                onConfirm: ({required String pickUpID, required String dropOffID}) => _goToPayment(pickUpID: pickUpID, dropOffID: dropOffID),
+                totalSubscriptionFees: 500, pickUpID: _pickUpID, dropOffID: _dropOffID,
               ),
             ),
             const SizedBox(height: 7.0),
@@ -263,7 +270,7 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
                 });
               },
               content: PrivateCarPaymentContent(
-                onPayNow: _goToFinalConfirmation,
+                onPayNow: (newSubscriptionId) => _goToFinalConfirmation(subscriptionId: newSubscriptionId),
                 pickUpAddress: _pickUpAddress,
                 pickUpLat: _pickUpLat,
                 pickUpLng: _pickUpLng,
@@ -274,6 +281,9 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
                 dropOffTime: _dropOffTime,
                 selectedDaysOfWeek: _selectedDaysPerWeek,
                 packageId: _selectedPackageId,
+
+                pickUpID: _pickUpID,
+                dropOffID: _dropOffID,
               ),
             ),
             const SizedBox(height: 7.0),
@@ -281,36 +291,32 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
               title: 'Final_Confirmation'.tr(),
               isExpanded: _isFinalConfirmationExpanded,
               isCompleted: _isFinalConfirmationCompleted,
-              onTap: _isPaymentCompleted
-                  ? () {
+              onTap: () {
                 setState(() {
-                  if (!_isFinalConfirmationExpanded) {
+                  if (_isPaymentCompleted && !_isFinalConfirmationExpanded) {
                     _isFinalConfirmationExpanded = true;
                     _isSubscriptionPlanExpanded = false;
                     _isLocationConfirmationExpanded = false;
                     _isPaymentExpanded = false;
+                  } else if (!_isPaymentCompleted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Please complete the Payment step first.'.tr()),
+                        duration: Duration(seconds: 2),
+                      ),
+                    );
                   }
                 });
-              }
-                  : () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('Please complete the Payment step first.'.tr()),
-                    duration: Duration(seconds: 2),
-                  ),
-                );
               },
+
               onArrowTap: () {
                 setState(() {
                   _isFinalConfirmationExpanded = !_isFinalConfirmationExpanded;
                 });
               },
-              // FIXED: Removed the FutureBuilder and now directly call FinalConfirmationContent,
-              // passing the required 'subscriptionId'.
               content: _isFinalConfirmationExpanded
                   ? FinalConfirmationContent(
                 subscriptionId: _subscriptionId,
-                // _selectedPackageId.toString(), // Pass the ID here
                 onDone: _onFinalConfirmationDone,
               )
                   : const SizedBox.shrink(),

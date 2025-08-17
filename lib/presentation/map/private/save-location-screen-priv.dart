@@ -7,9 +7,7 @@ import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 import '../../../../app/constants.dart';
 import '../../resources/color_manager.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
 import '../../resources/routes_manager.dart';
-
 
 class SaveLocationScreen extends ConsumerStatefulWidget {
   final PickResult pickedResult;
@@ -38,38 +36,27 @@ class _SaveLocationScreenState extends ConsumerState<SaveLocationScreen> {
     super.dispose();
   }
 
-
-
-  ///////////////////////////////////////////////
-
-
-
-  void _saveLocation() async { // Make the function async
+  void _saveLocation() async {
     if (_formKey.currentState!.validate()) {
+      // Read the notifier and the current state from the provider
       final locationNotifier = ref.read(locationProvider.notifier);
-      final currentLocationType = ref.watch(locationProvider).currentLocationTypeBeingSet;
+      final currentLocationType = ref.read(locationProvider).currentLocationTypeBeingSet;
 
       final address = _addressController.text;
-      final title = _titleController.text; // Title is now optional
-
+      final title = _titleController.text;
       final lat = widget.pickedResult.geometry!.location.lat;
       final lng = widget.pickedResult.geometry!.location.lng;
 
-      // The API endpoint URL
-      const apiUrl =
-          '${Constants.baseUrl1}/client/addresses';// Replace with your actual logout API endpoint
+      const apiUrl = '${Constants.baseUrl1}/client/addresses';
 
-      // The data payload for the POST request
       final data = {
-        'label': title.isNotEmpty ? title : null, // Send null if title is empty
+        'label': title.isNotEmpty ? title : null,
         'address': address,
         'longitude': lng,
         'latitude': lat,
       };
 
-      final dio = Dio(); // Create a Dio instance
-
-      // Add the PrettyDioLogger interceptor
+      final dio = Dio();
       dio.interceptors.add(PrettyDioLogger(
         requestHeader: true,
         requestBody: true,
@@ -81,7 +68,6 @@ class _SaveLocationScreenState extends ConsumerState<SaveLocationScreen> {
       ));
 
       try {
-
         final prefs = await SharedPreferences.getInstance();
         final clientToken = prefs.getString('client_token');
 
@@ -92,42 +78,60 @@ class _SaveLocationScreenState extends ConsumerState<SaveLocationScreen> {
           return;
         }
 
-
-
-        final response = await dio.post(apiUrl, data: data,   options: Options(
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer $clientToken',
-          },
-        ),);
+        final response = await dio.post(
+          apiUrl,
+          data: data,
+          options: Options(
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $clientToken',
+            },
+          ),
+        );
 
         if (response.statusCode == 201 || response.statusCode == 200) {
-          // Handle successful response
           print('Location saved successfully via API. Response: ${response.data}');
 
-          // Update the location provider and navigate
+          final responseData = response.data['data'];
+          final newAddress = Address.fromJson(responseData);
+
+          // 1. Update the central state provider based on the location type
           if (currentLocationType == LocationType.pickUp) {
-            locationNotifier.setPickUpLocation(address, lat, lng, title: title);
+            locationNotifier.setPickUpLocation(
+              newAddress.address,
+              newAddress.latitude,
+              newAddress.longitude,
+              id: newAddress.id.toString(),
+              title: title.isNotEmpty ? title : null,
+            );
           } else if (currentLocationType == LocationType.dropOff) {
-            locationNotifier.setDropOffLocation(address, lat, lng, title: title);
+            locationNotifier.setDropOffLocation(
+              newAddress.address,
+              newAddress.latitude,
+              newAddress.longitude,
+              id: newAddress.id.toString(),
+              title: title.isNotEmpty ? title : null,
+            );
           }
 
+          // 2. Now, navigate to the next screen as requested
+          Navigator.pushNamed(context, Routes.AddPrivCarRoute, arguments: {
+            'address': newAddress.address,
+            'latitude': newAddress.latitude,
+            'longitude': newAddress.longitude,
+            'id': newAddress.id.toString(),
+          });
 
-
-         Navigator.pushNamed(context, Routes.AddPrivCarRoute);
-          // Navigator.of(context).pushReplacementNamed('/home');
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Location saved successfully!')),
           );
         } else {
-          // Handle API error response
           print('Failed to save location. Status code: ${response.statusCode}');
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('Failed to save location. Status code: ${response.statusCode}')),
           );
         }
       } on DioException catch (e) {
-        // Handle Dio-specific errors (e.g., network issues)
         if (e.response != null) {
           print('Dio error: ${e.response!.statusCode} - ${e.response!.statusMessage}');
           print('Data: ${e.response!.data}');
@@ -141,7 +145,6 @@ class _SaveLocationScreenState extends ConsumerState<SaveLocationScreen> {
           );
         }
       } catch (e) {
-        // Handle other general errors
         print('An unexpected error occurred: $e');
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('An unexpected error occurred: $e')),
@@ -149,15 +152,6 @@ class _SaveLocationScreenState extends ConsumerState<SaveLocationScreen> {
       }
     }
   }
-
-
-
-
-
-  /////////////////////////////////////////////////////////////////
-
-
-
 
   @override
   Widget build(BuildContext context) {
@@ -191,11 +185,10 @@ class _SaveLocationScreenState extends ConsumerState<SaveLocationScreen> {
               TextFormField(
                 controller: _titleController,
                 decoration: const InputDecoration(
-                  labelText: 'Title (e.g., Home, Work) (Optional)', // Updated label
+                  labelText: 'Title (e.g., Home, Work) (Optional)',
                   border: OutlineInputBorder(),
                   prefixIcon: Icon(Icons.title),
                 ),
-                // Removed validator to make it optional
               ),
               const SizedBox(height: 24),
               SizedBox(
