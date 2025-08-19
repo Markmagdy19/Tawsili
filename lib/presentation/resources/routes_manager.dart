@@ -24,6 +24,7 @@ import '../privateCar/Subscription_private_car_package/subscription_details.dart
 import '../privateCar/ride-details-screen/ride-details-screen.dart';
 import '../profile_setup/manage-active-sessions.dart';
 import '../profile_setup/profile_setup/profile_setup_page.dart';
+import '../profile_setup/profile_setup/profile_side_menu.dart';
 import '../profile_setup/welcome_profile/welcome_profile_screen.dart';
 import '../settings/settings_page.dart';
 import '../university_bus/active_university_bus_subscription/uni-bus-subscription-details.dart';
@@ -42,6 +43,7 @@ class Routes {
   static const String OTP = "/OTP";
   static const String ProfileSetup = "/ProfileSetup";
   static const String HomeRoute = '/Home';
+  static const String profileSideMenuRoute = '/profileSideMenu';
   static const String WelcomeRoute = '/Welcome';
   static const String settingsRoute = '/settings';
   static const String CancelRoute = '/Cancel';
@@ -126,6 +128,13 @@ class RouteGenerator {
         return MaterialPageRoute(builder: (_) => UniversityBusServiceScreen());
     //////////////////////////////////////////////////////////
 
+
+
+
+
+      case Routes.profileSideMenuRoute:
+        return MaterialPageRoute(builder: (_) => ProfileSideMenu());
+    //////////////////////////////////////////////////////////
 
 
 

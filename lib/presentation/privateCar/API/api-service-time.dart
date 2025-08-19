@@ -324,12 +324,60 @@ class ApiServices {
     }
   }
 /////////////////////////////////////////////////////////////////////////////////////////////////////
+  Future<bool> cancelUpcomingRide(String ID) async {
+    final token = await _getToken();
+    if (token == null || token.isEmpty) {
+      throw Exception('Authentication token not found. Please log in.');
+    }
+
+    try {
+      final response = await _dio.post(
+        '${Constants.baseUrl1}/client/subscriptions/car/rides/$ID/cancel', // Update this endpoint as needed
+
+
+        data: {
+          'subscription_ID': ID,
+        },
+        options: Options(
+          headers: {
+            'Authorization': 'Bearer $token',
+            'Content-Type': 'application/json',
+          },
+        ),
+      );
+
+      if (response.statusCode == 200) {
+        return true;
+      } else {
+        throw DioException(
+          requestOptions: response.requestOptions,
+          response: response,
+          message: 'API error: ${response.statusCode}',
+        );
+      }
+    } on DioException catch (e) {
+      if (e.response != null) {
+        print('DioError: Server responded with status ${e.response?.statusCode}');
+        throw Exception('Server error: ${e.response?.statusCode}');
+      } else {
+        print('DioError: Network or request error: ${e.message}');
+        throw Exception('Network error: ${e.message}');
+      }
+    } catch (e) {
+      print('An unexpected error occurred: $e');
+      throw Exception('Failed to cancel subscription');
+    }
+  }
 
 
 
 
 
 
+
+
+
+//////////////////////////////////////////////////////////////////////////////////////////////////
   Future<List<String>> fetchAvailableRescheduleTimes(String ID) async {
     final token = await _getToken();
     if (token == null || token.isEmpty) {
@@ -384,14 +432,16 @@ class ApiServices {
     }
 
 
-    final String rescheduleEndpoint = '${Constants.baseUrl1}/client/subscriptions/car/rides/$subscriptionId/reschedule'; // Adjust this endpoint as needed
+    final String rescheduleEndpoint = '${Constants.baseUrl1}/client/subscriptions/car/rides/$subscriptionId/reschedule';
 
     try {
+      final String formattedTime = DateFormat('HH:mm:ss').format(newRideTime);
+
       final response = await _dio.post(
         rescheduleEndpoint,
         data: {
-          'subscription_id': subscriptionId,
-          'new_ride_time': newRideTime.toIso8601String(), // Send the new time in ISO 8601 format
+          // 'subscription_id': subscriptionId,
+          'time': formattedTime, // Make sure this key is 'time'
         },
         options: Options(
           headers: {
@@ -421,6 +471,52 @@ class ApiServices {
     } catch (e) {
       print('An unexpected error occurred: $e');
       throw Exception('Failed to reschedule ride');
+    }
+  }
+//////////////////////////////////////////////////////////////////////////////////
+
+
+
+  Future<bool> cancelUniBusSubscription(String ID) async {
+    final token = await _getToken();
+    if (token == null || token.isEmpty) {
+      throw Exception('Authentication token not found. Please log in.');
+    }
+
+    try {
+      final response = await _dio.post(
+        '${Constants.baseUrl1}/client/subscriptions/university/$ID/cancel', // Update this endpoint as needed
+        data: {
+          'subscription_ID': ID,
+        },
+        options: Options(
+          headers: {
+            'Authorization': 'Bearer $token',
+            'Content-Type': 'application/json',
+          },
+        ),
+      );
+
+      if (response.statusCode == 200) {
+        return true; // Cancellation successful
+      } else {
+        throw DioException(
+          requestOptions: response.requestOptions,
+          response: response,
+          message: 'API error: ${response.statusCode}',
+        );
+      }
+    } on DioException catch (e) {
+      if (e.response != null) {
+        print('DioError: Server responded with status ${e.response?.statusCode}');
+        throw Exception('Server error: ${e.response?.statusCode}');
+      } else {
+        print('DioError: Network or request error: ${e.message}');
+        throw Exception('Network error: ${e.message}');
+      }
+    } catch (e) {
+      print('An unexpected error occurred: $e');
+      throw Exception('Failed to cancel subscription');
     }
   }
 

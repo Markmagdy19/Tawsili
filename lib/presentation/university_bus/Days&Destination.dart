@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart'; // Import Riverpod
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../map/uni/search_location_screen_uni_bus.dart';
-import '../privateCar/PrivateCar_subscription/location-provider.dart'; // This is the correct import for locationProvider
+import '../privateCar/PrivateCar_subscription/location-provider.dart';
 import '../privateCar/PrivateCar_subscription/subscribe_plan_Private_car.dart';
 import '../resources/color_manager.dart';
+
+// Create a new provider to manage the state of the selected days
+final selectedDaysProvider = StateProvider<Set<String>>((ref) => {});
+
 class DaysDestinationContent extends ConsumerStatefulWidget {
   final Function({
   required String pickUpAddress,
@@ -24,12 +28,12 @@ class DaysDestinationContent extends ConsumerStatefulWidget {
   ConsumerState<DaysDestinationContent> createState() => _DaysDestinationContentState();
 }
 
-// Change to ConsumerState
 class _DaysDestinationContentState extends ConsumerState<DaysDestinationContent> {
   final TextEditingController _homeAddressController = TextEditingController();
   final TextEditingController _dropOffLocationController = TextEditingController();
 
-  final Set<String> _selectedDaysOfWeek = {};
+  // Remove the local state for _selectedDaysOfWeek
+  // The state is now managed by the selectedDaysProvider
   TimeOfDay _pickUpTime = const TimeOfDay(hour: 0, minute: 0);
   TimeOfDay _dropOffTime = const TimeOfDay(hour: 0, minute: 0);
 
@@ -40,6 +44,7 @@ class _DaysDestinationContentState extends ConsumerState<DaysDestinationContent>
   double _pickUpLng = 0.0;
   double _dropOffLat = 0.0;
   double _dropOffLng = 0.0;
+
 
   static const double _smallScreenBreakpoint = 600.0;
 
@@ -77,14 +82,17 @@ class _DaysDestinationContentState extends ConsumerState<DaysDestinationContent>
     _validateInputs();
   }
 
+  // This function now updates the provider's state
   void _toggleSelectedDay(String day) {
-    setState(() {
-      if (_selectedDaysOfWeek.contains(day)) {
-        _selectedDaysOfWeek.remove(day);
+    ref.read(selectedDaysProvider.notifier).update((state) {
+      if (state.contains(day)) {
+        state.remove(day);
       } else {
-        _selectedDaysOfWeek.add(day);
+        state.add(day);
       }
+      return Set.from(state); // Return a new set to trigger a rebuild
     });
+    _validateInputs();
   }
 
   void _setPickUpTime(TimeOfDay time) {
@@ -100,16 +108,9 @@ class _DaysDestinationContentState extends ConsumerState<DaysDestinationContent>
   }
 
   bool _areAllFieldsValid() {
-    // final bool isPickUpTimeSet =
-    // !(_pickUpTime.hour == 0 && _pickUpTime.minute == 0 && !_showPickUpTimePicker);
-    // final bool isDropOffTimeSet =
-    // !(_dropOffTime.hour == 0 && _dropOffTime.minute == 0 && !_showDropOffTimePicker);
-
     return _homeAddressController.text.isNotEmpty &&
         _dropOffLocationController.text.isNotEmpty &&
-        _selectedDaysOfWeek.isNotEmpty &&
-        // isPickUpTimeSet &&
-        // isDropOffTimeSet &&
+        ref.read(selectedDaysProvider).isNotEmpty && // Check the provider state
         _pickUpLat != 0.0 &&
         _pickUpLng != 0.0 &&
         _dropOffLat != 0.0 &&
@@ -137,8 +138,11 @@ class _DaysDestinationContentState extends ConsumerState<DaysDestinationContent>
 
     ref.watch(searchQueryProvider);
 
-    // Watch the address list provider
     final addressesAsyncValue = ref.watch(addressListProvider);
+
+    // Watch the selectedDaysProvider to get the latest state
+    final selectedDays = ref.watch(selectedDaysProvider);
+
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _updateAddressFromProvider(locationState);
@@ -156,7 +160,7 @@ class _DaysDestinationContentState extends ConsumerState<DaysDestinationContent>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildPickYourDaysSelection(isSmallScreen),
+            _buildPickYourDaysSelection(isSmallScreen, selectedDays),
             const Divider(
               height: 40,
               thickness: 1,
@@ -167,7 +171,6 @@ class _DaysDestinationContentState extends ConsumerState<DaysDestinationContent>
             _buildDestinationSection(isSmallScreen, locationNotifier),
             addressesAsyncValue.when(
               data: (addresses) {
-                // Determine the current query based on the active text field
                 final currentQuery =
                 locationState.currentLocationTypeBeingSet == LocationType.pickUp
                     ? _homeAddressController.text
@@ -175,7 +178,6 @@ class _DaysDestinationContentState extends ConsumerState<DaysDestinationContent>
                     ? _dropOffLocationController.text
                     : '';
 
-                // Filter addresses based on the current text field's input
                 List<Address> filteredAddresses = addresses.where((address) {
                   final bool matchesQuery = currentQuery.isEmpty ||
                       address.address.toLowerCase().contains(currentQuery.toLowerCase());
@@ -234,10 +236,6 @@ class _DaysDestinationContentState extends ConsumerState<DaysDestinationContent>
               endIndent: 20,
               color: ColorManager.divider,
             ),
-            // SizedBox(height: 30),
-            // _buildSetYourFixedTime(isSmallScreen),
-            // SizedBox(height: 20),
-            // _buildNoteSection(isSmallScreen),
             SizedBox(height: 10),
             if (_areAllFieldsValid()) _buildNextButton(isSmallScreen),
           ],
@@ -267,30 +265,41 @@ class _DaysDestinationContentState extends ConsumerState<DaysDestinationContent>
           itemBuilder: (context, index) {
             final address = addresses[index];
             return ListTile(
-              title: Text(
-                address.address,
-                style: const TextStyle(fontSize: 15,color: ColorManager.darkGray),
-              ),
+              leading: const Icon(Icons.circle, color: Color(0xFF4285F4), size: 10),
+              title: Text(address.address,style: const TextStyle(fontSize: 15),),
               onTap: () {
                 final currentLocationType =
                     locationNotifier.state.currentLocationTypeBeingSet;
+
                 if (currentLocationType == LocationType.pickUp) {
-                  _homeAddressController.text = address.address;
-                  _pickUpLat = address.latitude;
-                  _pickUpLng = address.longitude;
-                  locationNotifier.setPickUpLocation(address.address, address.latitude, address.longitude);
-                  FocusScope.of(context).unfocus();
-                  locationNotifier.clearLocationTypeBeingSet();
-                  ref.read(searchQueryProvider.notifier).state = '';
+                  locationNotifier.setPickUpLocation(
+                    address.address,
+                    address.latitude,
+                    address.longitude,
+                    id: address.id.toString(),
+                  );
                 } else if (currentLocationType == LocationType.dropOff) {
-                  _dropOffLocationController.text = address.address;
-                  _dropOffLat = address.latitude;
-                  _dropOffLng = address.longitude;
-                  locationNotifier.setDropOffLocation(address.address, address.latitude, address.longitude);
-                  FocusScope.of(context).unfocus();
-                  locationNotifier.clearLocationTypeBeingSet();
-                  ref.read(searchQueryProvider.notifier).state = '';
+                  locationNotifier.setDropOffLocation(
+                    address.address,
+                    address.latitude,
+                    address.longitude,
+                    id: address.id.toString(),
+                  );
                 }
+
+                setState(() {
+                  _homeAddressController.text = locationNotifier.state.selectedPickUpAddress ?? '';
+                  _pickUpLat = locationNotifier.state.selectedPickUpLat;
+                  _pickUpLng = locationNotifier.state.selectedPickUpLng;
+
+                  _dropOffLocationController.text = locationNotifier.state.selectedDropOffAddress ?? '';
+                  _dropOffLat = locationNotifier.state.selectedDropOffLat;
+                  _dropOffLng = locationNotifier.state.selectedDropOffLng;
+                });
+
+                locationNotifier.clearLocationTypeBeingSet();
+                ref.read(searchQueryProvider.notifier).state = '';
+                FocusScope.of(context).unfocus();
                 _validateInputs();
               },
             );
@@ -298,6 +307,20 @@ class _DaysDestinationContentState extends ConsumerState<DaysDestinationContent>
         ),
       ],
     );
+  }
+
+  void _clearPickUpLocation() {
+    _homeAddressController.clear();
+    ref.read(locationProvider.notifier).setPickUpLocation('', 0.0, 0.0);
+    ref.read(searchQueryProvider.notifier).state = '';
+    _validateInputs();
+  }
+
+  void _clearDropOffLocation() {
+    _dropOffLocationController.clear();
+    ref.read(locationProvider.notifier).setDropOffLocation('', 0.0, 0.0);
+    ref.read(searchQueryProvider.notifier).state = '';
+    _validateInputs();
   }
 
   Widget _buildDestinationSection(bool isSmallScreen, LocationNotifier locationNotifier) {
@@ -318,7 +341,7 @@ class _DaysDestinationContentState extends ConsumerState<DaysDestinationContent>
         _buildDestinationInputField(
           controller: _homeAddressController,
           hintText: 'Enter Pick-up Location',
-          readOnly: false,
+          readOnly: true,
           isSmallScreen: isSmallScreen,
           locationType: LocationType.pickUp,
           onLocationIconTap: (type) async {
@@ -330,12 +353,13 @@ class _DaysDestinationContentState extends ConsumerState<DaysDestinationContent>
               ),
             );
           },
+          onClear: _clearPickUpLocation,
         ),
         SizedBox(height: fieldSpacing),
         _buildDestinationInputField(
           controller: _dropOffLocationController,
           hintText: 'Enter Drop-off Location',
-          readOnly: false,
+          readOnly: true,
           isSmallScreen: isSmallScreen,
           locationType: LocationType.dropOff,
           onLocationIconTap: (type) async {
@@ -347,6 +371,7 @@ class _DaysDestinationContentState extends ConsumerState<DaysDestinationContent>
               ),
             );
           },
+          onClear: _clearDropOffLocation,
         ),
         SizedBox(height: isSmallScreen ? 8 : 10),
       ],
@@ -360,6 +385,7 @@ class _DaysDestinationContentState extends ConsumerState<DaysDestinationContent>
     required Function(LocationType) onLocationIconTap,
     required LocationType locationType,
     required bool isSmallScreen,
+    required VoidCallback onClear,
   }) {
     final double horizontalPadding = isSmallScreen ? 12 : 15;
     final double fontSize = isSmallScreen ? 13 : 14;
@@ -391,7 +417,12 @@ class _DaysDestinationContentState extends ConsumerState<DaysDestinationContent>
           decoration: InputDecoration(
             hintText: hintText,
             border: InputBorder.none,
-            suffixIcon: IconButton(
+            suffixIcon: controller.text.isNotEmpty
+                ? IconButton(
+              icon: Icon(Icons.clear, color: Colors.grey, size: 25),
+              onPressed: onClear,
+            )
+                : IconButton(
               icon: Icon(Icons.location_on_outlined, color: Colors.black, size: 25),
               onPressed: () async {
                 onLocationIconTap(locationType);
@@ -406,7 +437,8 @@ class _DaysDestinationContentState extends ConsumerState<DaysDestinationContent>
     );
   }
 
-  Widget _buildPickYourDaysSelection(bool isSmallScreen) {
+  // Add the selectedDays parameter to this function
+  Widget _buildPickYourDaysSelection(bool isSmallScreen, Set<String> selectedDays) {
     final double titleFontSize = isSmallScreen ? 15 : 18;
     final double containerPadding = isSmallScreen ? 8 : 10;
     final double dayButtonFontSize = isSmallScreen ? 12 : 14;
@@ -449,13 +481,12 @@ class _DaysDestinationContentState extends ConsumerState<DaysDestinationContent>
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: days.map((day) {
-                  final bool isSelected = _selectedDaysOfWeek.contains(day);
+                  final bool isSelected = selectedDays.contains(day);
                   return Padding(
                     padding: EdgeInsets.symmetric(horizontal: 0),
                     child: GestureDetector(
                       onTap: () {
                         _toggleSelectedDay(day);
-                        _validateInputs();
                       },
                       child: Container(
                         padding: EdgeInsets.symmetric(
@@ -786,6 +817,7 @@ class _DaysDestinationContentState extends ConsumerState<DaysDestinationContent>
 
   Widget _buildNextButton(bool isSmallScreen) {
     final locationState = ref.watch(locationProvider);
+    final selectedDays = ref.watch(selectedDaysProvider);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -795,7 +827,7 @@ class _DaysDestinationContentState extends ConsumerState<DaysDestinationContent>
           child: ElevatedButton(
             onPressed: () {
               if (_areAllFieldsValid()) {
-                final formattedDays = _selectedDaysOfWeek.toList();
+                final formattedDays = selectedDays.toList();
                 final formattedPickUpTime = _formatTimeOfDay(_pickUpTime);
                 final formattedDropOffTime = _formatTimeOfDay(_dropOffTime);
 

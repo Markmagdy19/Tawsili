@@ -39,10 +39,9 @@ class SettingsScreen extends ConsumerWidget {
                 // Handle logout
                 Dialogs.showProgressBar(context); // Show a progress bar
                 try {
-                  await ref.read(authServiceProvider).signOut();
+                  await ref.read(authServiceProvider).signOut(ref);
                   if (context.mounted) {
                     Navigator.pop(context); // Dismiss the progress bar
-                    // Navigate to the login screen and remove all previous routes
                     Navigator.of(context).pushAndRemoveUntil(
                       MaterialPageRoute(builder: (context) => SignInScreen()),
                           (Route<dynamic> route) => false,

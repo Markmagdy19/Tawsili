@@ -1,4 +1,3 @@
-// lib/presentation/Notifications/Notification_screen.dart (Corrected)
 
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -301,7 +300,7 @@ class NotificationCard extends ConsumerWidget {
       onTap: () async {
         final apiService = ref.read(notificationApiServiceProvider);
         try {
-          // The notificationId is now correctly a String from both sources
+
           await apiService.updateNotificationSeenStatus(notification.notificationId);
           print('Successfully marked notification ${notification.notificationId} as seen.');
         } catch (e) {

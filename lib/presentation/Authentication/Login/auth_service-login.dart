@@ -430,10 +430,12 @@ class AuthService {
     }
   }
 
-  Future<void> signOut()async{
+  Future<void> signOut(WidgetRef ref)async{
     await _firebaseAuth.signOut();
     await deleteTokenAndProfile();
     await logoutBackend();
+    ref.invalidate(userProfileProvider);
+
   }
 }
 

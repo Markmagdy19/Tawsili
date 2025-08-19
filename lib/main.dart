@@ -33,7 +33,6 @@ Future<void> main() async {
 
     await FirebaseNotifications().initNotifications();
 
-    // LocationManager.shared.initLocation();
 
     runApp(
       EasyLocalization(

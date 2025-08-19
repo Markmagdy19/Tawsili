@@ -2,15 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tawsilii/presentation/resources/color_manager.dart';
 import 'package:tawsilii/presentation/resources/font_manager.dart';
-
 import '../../map/edit-address/search_location_screen_edit_profile.dart';
 import '../../privateCar/PrivateCar_subscription/location-provider.dart';
 import '../../privateCar/PrivateCar_subscription/subscribe_plan_Private_car.dart';
 import '../../resources/routes_manager.dart';
 import '../../resources/strings_manager.dart';
-import '../edit_address/edit_address.dart';
 import '../edit_address/search_location_to_edit_address.dart';
-import 'profile_Notifier.dart'; // Corrected import for profile_provider.dart
+import 'profile_Notifier.dart';
 
 class EditProfilePage extends ConsumerStatefulWidget {
   const EditProfilePage({super.key});
@@ -45,14 +43,12 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
   @override
   void initState() {
     super.initState();
-    // Add a listener to the address controller to trigger a rebuild on text changes
     _addressController.addListener(_onAddressChanged);
   }
 
   void _onAddressChanged() {
-    // This method is called whenever the text in _addressController changes.
-    // Calling setState will rebuild the widget tree, which in turn
-    // re-runs the filtering logic in the addressesAsyncValue.when block.
+
+
     setState(() {});
   }
 
@@ -65,6 +61,12 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
     _addressLat = locationState.selectedPickUpLat;
     _addressLng = locationState.selectedPickUpLng;
   }
+
+
+
+
+
+
 
   Widget _buildAddressList(List<Address> addresses, LocationNotifier locationNotifier) {
     final profileUpdateNotifier = ref.read(profileUpdateNotifierProvider.notifier);
@@ -89,47 +91,58 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
             final address = addresses[index];
             return ListTile(
               title: Text(address.address, style: const TextStyle(fontSize: 15)),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min, // Use minimum space
+              trailing: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  IconButton(
-                    onPressed: () {
-                      // MODIFICATION HERE: Navigate to SearchLocationEditScreen and pass the address ID.
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => SearchLocationToEditScreen(addressId: address.id.toString()),
-                        ),
-                      );
-                    },
-                    icon: const Icon(Icons.edit),
+                  SizedBox(
+                    height: 26,
+                    child: IconButton(
+                      iconSize: 22,
+                      padding: EdgeInsets.zero,
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => SearchLocationToEditScreen(addressId: address.id.toString()),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.edit),
+                    ),
                   ),
-                  IconButton(
-                    onPressed: () {
-                      showDialog(
-                        context: context,
-                        builder: (BuildContext context) {
-                          return AlertDialog(
-                            title: const Text('Delete Address'),
-                            content: const Text('Are you sure you want to delete this address?'),
-                            actions: <Widget>[
-                              TextButton(
-                                child: const Text('Cancel'),
-                                onPressed: () => Navigator.of(context).pop(),
-                              ),
-                              TextButton(
-                                child: const Text('Delete'),
-                                onPressed: () {
-                                  profileUpdateNotifier.deleteAddress(addressId: address.id.toString());
-                                  Navigator.of(context).pop();
-                                },
-                              ),
-                            ],
-                          );
-                        },
-                      );
-                    },
-                    icon: const Icon(Icons.delete_forever_outlined),
+
+                  SizedBox(height: 4,),
+                  SizedBox(
+                    height: 26,
+                    child: IconButton(
+                      iconSize: 22,
+                      padding: EdgeInsets.zero,
+                      onPressed: () {
+                        showDialog(
+                          context: context,
+                          builder: (BuildContext context) {
+                            return AlertDialog(
+                              title: const Text('Delete Address'),
+                              content: const Text('Are you sure you want to delete this address?'),
+                              actions: <Widget>[
+                                TextButton(
+                                  child: const Text('Cancel'),
+                                  onPressed: () => Navigator.of(context).pop(),
+                                ),
+                                TextButton(
+                                  child: const Text('Delete'),
+                                  onPressed: () {
+                                    profileUpdateNotifier.deleteAddress(addressId: address.id.toString());
+                                    // Navigator.of(context).pop();
+                                  },
+                                ),
+                              ],
+                            );
+                          },
+                        );
+                      },
+                      icon: const Icon(Icons.delete_forever_outlined),
+                    ),
                   ),
                 ],
               ),
@@ -235,7 +248,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () {
-            Navigator.pushNamed(context, Routes.WelcomeRoute);
+            Navigator.pushNamed(context, Routes.HomeRoute);
           },
         ),
         title: const Padding(
@@ -369,7 +382,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                       borderSide: BorderSide.none,
                     ),
                     contentPadding: const EdgeInsets.symmetric(
-                        vertical: 16.0, horizontal: 16.0),
+                        vertical: 16.0, horizontal: 10.0),
                   ),
                   style: const TextStyle(fontFamily: 'Poppins'),
                 ),
@@ -405,19 +418,15 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                     data: (addresses) {
                       final currentQuery = _addressController.text;
 
-                      // Filter addresses based on the current text field's input
+
                       List<Address> filteredAddresses = addresses.where((address) {
                         final bool matchesQuery = currentQuery.isEmpty ||
                             address.address.toLowerCase().contains(currentQuery.toLowerCase());
                         return matchesQuery;
                       }).toList();
 
-                      bool showSuggestions = locationState.currentLocationTypeBeingSet != null &&
-                          (currentQuery.isNotEmpty || filteredAddresses.isNotEmpty);
+                      return _buildAddressList(filteredAddresses, locationNotifier);
 
-                      return showSuggestions
-                          ? _buildAddressList(filteredAddresses, locationNotifier)
-                          : const SizedBox.shrink();
                     },
                     loading: () => const Center(child: CircularProgressIndicator()),
                     error: (err, stack) => Text('Error loading addresses: ${err.toString()}'),

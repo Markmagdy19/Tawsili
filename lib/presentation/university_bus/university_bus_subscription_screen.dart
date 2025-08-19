@@ -10,7 +10,7 @@ import 'package:tawsilii/presentation/university_bus/API/route-api-service.dart'
 
 import '../Home/Home_screen.dart';
 import '../base/Navigation_Bottom/navigation_bottom.dart';
-import '../privateCar/Subscription_private_car_package/API_service.dart';
+import '../privateCar/API/API_service.dart';
 import '../resources/color_manager.dart';
 import 'API/package-API.dart';
 import 'Days&Destination.dart';
@@ -391,7 +391,6 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
                 selectedRoute: _selectedRoute,
               )
                   : RouteTimeConfirmationContent(
-                // MODIFIED: This onNext callback now captures all the necessary data
                 onNext: (Map<String, Object> data) {
                   setState(() {
                     _isRouteTimeConfirmationComplete = true;
@@ -399,7 +398,6 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
                     _isRouteTimeConfirmationExpanded = false;
                     _isCustomizingRouteTime = false;
 
-                    // Store all the IDs and schedules from the returned map
                     _departureRouteId = data['departureRouteId'] as int?;
                     _departurePickUpId = data['departurePickUpId'] as int?;
                     _departureDropOffId = data['departureDropOffId'] as int?;

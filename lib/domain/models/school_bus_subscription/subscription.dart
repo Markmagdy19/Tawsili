@@ -1,4 +1,4 @@
-// subscription.dart
+import 'package:tawsilii/domain/models/school_bus_subscription/time_info.dart';
 
 import 'package:json_annotation/json_annotation.dart';
 import '../Bus/Bus.dart';
@@ -22,12 +22,9 @@ class Subscription {
   @JsonKey(name: 'subscription_date')
   final String? subscriptionDate;
   final Child? child;
-  @JsonKey(name: 'route_points')
+  @JsonKey(name: 'points')
   final List<RoutePoint>? routePoints;
-  @JsonKey(name: 'departure_time')
-  final String? departureTime;
-  @JsonKey(name: 'return_time')
-  final String? returnTime;
+  final List<TimeInfo>? time;
 
   // 👇 STEP 2: ADD THIS ANNOTATION TO THE 'bus' FIELD
   @JsonKey(fromJson: _busFromJson)
@@ -42,8 +39,7 @@ class Subscription {
     required this.subscriptionDate,
     required this.child,
     required this.routePoints,
-    required this.departureTime,
-    required this.returnTime,
+ this.time,
     required this.bus,
     this.invoiceUrl,
   });

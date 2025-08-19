@@ -1,6 +1,6 @@
 class Constants {
   static const String baseUrl = "https://8d35f77b-f1c0-4fd7-9bdb-07e055064b01.mock.pstmn.io/api";
-  static const String baseUrl1 ="https://tawsili.gochauffeur.mobi/api";
+  static const String baseUrl1 ="https://tawsili.aura-sys.com/api";
 
 
       static const int apiTimeOut = 60000;

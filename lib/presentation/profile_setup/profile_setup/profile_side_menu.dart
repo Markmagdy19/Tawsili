@@ -549,7 +549,7 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                         onTap: () async {
                           Dialogs.showProgressBar(context);
                           try {
-                            await ref.read(authServiceProvider).signOut();
+                            await ref.read(authServiceProvider).signOut(ref);
                             if (context.mounted) {
                               Navigator.pop(context); // Dismiss the progress bar
                               Navigator.of(context).pushAndRemoveUntil(

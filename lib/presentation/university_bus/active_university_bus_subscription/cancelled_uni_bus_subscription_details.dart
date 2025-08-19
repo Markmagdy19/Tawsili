@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:tawsilii/presentation/resources/color_manager.dart';
-import '../../privateCar/Subscription_private_car_package/API_service.dart';
+import '../../privateCar/API/API_service.dart';
 import 'models.dart';
 
 class CancelledSubscriptionUniDetailsScreen extends StatefulWidget {

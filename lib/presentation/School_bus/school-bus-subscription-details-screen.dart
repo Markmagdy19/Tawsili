@@ -19,7 +19,6 @@ class SchoolBusSubscriptionDetailsScreen extends ConsumerWidget {
     final subscriptionDetails = subscriptionState.subscriptionDetails;
 
     if (subscriptionState.isLoading) {
-      // ... (Loading UI)
     }
 
     if (subscriptionDetails == null) {
@@ -30,6 +29,7 @@ class SchoolBusSubscriptionDetailsScreen extends ConsumerWidget {
           title: Text('School Bus Tracking', style: GoogleFonts.poppins(color: Colors.black)),
         ),
         body: Center(
+
           child: Text(
             // Ensure subscriptionState.error is also handled, as it can be null
             subscriptionState.error ?? 'No subscription details available. Please enter a valid code.',
@@ -63,11 +63,14 @@ class SchoolBusSubscriptionDetailsScreen extends ConsumerWidget {
         ),
       ),
       body: SingleChildScrollView(
+
         child: Padding(
+
           padding: const EdgeInsets.all(16.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+
               Row(
                 children: [
                   Image.asset('assets/images/png/Shape.png',width:25.6 ,height: 33,color: ColorManager.black,)    ,                    const SizedBox(width: 8),
@@ -129,7 +132,7 @@ class SchoolBusSubscriptionDetailsScreen extends ConsumerWidget {
                         ),
                       ),
                       Text(
-                        subscriptionDetails.child?.schoolName ?? 'Collage Del sale', // Dynamic school name
+                        subscriptionDetails.child?.schoolName ?? 'مدرسة الاختبار ', // Dynamic school name
                         style: GoogleFonts.poppins(
                           color: Colors.black,
                           fontSize: 14.0,
@@ -248,7 +251,7 @@ class SchoolBusSubscriptionDetailsScreen extends ConsumerWidget {
                   const Text('Pick-up Time', style: TextStyle(fontSize: 15.0, color: Colors.black)),
                   const Spacer(),
                   Text(
-                      _formatTime(subscriptionDetails.departureTime??''), // departureTime is required String
+                      _formatTime(subscriptionDetails.time?.isNotEmpty == true ? subscriptionDetails.time![0].time : ''),
                       style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15.0, color: Colors.black)),
                 ],
               ),
@@ -260,7 +263,7 @@ class SchoolBusSubscriptionDetailsScreen extends ConsumerWidget {
                   const Text('Drop-Off Time', style: TextStyle(fontSize: 15.0, color: Colors.black)),
                   const Spacer(),
                   Text(
-                      _formatTime(subscriptionDetails.returnTime??''), // returnTime is required String
+                      _formatTime(subscriptionDetails.time != null && subscriptionDetails.time!.length > 1 ? subscriptionDetails.time![1].time : ''),
                       style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15.0, color: Colors.black)),
                 ],
               ),
@@ -337,8 +340,11 @@ class SchoolBusSubscriptionDetailsScreen extends ConsumerWidget {
       ),
     );
   }
-
   String _formatTime(String dateTimeString) {
+    // Add this check to handle empty or null strings gracefully
+    if (dateTimeString.isEmpty) {
+      return 'N/A'; // Or some other default text
+    }
     try {
       final DateTime dateTime = DateTime.parse(dateTimeString.replaceFirst(' ', 'T'));
       int hour = dateTime.hour;
@@ -351,7 +357,7 @@ class SchoolBusSubscriptionDetailsScreen extends ConsumerWidget {
       return '$hour:$minute $ampm';
     } catch (e) {
       print('Error parsing date/time: $e');
-      return dateTimeString;
+      return dateTimeString; // Return original string if parsing fails
     }
   }
 

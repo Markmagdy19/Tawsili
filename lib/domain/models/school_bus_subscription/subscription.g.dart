@@ -15,11 +15,13 @@ Subscription _$SubscriptionFromJson(Map<String, dynamic> json) => Subscription(
           ? null
           : Child.fromJson(json['child'] as Map<String, dynamic>),
   routePoints:
-      (json['route_points'] as List<dynamic>?)
+      (json['points'] as List<dynamic>?)
           ?.map((e) => RoutePoint.fromJson(e as Map<String, dynamic>))
           .toList(),
-  departureTime: json['departure_time'] as String?,
-  returnTime: json['return_time'] as String?,
+  time:
+      (json['time'] as List<dynamic>?)
+          ?.map((e) => TimeInfo.fromJson(e as Map<String, dynamic>))
+          .toList(),
   bus: _busFromJson(json['bus']),
   invoiceUrl: json['invoice_url'] as String?,
 );
@@ -30,9 +32,8 @@ Map<String, dynamic> _$SubscriptionToJson(Subscription instance) =>
       'code': instance.code,
       'subscription_date': instance.subscriptionDate,
       'child': instance.child,
-      'route_points': instance.routePoints,
-      'departure_time': instance.departureTime,
-      'return_time': instance.returnTime,
+      'points': instance.routePoints,
+      'time': instance.time,
       'bus': instance.bus,
       'invoice_url': instance.invoiceUrl,
     };

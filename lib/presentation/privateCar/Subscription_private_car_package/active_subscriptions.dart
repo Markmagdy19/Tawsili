@@ -1,12 +1,12 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart'; // Added for date and time formatting
+import 'package:intl/intl.dart';
 import 'package:tawsilii/presentation/privateCar/Subscription_private_car_package/subscription_details.dart';
 import '../../resources/color_manager.dart';
 import '../../resources/routes_manager.dart';
 import '../cancel-private-car-subscription/cancel subscription_screen.dart';
-import 'api-service-time.dart';
+import '../API/api-service-time.dart';
 
 class ActivePrivateCarSubscription extends StatefulWidget {
   final String subscriptionTitle;
@@ -29,8 +29,8 @@ class _ActivePrivateCarSubscriptionState
     extends State<ActivePrivateCarSubscription> {
   String _upcomingRideTime = 'Loading...';
   late ApiServices _apiService;
+  // Use separate variables for date and time for clarity
   DateTime _rescheduleDate = DateTime.now();
-  // Changed to hold a DateTime for the selected time
   DateTime _rescheduleTime = DateTime.now();
   List<String> _availableTimes = [];
   String _selectedRescheduleTime = '';
@@ -55,7 +55,6 @@ class _ActivePrivateCarSubscriptionState
       });
     } catch (e) {
       debugPrint('Error fetching available times: $e');
-      // You can add a Snackbar or other UI feedback here.
     }
   }
 
@@ -75,51 +74,40 @@ class _ActivePrivateCarSubscriptionState
     }
   }
 
-
   Future<void> _handleRescheduleRequest() async {
-    if (_selectedRescheduleTime.isEmpty) {
-
-      return;
-    }
+    // Combine the selected date and time into a single DateTime object
+    final DateTime finalRescheduleDateTime = DateTime(
+      _rescheduleDate.year,
+      _rescheduleDate.month,
+      _rescheduleDate.day,
+      _rescheduleTime.hour,
+      _rescheduleTime.minute,
+    );
 
     try {
-
-      final DateTime selectedDate = _rescheduleDate;
-
-
-      final DateFormat timeFormat = DateFormat('h:mm a');
-      final DateTime parsedTime = timeFormat.parse(_selectedRescheduleTime);
-
-
-      final DateTime finalRescheduleDateTime = DateTime(
-        selectedDate.year,
-        selectedDate.month,
-        selectedDate.day,
-        parsedTime.hour,
-        parsedTime.minute,
-      );
-
-
       await _apiService.rescheduleRide(
         widget.subscriptionCode,
         finalRescheduleDateTime,
       );
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Ride reschedule request submitted successfully.'),
-          backgroundColor: Colors.green,
-        ),
-      );
-      // Refresh the upcoming ride time to show the new value
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Ride reschedule request submitted successfully.'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
       fetchPrivUpcomingRideTime();
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Failed to reschedule ride: $e'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to reschedule ride: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     }
   }
 
@@ -271,41 +259,25 @@ class _ActivePrivateCarSubscriptionState
               ),
               title: Text('Reschedule_Your_Upcoming_Ride'.tr()),
               children: [
-                _buildCupertinoDatePickerSection(
-                  scheduledDate: _rescheduleDate,
-                  onDateChanged: (date) {
-                    setState(() {
-                      _rescheduleDate = date;
-                    });
-                  },
-                ),
-                const SizedBox(height: 20),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                  // child: DropdownButtonFormField<String>(
-                  //   value: _selectedRescheduleTime.isNotEmpty
-                  //       ? _selectedRescheduleTime
-                  //       : null,
-                  //   hint: const Text('Select an available time'),
-                  //   items: _availableTimes.map((String time) {
-                  //     return DropdownMenuItem<String>(
-                  //       value: time,
-                  //       child: Text(time),
-                  //     );
-                  //   }).toList(),
-                  //   onChanged: (String? newValue) {
-                  //     setState(() {
-                  //       _selectedRescheduleTime = newValue!;
-                  //     });
-                  //   },
-                  //   decoration: InputDecoration(
-                  //     border: OutlineInputBorder(
-                  //       borderRadius: BorderRadius.circular(10),
-                  //     ),
-                  //     contentPadding: const EdgeInsets.symmetric(
-                  //         horizontal: 12, vertical: 8),
-                  //   ),
-                  // ),
+                const SizedBox(height: 10),
+
+
+                const SizedBox(height: 10),
+
+                SizedBox(
+                  height: 150,
+                  child: CupertinoDatePicker(
+                    mode: CupertinoDatePickerMode.time,
+                    initialDateTime: _rescheduleTime,
+                    onDateTimeChanged: (newTime) {
+                      setState(() {
+                        _rescheduleTime = newTime;
+                      });
+                    },
+                    use24hFormat: false,
+                    minuteInterval: 1,
+                    backgroundColor: Colors.white,
+                  ),
                 ),
                 const SizedBox(height: 20),
                 Padding(
@@ -314,7 +286,6 @@ class _ActivePrivateCarSubscriptionState
                   child: Center(
                     child: ElevatedButton(
                       onPressed: _handleRescheduleRequest,
-                      // Use the corrected handler
                       style: ElevatedButton.styleFrom(
                         backgroundColor: ColorManager.buttonDark,
                         foregroundColor: Colors.white,
@@ -363,7 +334,28 @@ class _ActivePrivateCarSubscriptionState
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     ElevatedButton(
-                      onPressed: () {
+                      onPressed: () async {
+                        try {
+                          final bool success = await _apiService.cancelUpcomingRide(widget.subscriptionCode);
+                          if (mounted && success) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Your upcoming ride has been successfully canceled.'),
+                                backgroundColor: Colors.green,
+                              ),
+                            );
+                            fetchPrivUpcomingRideTime();
+                          }
+                        } catch (e) {
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('Failed to cancel ride: $e'),
+                                backgroundColor: Colors.red,
+                              ),
+                            );
+                          }
+                        }
                         debugPrint('User confirmed cancellation.');
                       },
                       style: ElevatedButton.styleFrom(
@@ -413,7 +405,7 @@ class _ActivePrivateCarSubscriptionState
                       context,
                       MaterialPageRoute(
                         builder: (context) => CancellationScreen(
-                          subscriptionId: widget.subscriptionId,
+                          subscriptionId: widget.subscriptionCode,
                           subscriptionTitle: '${widget.subscriptionTitle} ',
                         ),
                       ),
@@ -487,23 +479,4 @@ class _ActivePrivateCarSubscriptionState
       ),
     );
   }
-
-  Widget _buildCupertinoDatePickerSection({
-    required DateTime scheduledDate,
-    required ValueChanged<DateTime> onDateChanged,
-  }) {
-    // This function creates the time picker widget.
-    return SizedBox(
-      height: 200, // Give the picker enough space to display
-      child: CupertinoDatePicker(
-        mode: CupertinoDatePickerMode.time,
-        initialDateTime: scheduledDate,
-        onDateTimeChanged: onDateChanged,
-        use24hFormat: false,
-        minuteInterval: 1,
-        // Using a very light background color for better UI
-        backgroundColor: Colors.white,
-      ),
-    );
-  }
-  }
+}

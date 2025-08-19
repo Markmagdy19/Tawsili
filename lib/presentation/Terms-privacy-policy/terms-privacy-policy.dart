@@ -39,8 +39,10 @@ class _TermsPrivacyPolicyScreenState extends State<TermsPrivacyPolicyScreen> {
       final response = await dio.get('${Constants.baseUrl1}/client/content?content_type=terms-and-conditions');
 
       if (response.statusCode == 200) {
+        final content = response.data['data']['content'];
         setState(() {
-          _policyText = response.data['data']['content'];
+          // Check if content is null before assigning it
+          _policyText = content ?? 'No terms and conditions found.';
           _isLoading = false;
         });
       } else {

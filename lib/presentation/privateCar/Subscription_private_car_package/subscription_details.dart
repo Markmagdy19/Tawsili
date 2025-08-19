@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:tawsilii/presentation/resources/color_manager.dart';
 
-import 'API_service.dart';
+import '../API/API_service.dart';
 import 'models.dart'; // Assuming this file defines Constants.baseUrl
 
 class PrivateCarSubscriptionDetailsScreen extends StatefulWidget {

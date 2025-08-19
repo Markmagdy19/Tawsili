@@ -4,6 +4,7 @@ import '../../resources/color_manager.dart';
 import '../../resources/routes_manager.dart';
 import 'package:intl/intl.dart';
 
+import '../cancel-subscription/cancel subscription_screen.dart';
 import 'api_service.dart';
 import 'uni-bus-subscription-details.dart';
 
@@ -30,12 +31,66 @@ class _ActiveUniversityBusSubscriptionState
   late ApiServicesUniBus _apiService;
   DateTime _rescheduleDate = DateTime.now();
 
+
   @override
   void initState() {
     super.initState();
     _apiService = ApiServicesUniBus();
     _fetchUpcomingRideTime();
   }
+
+  /// Handles the process of calling the API to reschedule using the selected CupertinoDatePicker time.
+  Future<void> _handleRescheduleRequest(String rideId) async {
+    // The new time is already stored in the _rescheduleDate state variable.
+    // We just need to format it for the API.
+    final formattedTime = DateFormat('HH:mm:ss').format(_rescheduleDate);
+
+    try {
+      await _apiService.rescheduleRide(rideId, formattedTime);
+      // Refresh ride details from the server
+      await _fetchUpcomingRideTime();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+              content: Text('Ride rescheduled successfully!'),
+              backgroundColor: Colors.green),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+              content: Text('Failed to reschedule ride: $e'),
+              backgroundColor: Colors.red),
+        );
+      }
+    }
+  }
+
+
+
+  Future<void> fetchUniUpcomingRideTime() async {
+    try {
+      final time = await _apiService.fetchUniUpcomingRideTime(
+        widget.subscriptionId,
+      );
+      setState(() {
+        _upcomingRideTime = time;
+      });
+    } catch (e) {
+      setState(() {
+        _upcomingRideTime = 'Error: Failed to load time.';
+      });
+      debugPrint('Error fetching time: $e');
+    }
+  }
+
+
+
+
+
+
+
 
   Future<void> _fetchUpcomingRideTime() async {
     try {
@@ -266,10 +321,7 @@ class _ActiveUniversityBusSubscriptionState
                       horizontal: 16.0, vertical: 8.0),
                   child: Center(
                     child: ElevatedButton(
-                      onPressed: () {
-                        debugPrint(
-                            'Requesting time change to: $_rescheduleDate (original selection), Displaying: ${DateFormat('h:mm a').format(adjustedDisplayDate)}');
-                      },
+                      onPressed: () => _handleRescheduleRequest(widget.subscriptionId),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: ColorManager.buttonDark,
                         foregroundColor: Colors.white,
@@ -309,7 +361,28 @@ class _ActiveUniversityBusSubscriptionState
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     ElevatedButton(
-                      onPressed: () {
+                      onPressed: () async {
+                        try {
+                          final bool success = await _apiService.cancelUniBusUpcomingRide(widget.subscriptionId);
+                          if (mounted && success) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Your upcoming ride has been successfully canceled.'),
+                                backgroundColor: Colors.green,
+                              ),
+                            );
+                            fetchUniUpcomingRideTime();
+                          }
+                        } catch (e) {
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('Failed to cancel ride: $e'),
+                                backgroundColor: Colors.red,
+                              ),
+                            );
+                          }
+                        }
                         debugPrint('User confirmed cancellation.');
                       },
                       style: ElevatedButton.styleFrom(
@@ -355,8 +428,15 @@ class _ActiveUniversityBusSubscriptionState
               child: Center(
                 child: ElevatedButton(
                   onPressed: () {
-                    Navigator.pushNamed(context, Routes.CancelRoute);
-                  },
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => UniBusCancellationScreen(
+                          subscriptionId: widget.subscriptionId,
+                          subscriptionTitle: '${widget.subscriptionTitle} ',
+                        ),
+                      ),
+                    );                  },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.red,
                     foregroundColor: Colors.white,

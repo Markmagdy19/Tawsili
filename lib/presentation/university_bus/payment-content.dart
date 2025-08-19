@@ -25,14 +25,14 @@ class UniversityBusPaymentContent extends StatefulWidget {
   final String returnTime;
   final List<String> selectedDaysOfWeek;
   final int packageId;
-  // Add the new parameters here
+
   final int departureRouteId;
   final int departurePickUpId;
   final int departureDropOffId;
   final int returnRouteId;
   final int returnPickUpId;
   final int returnDropOffId;
-  // MODIFIED: Accept schedule maps instead of single time strings
+
   final Map<String, String> departureSchedule;
   final Map<String, String> returnSchedule;
 
@@ -718,9 +718,9 @@ class _UniversityBusPaymentContentState extends State<UniversityBusPaymentConten
   Widget _buildPayNowButton() {
     return Center(
       child: ElevatedButton(
-        onPressed: _canSubscribe ? _createSubscription : null, // Disable if _canSubscribe is false
+        onPressed:  _createSubscription ,
         style: ElevatedButton.styleFrom(
-          backgroundColor: _canSubscribe ? Colors.blue : Colors.grey, // Change color when disabled
+          backgroundColor: Colors.blue,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(15.0),
           ),

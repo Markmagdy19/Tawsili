@@ -1,9 +1,8 @@
-// payment_content.dart
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import '../../resources/color_manager.dart';
-import '../Subscription_private_car_package/API_service.dart';
+import '../API/API_service.dart';
 
 
 class PrivateCarPaymentContent extends StatefulWidget {
@@ -76,7 +75,7 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
     });
   }
 
-  // The _applyVoucher method now correctly calls the modified applyVoucher from ApiServiceDetails
+
   Future<void> _applyVoucher(BuildContext context, String code) async {
     if (code.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -91,7 +90,7 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
 
     try {
       final response = await _apiService.applyVoucher(context, code);
-      // The response is now a Map<String, dynamic> containing 'amount' and 'type'
+
       _updateVoucherDiscount(response['amount'], response['type']);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Voucher applied successfully! Discount: ${response['amount']} SAR')),
@@ -109,7 +108,7 @@ class _PrivateCarPaymentContentState extends State<PrivateCarPaymentContent> {
   }
 
 
-  // The _handleSubscribePressed method now correctly calls the modified subscribeToService from ApiServiceDetails
+
   void _handleSubscribePressed() async {
     if (_isOnlinePaymentSelected == null) {
       ScaffoldMessenger.of(context).showSnackBar(

@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../app/constants.dart';
 import '../../university_bus/active_university_bus_subscription/models.dart';
-import 'models.dart';
+import '../Subscription_private_car_package/models.dart';
 
 class ApiServiceDetails {
   final Dio _dio = Dio(

@@ -117,11 +117,21 @@ class Address {
   });
 
   factory Address.fromJson(Map<String, dynamic> json) {
+    double parseValue(dynamic value) {
+      if (value is num) { // Check if the value is already a number
+        return value.toDouble();
+      }
+      if (value is String) { // If it's a string, try to parse it
+        return double.tryParse(value) ?? 0.0;
+      }
+      return 0.0; // Default to 0.0 for any other type
+    }
+
     return Address(
       id: json['id'],
       address: json['address'],
-      latitude: double.tryParse(json['latitude'].toString()) ?? 0.0,
-      longitude: double.tryParse(json['longitude'].toString()) ?? 0.0,
+      latitude: parseValue(json['latitude']),
+      longitude: parseValue(json['longitude']),
     );
   }
 }

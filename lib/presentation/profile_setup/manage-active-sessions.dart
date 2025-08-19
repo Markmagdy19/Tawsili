@@ -1,20 +1,25 @@
 import 'dart:developer';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:dio/dio.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 import '../../app/constants.dart';
+import '../Authentication/Login/auth_service-login.dart';
+import '../resources/routes_manager.dart';
 
-// Model to represent a single session, now including the 'id'
+// Model to represent a single session, now including the 'id' and fcmToken
 class Session {
   final int id;
   final String deviceName;
   final String lastActive;
+  final String fcmToken;
 
   Session({
     required this.id,
     required this.deviceName,
     required this.lastActive,
+    required this.fcmToken,
   });
 
   // Factory constructor to create a Session from a JSON map
@@ -23,22 +28,25 @@ class Session {
       id: json['id'],
       deviceName: json['device_name'],
       lastActive: 'Last active ${json['last_used_at']}',
+      fcmToken: json['fcm_token'],
     );
   }
 }
 
-class ManageSessionsScreen extends StatefulWidget {
+class ManageSessionsScreen extends ConsumerStatefulWidget {
   const ManageSessionsScreen({super.key});
 
   @override
-  State<ManageSessionsScreen> createState() => _ManageSessionsScreenState();
+  ConsumerState<ManageSessionsScreen> createState() => _ManageSessionsScreenState();
 }
 
-class _ManageSessionsScreenState extends State<ManageSessionsScreen> {
+class _ManageSessionsScreenState extends ConsumerState<ManageSessionsScreen> {
   List<Session> sessions = [];
   bool isLoading = true;
   String? error;
   static const String _tokenKey = 'client_token';
+  static const String _currentSessionIdKey = 'current_session_id'; // Key for the current session ID
+  static const String _fcmTokenKey = 'fcm_token'; // Key for the FCM token
 
   @override
   void initState() {
@@ -73,9 +81,16 @@ class _ManageSessionsScreenState extends State<ManageSessionsScreen> {
     }
 
     try {
-      final token = await getToken(); // Get the stored token
+      final token = await getToken();
       if (token == null || token.isEmpty) {
-        log('No token found for logout.');
+        // If no token exists, assume user needs to log in
+        if (mounted) {
+          Navigator.pushNamedAndRemoveUntil(
+            context,
+            Routes.loginRoute,
+                (Route<dynamic> route) => false,
+          );
+        }
         return;
       }
 
@@ -83,7 +98,7 @@ class _ManageSessionsScreenState extends State<ManageSessionsScreen> {
         '${Constants.baseUrl1}/client/tokens',
         options: Options(
           headers: {
-            'Authorization': 'Bearer $token', // Include the token in the header
+            'Authorization': 'Bearer $token',
           },
         ),
       );
@@ -100,10 +115,24 @@ class _ManageSessionsScreenState extends State<ManageSessionsScreen> {
         });
       }
     } on DioException catch (e) {
-      setState(() {
-        error = 'Failed to connect to the server: ${e.message}';
-        isLoading = false;
-      });
+      if (e.response?.statusCode == 401) {
+        // Handle 401 Unauthorized error specifically
+        log('Token is invalid or expired. Navigating to login screen.');
+        final authService = ref.read(authServiceProvider);
+        await authService.signOut(ref); // Perform client-side logout
+        if (mounted) {
+          Navigator.pushNamedAndRemoveUntil(
+            context,
+            Routes.loginRoute,
+                (Route<dynamic> route) => false,
+          );
+        }
+      } else {
+        setState(() {
+          error = 'Failed to connect to the server: ${e.message}';
+          isLoading = false;
+        });
+      }
     } catch (e) {
       setState(() {
         error = 'An unexpected error occurred: $e';
@@ -194,13 +223,11 @@ class _ManageSessionsScreenState extends State<ManageSessionsScreen> {
   }
 
 
+  Future<String?> _getCurrentFcmToken() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_fcmTokenKey);
+  }
 
-
-
-
-
-
-  // Method to show the modal bottom sheet
   void _showLogoutBottomSheet(BuildContext context, Session session) {
     showModalBottomSheet(
       context: context,
@@ -218,7 +245,6 @@ class _ManageSessionsScreenState extends State<ManageSessionsScreen> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // const SizedBox(height: 100),
                   const Icon(
                     Icons.phone_android,
                     color: Colors.black,
@@ -243,13 +269,10 @@ class _ManageSessionsScreenState extends State<ManageSessionsScreen> {
                           thickness: 0.5,
                           color: Colors.grey,
                         ),
-
-
                         Row(
                           children: [
-                            Icon(Icons.circle,color: Colors.grey,),
-                            const SizedBox(width: 10,),
-
+                            const Icon(Icons.circle, color: Colors.grey),
+                            const SizedBox(width: 10),
                             Text(
                               session.lastActive,
                               style: const TextStyle(
@@ -265,66 +288,52 @@ class _ManageSessionsScreenState extends State<ManageSessionsScreen> {
                 ],
               ),
               const SizedBox(height: 24),
-              Center(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    Center(
-                      child: Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.only(left:50.0),
-                          child: Center(
-                            child: SizedBox(
-                              width:100,
-
-                              child: ElevatedButton(
-                                onPressed: () {
-                                  // Call the logout method
-                                  _logoutSession(session.id);
-                                  Navigator.pop(context); // Close the bottom sheet
-                                },
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.black,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  padding: const EdgeInsets.symmetric(vertical: 16),
-                                ),
-                                child: const Text(
-                                  'Logout',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    // const SizedBox(width: 16),
-                    Expanded(
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 50.0),
                       child: Center(
                         child: SizedBox(
-                          width:100,
+                          width: 100,
+                          child: ElevatedButton(
 
-                          child: OutlinedButton(
-                            onPressed: () {
-                              Navigator.pop(context); // Close the bottom sheet
+                            onPressed: () async {
+                              // Close the bottom sheet immediately to avoid context issues.
+                              Navigator.of(context).pop();
+
+                              final authService = ref.read(authServiceProvider);
+                              final currentFcmToken = await _getCurrentFcmToken();
+
+                              if (session.fcmToken == currentFcmToken) {
+                                // This is the current device. Perform a full local logout.
+                                await authService.signOut(ref);
+
+                                // After a successful logout, navigate to the login screen.
+                                if (mounted) {
+                                  Navigator.pushNamedAndRemoveUntil(
+                                    context,
+                                    Routes.loginRoute,
+                                        (Route<dynamic> route) => false,
+                                  );
+                                }
+                              } else {
+                                // This is another device. Log it out remotely.
+                                await _logoutSession(session.id);
+                              }
                             },
-                            style: OutlinedButton.styleFrom(
-                              side: const BorderSide(color: Colors.black, width: 2),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.black,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               padding: const EdgeInsets.symmetric(vertical: 16),
                             ),
                             child: const Text(
-                              'Cancel',
+                              'Logout',
                               style: TextStyle(
-                                color: Colors.black,
+                                color: Colors.white,
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -333,8 +342,35 @@ class _ManageSessionsScreenState extends State<ManageSessionsScreen> {
                         ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                  Expanded(
+                    child: Center(
+                      child: SizedBox(
+                        width: 100,
+                        child: OutlinedButton(
+                          onPressed: () {
+                            Navigator.pop(context); // Close the bottom sheet
+                          },
+                          style: OutlinedButton.styleFrom(
+                            side: const BorderSide(color: Colors.black, width: 2),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                          ),
+                          child: const Text(
+                            'Cancel',
+                            style: TextStyle(
+                              color: Colors.black,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

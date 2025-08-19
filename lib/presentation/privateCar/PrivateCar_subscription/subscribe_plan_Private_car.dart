@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../map/private/search_location_screen_priv_car.dart';
 import '../../resources/color_manager.dart';
+import 'SubscriptionPlanState-model.dart';
 import 'location-provider.dart';
 
 
@@ -32,7 +33,6 @@ class SubscriptionPlanPrivateCarContent extends ConsumerStatefulWidget {
 
 class _SubscriptionPlanPrivateCarContentState
     extends ConsumerState<SubscriptionPlanPrivateCarContent> {
-  final Set<String> _selectedDaysOfWeek = {};
   final TextEditingController _homeAddressController = TextEditingController();
   final TextEditingController _dropOffLocationController =
   TextEditingController();
@@ -44,9 +44,6 @@ class _SubscriptionPlanPrivateCarContentState
 
   String _pickUpID = '';
   String _dropOffID = '';
-
-  TimeOfDay _pickUpTime = TimeOfDay(hour: 0, minute: 0);
-  TimeOfDay _dropOffTime = TimeOfDay(hour: 0, minute: 0);
 
   bool _showPickUpTimePicker = false;
   bool _showDropOffTimePicker = false;
@@ -93,18 +90,42 @@ class _SubscriptionPlanPrivateCarContentState
     _validateInputs();
   }
 
+
   bool _areAllFieldsValid() {
-    return _homeAddressController.text.isNotEmpty &&
-        _dropOffLocationController.text.isNotEmpty &&
-        _selectedDaysOfWeek.isNotEmpty &&
-        !(_pickUpTime.hour == 0 && _pickUpTime.minute == 0) &&
-        !(_dropOffTime.hour == 0 && _dropOffTime.minute == 0) &&
-        _pickUpLat != 0.0 &&
-        _pickUpLng != 0.0 &&
-        _dropOffLat != 0.0 &&
-        _dropOffLng != 0.0 &&
-         _pickUpID.isNotEmpty && // This will now pass
-        _dropOffID.isNotEmpty; // This will now pass
+    // A helper function to print the status of each check
+    bool log(String field, bool isValid) {
+      // print('[VALIDATION] $field: $isValid');
+      return isValid;
+    }
+
+    final subscriptionPlanState = ref.read(subscriptionPlanProvider);
+
+    // We check each condition and store its result.
+    // The log() function will print the result of each check.
+    final isPickUpAddressValid = log('Pick-up address is not empty', _homeAddressController.text.isNotEmpty);
+    final isDropOffAddressValid = log('Drop-off address is not empty', _dropOffLocationController.text.isNotEmpty);
+    final areDaysSelected = log('At least one day is selected', subscriptionPlanState.selectedDaysOfWeek.isNotEmpty);
+    final isPickUpTimeValid = log('Pick-up time has been set', !(subscriptionPlanState.pickUpTime.hour == 0 && subscriptionPlanState.pickUpTime.minute == 0));
+    final isDropOffTimeValid = log('Drop-off time has been set', !(subscriptionPlanState.dropOffTime.hour == 0 && subscriptionPlanState.dropOffTime.minute == 0));
+    final isPickUpLocationValid = log('Pick-up coordinates are valid', _pickUpLat != 0.0 && _pickUpLng != 0.0);
+    final isDropOffLocationValid = log('Drop-off coordinates are valid', _dropOffLat != 0.0 && _dropOffLng != 0.0);
+    final isPickUpIdValid = log('Pick-up ID is not empty', _pickUpID.isNotEmpty);
+    final isDropOffIdValid = log('Drop-off ID is not empty', _dropOffID.isNotEmpty);
+
+    // The final result is true only if ALL conditions are true
+    final overallResult = isPickUpAddressValid &&
+        isDropOffAddressValid &&
+        areDaysSelected &&
+        isPickUpTimeValid &&
+        isDropOffTimeValid &&
+        isPickUpLocationValid &&
+        isDropOffLocationValid &&
+        isPickUpIdValid &&
+        isDropOffIdValid;
+
+    // print('--- OVERALL RESULT: $overallResult ---');
+
+    return overallResult;
   }
 
   void _validateInputs() {
@@ -112,7 +133,9 @@ class _SubscriptionPlanPrivateCarContentState
   }
 
   List<String> _formatSelectedDaysForOutput() {
-    if (_selectedDaysOfWeek.isEmpty) {
+    final subscriptionPlanState = ref.read(subscriptionPlanProvider);
+
+    if (subscriptionPlanState.selectedDaysOfWeek.isEmpty) {
       return [];
     }
     final Map<String, String> dayMapping = {
@@ -124,7 +147,7 @@ class _SubscriptionPlanPrivateCarContentState
       'FRI': 'friday',
       'SAT': 'saturday',
     };
-    return _selectedDaysOfWeek
+    return subscriptionPlanState.selectedDaysOfWeek
         .map((day) => dayMapping[day] ?? day.toLowerCase())
         .toList();
   }
@@ -143,6 +166,9 @@ class _SubscriptionPlanPrivateCarContentState
 
     final locationState = ref.watch(locationProvider);
     final locationNotifier = ref.read(locationProvider.notifier);
+    final subscriptionPlanState = ref.watch(subscriptionPlanProvider);
+    final subscriptionPlanNotifier = ref.read(subscriptionPlanProvider.notifier);
+
 
     final addressesAsyncValue = ref.watch(addressListProvider);
 
@@ -244,7 +270,7 @@ class _SubscriptionPlanPrivateCarContentState
               endIndent: 20,
               color: ColorManager.divider,
             ),
-            _buildPickYourDaysSelection(isSmallScreen),
+            _buildPickYourDaysSelection(isSmallScreen, subscriptionPlanState, subscriptionPlanNotifier),
             const Divider(
               height: 30,
               thickness: 1,
@@ -252,7 +278,7 @@ class _SubscriptionPlanPrivateCarContentState
               endIndent: 20,
               color: ColorManager.divider,
             ),
-            _buildSetYourFixedTime(isSmallScreen),
+            _buildSetYourFixedTime(isSmallScreen, subscriptionPlanState, subscriptionPlanNotifier),
             const Divider(
               height: 23,
               thickness: 1,
@@ -297,28 +323,54 @@ class _SubscriptionPlanPrivateCarContentState
           itemBuilder: (context, index) {
             final address = addresses[index];
             return ListTile(
+              leading: const Icon(Icons.circle, color: Color(0xFF4285F4), size: 10),
               title: Text(address.address,style: const TextStyle(fontSize: 15),),
               onTap: () {
+                print('--- DEBUG: Tapped on Saved Address ---');
+                print('Address Name: ${address.address}');
+                print('Latitude Value: ${address.latitude}');
+                print('Longitude Value: ${address.longitude}');
+                print('--------------------------------------');
+
                 final currentLocationType =
                     locationNotifier.state.currentLocationTypeBeingSet;
 
+                // Check if the current location being set is pick-up or drop-off
+                if (currentLocationType == LocationType.pickUp) {
+                  // Update the provider's state with the selected pick-up location
+                  locationNotifier.setPickUpLocation(
+                    address.address,
+                    address.latitude,
+                    address.longitude,
+                    id: address.id.toString(),
+                  );
+                } else if (currentLocationType == LocationType.dropOff) {
+                  // Update the provider's state with the selected drop-off location
+                  locationNotifier.setDropOffLocation(
+                    address.address,
+                    address.latitude,
+                    address.longitude,
+                    id: address.id.toString(),
+                  );
+                }
+
                 setState(() {
-                  if (currentLocationType == LocationType.pickUp) {
-                    _homeAddressController.text = address.address;
-                    _pickUpLat = address.latitude;
-                    _pickUpLng = address.longitude;
-                    _pickUpID = address.id.toString();
-                  } else if (currentLocationType == LocationType.dropOff) {
-                    _dropOffLocationController.text = address.address;
-                    _dropOffLat = address.latitude;
-                    _dropOffLng = address.longitude;
-                    _dropOffID = address.id.toString();
-                  }
-                  locationNotifier.clearLocationTypeBeingSet();
-                  ref.read(searchQueryProvider.notifier).state = '';
+                  _homeAddressController.text = locationNotifier.state.selectedPickUpAddress ?? '';
+                  _pickUpLat = locationNotifier.state.selectedPickUpLat;
+                  _pickUpLng = locationNotifier.state.selectedPickUpLng;
+                  _pickUpID = locationNotifier.state.selectedPickUpID ?? '';
+
+                  _dropOffLocationController.text = locationNotifier.state.selectedDropOffAddress ?? '';
+                  _dropOffLat = locationNotifier.state.selectedDropOffLat;
+                  _dropOffLng = locationNotifier.state.selectedDropOffLng;
+                  _dropOffID = locationNotifier.state.selectedDropOffID ?? '';
                 });
-                _validateInputs();
+
+                // Clear the location type being set and unfocus
+                locationNotifier.clearLocationTypeBeingSet();
+                ref.read(searchQueryProvider.notifier).state = '';
                 FocusScope.of(context).unfocus();
+                _validateInputs(); // Re-validate the form
               },
             );
           },
@@ -577,7 +629,7 @@ class _SubscriptionPlanPrivateCarContentState
     );
   }
 
-  Widget _buildPickYourDaysSelection(bool isSmallScreen) {
+  Widget _buildPickYourDaysSelection(bool isSmallScreen, SubscriptionPlanState state, SubscriptionPlanNotifier notifier) {
     final double titleFontSize = isSmallScreen ? 15 : 18;
     final double containerPadding = isSmallScreen ? 8 : 10;
     final double dayButtonFontSize = isSmallScreen ? 12 : 14;
@@ -620,19 +672,13 @@ class _SubscriptionPlanPrivateCarContentState
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: days.map((day) {
-                  final bool isSelected = _selectedDaysOfWeek.contains(day);
+                  final bool isSelected = state.selectedDaysOfWeek.contains(day);
                   return Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 0),
                     child: GestureDetector(
                       onTap: () {
-                        setState(() {
-                          if (isSelected) {
-                            _selectedDaysOfWeek.remove(day);
-                          } else {
-                            _selectedDaysOfWeek.add(day);
-                          }
-                          _validateInputs();
-                        });
+                        notifier.toggleDay(day);
+                        _validateInputs();
                       },
                       child: Container(
                         padding: EdgeInsets.symmetric(
@@ -673,14 +719,14 @@ class _SubscriptionPlanPrivateCarContentState
     );
   }
 
-  Widget _buildSetYourFixedTime(bool isSmallScreen) {
+  Widget _buildSetYourFixedTime(bool isSmallScreen, SubscriptionPlanState state, SubscriptionPlanNotifier notifier) {
     final double cardSpacing = isSmallScreen ? 8 : 10;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Set_Your_Fixed_Time',
+        Text(
+          'Set_Your_Fixed_Time'.tr(),
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w700,
@@ -693,7 +739,7 @@ class _SubscriptionPlanPrivateCarContentState
             Expanded(
               child: _buildTimePickerCardSelection(
                 title: 'Pick_Up_Time'.tr(),
-                time: _pickUpTime,
+                time: state.pickUpTime,
                 onTap: () {
                   setState(() {
                     _showPickUpTimePicker = true;
@@ -708,7 +754,7 @@ class _SubscriptionPlanPrivateCarContentState
             Expanded(
               child: _buildTimePickerCardSelection(
                 title: 'Drop-Off Time',
-                time: _dropOffTime,
+                time: state.dropOffTime,
                 onTap: () {
                   setState(() {
                     _showDropOffTimePicker = true;
@@ -724,26 +770,26 @@ class _SubscriptionPlanPrivateCarContentState
         SizedBox(height: isSmallScreen ? 8 : 10),
         if (_showPickUpTimePicker)
           _buildInlineTimePicker(
-            initialTime: _pickUpTime,
+            initialTime: state.pickUpTime,
             onTimeChanged: (newTime) {
-              setState(() => _pickUpTime = newTime);
+              notifier.setPickUpTime(newTime);
               _validateInputs();
             },
             isSmallScreen: isSmallScreen,
           ),
         if (_showDropOffTimePicker)
           _buildInlineTimePicker(
-            initialTime: _dropOffTime,
+            initialTime: state.dropOffTime,
             onTimeChanged: (newTime) {
-              setState(() => _dropOffTime = newTime);
+              notifier.setDropOffTime(newTime);
               _validateInputs();
             },
             isSmallScreen: isSmallScreen,
           ),
-        _buildBulletText('Picked Pick-Up Time: ${_pickUpTime.format(context)}',
+        _buildBulletText('Picked Pick-Up Time: ${state.pickUpTime.format(context)}',
             isSmallScreen),
         _buildBulletText(
-          'Picked Drop-Off Time: ${_dropOffTime.format(context)}',
+          'Picked Drop-Off Time: ${state.dropOffTime.format(context)}',
           isSmallScreen,
         ),
       ],
@@ -987,11 +1033,11 @@ class _SubscriptionPlanPrivateCarContentState
     final double fontSize = isSmallScreen ? 16 : 18;
     final double borderRadius = isSmallScreen ? 12 : 15;
 
+    final subscriptionPlanState = ref.read(subscriptionPlanProvider);
+
     return Center(
       child: ElevatedButton(
         onPressed: () {
-          // This check is now redundant since the button only shows
-          // when _areAllFieldsValid() is true, but it's good for safety.
           if (widget.onNext != null && _areAllFieldsValid()) {
             widget.onNext!(
               pickUpAddress: _homeAddressController.text,
@@ -1000,8 +1046,8 @@ class _SubscriptionPlanPrivateCarContentState
               dropOffAddress: _dropOffLocationController.text,
               dropOffLat: _dropOffLat,
               dropOffLng: _dropOffLng,
-              pickUpTime: _formatTimeOfDay(_pickUpTime),
-              dropOffTime: _formatTimeOfDay(_dropOffTime),
+              pickUpTime: _formatTimeOfDay(subscriptionPlanState.pickUpTime),
+              dropOffTime: _formatTimeOfDay(subscriptionPlanState.dropOffTime),
               selectedDaysOfWeek: _formatSelectedDaysForOutput(),
               pickUpID: _pickUpID,
               dropOffID: _dropOffID,

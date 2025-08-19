@@ -84,38 +84,41 @@ class _CustomizedRouteTimeConfirmationContentState extends State<CustomizedRoute
   }
 
   Widget _buildNextButton(bool isSmallScreen) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 0.0, vertical: 10.0),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          SizedBox(
-            width: 160,
-            height: 60,
-            child: ElevatedButton(
-              onPressed: _areAllFieldsValid()
-                  ? () {
-                // Corrected: Pass the points to the onNext callback
-                widget.onNext(_selectedPoints);
-              }
-                  : null, // Disable if not valid
-              style: ElevatedButton.styleFrom(
-                backgroundColor: ColorManager.blue,
-                padding: EdgeInsets.symmetric(horizontal: 0, vertical: 15),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-              child: Text(
-                'Next',
-                style: TextStyle(
-                    fontSize: isSmallScreen ? 16 : 18,
-                    color: Colors.white
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 0.0, vertical: 10.0),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Center(
+              child: SizedBox(
+                width: 160,
+                height: 60,
+                child: ElevatedButton(
+                  onPressed: _areAllFieldsValid()
+                      ? () {
+                    widget.onNext(_selectedPoints);
+                  }
+                      : null, // Disable if not valid
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: ColorManager.blue,
+                    padding: EdgeInsets.symmetric(horizontal: 0, vertical: 15),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: Text(
+                    'Next',
+                    style: TextStyle(
+                        fontSize: isSmallScreen ? 16 : 18,
+                        color: Colors.white
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -356,29 +359,31 @@ class _CustomizedRouteTimeConfirmationContentState extends State<CustomizedRoute
     final bool isSmallScreen = screenWidth < _smallScreenBreakpoint;
 
     return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildDestinationSection(isSmallScreen),
-          const Divider(
-            height: 23,
-            thickness: 1,
-            indent: 20,
-            endIndent: 20,
-            color: ColorManager.divider,
-          ),
-          // Conditionally build the route card only if a route is selected
-          if (_selectedRoute != null)
-            _buildRouteCard(
-              routeNumber: _selectedRoute!,
-              pickUpPoint: widget.pickUpAddress, // Use the passed pickUpAddress
-              departureTimes: ['8:00 AM', '9:00 AM', '10:00 AM', '11:00 AM', '12:00 PM', '1:00 PM'],
-              isSmallScreen: isSmallScreen,
-              formattedDays: _formattedDays, // Pass formatted days
+      child: Center(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildDestinationSection(isSmallScreen),
+            const Divider(
+              height: 23,
+              thickness: 1,
+              indent: 20,
+              endIndent: 20,
+              color: ColorManager.divider,
             ),
-          _buildNextButton(isSmallScreen), // Always show the button, but it will be disabled if not valid
-          SizedBox(height: isSmallScreen ? 15 : 20),
-        ],
+            // Conditionally build the route card only if a route is selected
+            if (_selectedRoute != null)
+              _buildRouteCard(
+                routeNumber: _selectedRoute!,
+                pickUpPoint: widget.pickUpAddress, // Use the passed pickUpAddress
+                departureTimes: ['8:00 AM', '9:00 AM', '10:00 AM', '11:00 AM', '12:00 PM', '1:00 PM'],
+                isSmallScreen: isSmallScreen,
+                formattedDays: _formattedDays, // Pass formatted days
+              ),
+            _buildNextButton(isSmallScreen), // Always show the button, but it will be disabled if not valid
+            SizedBox(height: isSmallScreen ? 15 : 20),
+          ],
+        ),
       ),
     );
   }

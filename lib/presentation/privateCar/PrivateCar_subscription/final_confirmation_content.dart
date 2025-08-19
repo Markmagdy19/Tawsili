@@ -1,7 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../resources/color_manager.dart';
-import '../Subscription_private_car_package/API_service.dart';
+import '../API/API_service.dart';
 import '../Subscription_private_car_package/models.dart';
 
 

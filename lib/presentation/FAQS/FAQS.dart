@@ -26,6 +26,7 @@ class _FAQSScreenState extends State<FAQSScreen> {
     headers: {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
+      'Accept-language': 'en',
       // Add other common headers here
       // 'User-Agent': 'YourApp/1.0.0 (iOS/Android)',
       // 'Accept-Encoding': 'gzip, deflate, br',
@@ -91,9 +92,9 @@ class _FAQSScreenState extends State<FAQSScreen> {
             'Authorization': 'Bearer $clientToken',
             'Content-Type': 'application/json',
             'Accept': 'application/json',
-            // Note: 'Host' is typically handled by Dio automatically based on the URL.
-            // If you explicitly need it, you can add it, but it's often redundant.
-            // 'Host': Uri.parse(Constants.baseUrl1).host, // Example if you still need it
+            'Accept-language': 'en',
+
+
           },
         ),
       );

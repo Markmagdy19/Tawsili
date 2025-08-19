@@ -8,6 +8,7 @@ import '../Authentication/Login/auth_service-login.dart';
 import '../Historical Data & Reports/Historical_data_screen.dart';
 import '../Notifications/Notification_screen.dart';
 import '../School_bus/Active-subscriptions.dart';
+import '../School_bus/school-bus-subscription-details-screen.dart';
 import '../base/Navigation_Bottom/navigation_bottom.dart';
 import '../base/dotted-line.dart';
 import '../chat/chat_driver/chat_driver_screen.dart';
@@ -51,12 +52,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // We watch the userProfileProvider to get user data.
     final userProfileAsyncValue = ref.watch(userProfileProvider);
 
     _widgetOptions = <Widget>[
-      // We pass the fetched user data to the home screen content.
-      // Wrap _HomeScreenContent in a RefreshIndicator
+
       RefreshIndicator(
         onRefresh: _refreshData,
         child: _HomeScreenContent(userProfileAsyncValue: userProfileAsyncValue),
@@ -98,7 +97,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
   bool _showTawsiliOffer = true;
   final ApiService _apiService = ApiService();
 
-  // State variables for card expansion
+
   bool _isRidePrivSectionExpanded = false;
   bool _isRideUniSectionExpanded = false;
  bool _isPrivRideStartedExpanded = false;
@@ -128,6 +127,8 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
   @override
   void initState() {
     super.initState();
+    ref.refresh(userProfileProvider.future);
+
     ref.read(homeCardProvider.notifier).connectWebSocket();
   }
 
@@ -3472,7 +3473,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                   },
                 ),
                 SizedBox(height: screenHeight * 0.015),
-                if (subscriptions.schoolBus >= 1)
+                // if (subscriptions.schoolBus >= 1)
                   _buildServiceCard(
                     context,
                     title: 'School_Bus'.tr(),
@@ -3483,7 +3484,9 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (context) => SchoolBusTrackingScreen(),
+                            builder: (context) =>SchoolBusTrackingScreen(),
+
+                                // SchoolBusTrackingScreen(),
                           ),
                         );
                       }

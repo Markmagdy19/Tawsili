@@ -34,6 +34,18 @@ class RouteTimeConfirmationContent extends StatefulWidget {
   State<RouteTimeConfirmationContent> createState() => _RouteTimeConfirmationContentState();
 }
 
+
+
+class RouteSelections {
+  Map<int, Map<String, String?>> selectedDepartureTimes;
+  Map<int, Map<String, String?>> selectedReturnTimes;
+
+  RouteSelections({
+    required this.selectedDepartureTimes,
+    required this.selectedReturnTimes,
+  });
+}
+
 class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationContent> {
   final double _smallScreenBreakpoint = 600.0;
   bool _isAvaliableDepartureExpanded = false;
@@ -175,66 +187,66 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
 
   Widget _buildNextButton(bool isSmallScreen) {
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.only(left: 85.0, top: 10.0, right: 10.0),
-        child: Center(
-          child: SizedBox(
-            width: 160,
-            height: 60,
-            child: ElevatedButton(
-              onPressed: () {
-                if (!areAllFieldsValid()) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Please select a time for each chosen day for both departure and return.')),
-                  );
-                  return;
-                }
 
-                final selectedDepartureRouteData = _departureRoutes.firstWhere((r) => r.id == _selectedDepartureRoute!);
-                final selectedReturnRouteData = _returnRoutes.firstWhere((r) => r.id == _selectedReturnRoute!);
+      child: Center(
+        child: SizedBox(
+          width: 160,
+          height: 60,
+          child: ElevatedButton(
+            onPressed: () {
+              if (!areAllFieldsValid()) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Please select a time for each chosen day for both departure and return.')),
+                );
+                return;
+              }
 
-                final int departureRouteId = selectedDepartureRouteData.id;
-                final int returnRouteId = selectedReturnRouteData.id;
-                final int departurePickUpId = selectedDepartureRouteData.points.first.id;
-                final int departureDropOffId = selectedDepartureRouteData.points.last.id;
-                final int returnPickUpId = selectedReturnRouteData.points.first.id;
-                final int returnDropOffId = selectedReturnRouteData.points.last.id;
+              final selectedDepartureRouteData = _departureRoutes.firstWhere((r) => r.id == _selectedDepartureRoute!);
+              final selectedReturnRouteData = _returnRoutes.firstWhere((r) => r.id == _selectedReturnRoute!);
 
-                final departureSchedule = _selectedDepartureTimes[_selectedDepartureRoute!]!;
-                final returnSchedule = _selectedReturnTimes[_selectedReturnRoute!]!;
+              final int departureRouteId = selectedDepartureRouteData.id;
+              final int returnRouteId = selectedReturnRouteData.id;
+              final int departurePickUpId = selectedDepartureRouteData.points.first.id;
 
-                final Map<String, Object> selectionData = {
-                  'departureRouteId': departureRouteId,
-                  'departurePickUpId': departurePickUpId,
-                  'departureDropOffId': departureDropOffId,
-                  'departureSchedule': Map<String, String>.from(departureSchedule),
-                  'returnRouteId': returnRouteId,
-                  'returnPickUpId': returnPickUpId,
-                  'returnDropOffId': returnDropOffId,
-                  'returnSchedule': Map<String, String>.from(returnSchedule),
-                  // Pass the correct departure points list
-                  'points': _selectedDeparturePoints,
-                };
+              final int departureDropOffId = selectedDepartureRouteData.points.last.id;
+              final int returnPickUpId = selectedReturnRouteData.points.first.id;
+              final int returnDropOffId = selectedReturnRouteData.points.last.id;
 
-                widget.onNext(selectionData);
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: ColorManager.blue,
-                padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 15),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
+              final departureSchedule = _selectedDepartureTimes[_selectedDepartureRoute!]!;
+              final returnSchedule = _selectedReturnTimes[_selectedReturnRoute!]!;
+
+              final Map<String, Object> selectionData = {
+                'departureRouteId': departureRouteId,
+                'departurePickUpId': departurePickUpId,
+                'departureDropOffId': departureDropOffId,
+                'departureSchedule': Map<String, String>.from(departureSchedule),
+                'returnRouteId': returnRouteId,
+                'returnPickUpId': returnPickUpId,
+                'returnDropOffId': returnDropOffId,
+                'returnSchedule': Map<String, String>.from(returnSchedule),
+                // Pass the correct departure points list
+                'points': _selectedDeparturePoints,
+              };
+
+              widget.onNext(selectionData);
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: ColorManager.blue,
+              padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 15),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
               ),
-              child: Text(
-                'Next',
-                style: TextStyle(
-                    fontSize: isSmallScreen ? 16 : 18,
-                    color: Colors.white),
-              ),
+            ),
+            child: Text(
+              'Next',
+              style: TextStyle(
+                  fontSize: isSmallScreen ? 16 : 18,
+                  color: Colors.white),
             ),
           ),
         ),
       ),
+
     );
   }
 
@@ -489,6 +501,11 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
     );
   }
 
+
+
+
+
+
   @override
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
@@ -500,7 +517,7 @@ class _RouteTimeConfirmationContentState extends State<RouteTimeConfirmationCont
         children: [
           _buildDestinationSection(isSmallScreen),
           const Divider(
-            height: 23,
+            height: 28,
             thickness: 1,
             indent: 20,
             endIndent: 20,
