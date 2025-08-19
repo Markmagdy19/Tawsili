@@ -53,70 +53,41 @@ class ApiServices {
 
 
 
-
-  Future<String> fetchPrivUpcomingRideTime(String ID) async {
-
+  Future<List<Map<String, dynamic>>> fetchPrivUpcomingRideTime(String id) async {
     final token = await _getToken();
     if (token == null || token.isEmpty) {
       throw Exception('Authentication token not found. Please log in.');
     }
 
-    // Get the current date and time
     final now = DateTime.now();
-    // Format the current date to 'yyyy-MM-dd HH:mm:ss'
     final formattedDate = DateFormat('yyyy-MM-dd HH:mm:ss').format(now);
-
-    final String rescheduleActiveSubscriptionsEndpoint = '${Constants.baseUrl1}/client/subscriptions/car/rides/$ID/upcoming?current_date=$formattedDate';
+    final String upcomingRidesEndpoint =
+        '${Constants.baseUrl1}/client/subscriptions/car/rides/$id/upcoming?current_date=$formattedDate';
 
     try {
-
-      final response = await _dio.get(rescheduleActiveSubscriptionsEndpoint,   options: Options(
-        headers: {
-          'Authorization': 'Bearer $token', // Add the Authorization header
-        },
-      ),);
+      final response = await _dio.get(
+        upcomingRidesEndpoint,
+        options: Options(
+          headers: {
+            'Authorization': 'Bearer $token',
+          },
+        ),
+      );
 
       if (response.statusCode == 200) {
         final Map<String, dynamic> responseData = response.data;
 
-
-        final Map<String, dynamic>? dataWrapper = responseData['data'];
-        final List<dynamic>? subscriptionsList = dataWrapper?['subscriptions'];
-
-        if (subscriptionsList != null && subscriptionsList.isNotEmpty) {
-
-          final Map<String, dynamic>? targetSubscription = subscriptionsList.firstWhere(
-                (sub) => sub['Id'] == ID,
-            orElse: () => null, // Return null if no matching subscription is found
-          );
-
-          if (targetSubscription != null && targetSubscription.containsKey('time')) {
-            final List<dynamic>? times = targetSubscription['time'];
-
-            if (times != null && times.isNotEmpty) {
-
-              final Map<String, dynamic>? timeEntryForAddressId2 = times.firstWhere(
-                    (timeMap) => timeMap['address_id'] == 2, // Changed back to 2
-                orElse: () => null, // Return null if no entry with address_id 2 is found
-              );
-
-              if (timeEntryForAddressId2 != null) {
-                final String? dateTimeString = timeEntryForAddressId2['time'] as String?;
-
-                if (dateTimeString != null && dateTimeString.isNotEmpty) {
-                  // Parse the full date-time string.
-                  final DateTime parsedDateTime = DateTime.parse(dateTimeString);
-
-                  // Format to only show the clock time (e.g., "04:00 PM").
-                  return DateFormat('hh:mm a').format(parsedDateTime);
-                }
-              }
-            }
+        // Check if the API response status is true and data is available
+        if (responseData['status'] == true && responseData['data'] != null) {
+          final List<dynamic>? rides = responseData['data']['upcoming_rides'];
+          if (rides != null && rides.isNotEmpty) {
+            // Return the list of ride objects
+            return List<Map<String, dynamic>>.from(rides);
           }
         }
-        return '7:00 AM';
+        // Return an empty list if status is false or no upcoming rides
+        return [];
       } else {
-        // API returned a non-200 status code.
         throw DioException(
           requestOptions: response.requestOptions,
           response: response,
@@ -124,18 +95,16 @@ class ApiServices {
         );
       }
     } on DioException catch (e) {
-      // Handle Dio-specific errors like network issues or server responses with errors.
       if (e.response != null) {
-        print('DioError: Server responded with status ${e.response?.statusCode} and data: ${e.response?.data}');
-        return 'Server error: ${e.response?.statusCode}'; // Return a user-friendly server error message.
+        print(
+            'DioError: Server responded with status ${e.response?.statusCode} and data: ${e.response?.data}');
       } else {
         print('DioError: Network or request error: ${e.message}');
-        return 'Network error: ${e.message}'; // Return a user-friendly network error message.
       }
+      return []; // Return empty list on error
     } catch (e) {
-      // Catch any other unexpected errors during parsing or execution.
       print('An unexpected error occurred: $e');
-      return 'Failed to get time due to unexpected error.'; // Generic error message for other exceptions.
+      return []; // Return empty list for any other error
     }
   }
 
@@ -378,7 +347,7 @@ class ApiServices {
 
 
 //////////////////////////////////////////////////////////////////////////////////////////////////
-  Future<List<String>> fetchAvailableRescheduleTimes(String ID) async {
+  Future<List<String>> fetchPrivRideDetails(String ID) async {
     final token = await _getToken();
     if (token == null || token.isEmpty) {
       throw Exception('Authentication token not found. Please log in.');
@@ -425,24 +394,23 @@ class ApiServices {
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-  Future<bool> rescheduleRide(String subscriptionId, DateTime newRideTime) async {
+
+
+
+  Future<bool> rescheduleRide(String rideId, DateTime newRideTime) async {
     final token = await _getToken();
     if (token == null || token.isEmpty) {
       throw Exception('Authentication token not found. Please log in.');
     }
 
-
-    final String rescheduleEndpoint = '${Constants.baseUrl1}/client/subscriptions/car/rides/$subscriptionId/reschedule';
+    final String rescheduleEndpoint =
+        '${Constants.baseUrl1}/client/subscriptions/car/rides/$rideId/reschedule';
 
     try {
       final String formattedTime = DateFormat('HH:mm:ss').format(newRideTime);
-
       final response = await _dio.post(
         rescheduleEndpoint,
-        data: {
-          // 'subscription_id': subscriptionId,
-          'time': formattedTime, // Make sure this key is 'time'
-        },
+        data: {'time': formattedTime},
         options: Options(
           headers: {
             'Authorization': 'Bearer $token',
@@ -450,9 +418,8 @@ class ApiServices {
           },
         ),
       );
-
       if (response.statusCode == 200) {
-        return true; // Rescheduling successful
+        return true;
       } else {
         throw DioException(
           requestOptions: response.requestOptions,
@@ -473,6 +440,9 @@ class ApiServices {
       throw Exception('Failed to reschedule ride');
     }
   }
+
+
+
 //////////////////////////////////////////////////////////////////////////////////
 
 

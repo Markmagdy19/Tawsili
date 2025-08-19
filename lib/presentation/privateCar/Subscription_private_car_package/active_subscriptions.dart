@@ -5,8 +5,8 @@ import 'package:intl/intl.dart';
 import 'package:tawsilii/presentation/privateCar/Subscription_private_car_package/subscription_details.dart';
 import '../../resources/color_manager.dart';
 import '../../resources/routes_manager.dart';
-import '../cancel-private-car-subscription/cancel subscription_screen.dart';
 import '../API/api-service-time.dart';
+import '../cancel-private-car-subscription/cancel subscription_screen.dart';
 
 class ActivePrivateCarSubscription extends StatefulWidget {
   final String subscriptionTitle;
@@ -27,10 +27,11 @@ class ActivePrivateCarSubscription extends StatefulWidget {
 
 class _ActivePrivateCarSubscriptionState
     extends State<ActivePrivateCarSubscription> {
-  String _upcomingRideTime = 'Loading...';
+  List<Map<String, dynamic>> _upcomingRides = [];
+  bool _isLoading = true;
+
   late ApiServices _apiService;
-  // Use separate variables for date and time for clarity
-  DateTime _rescheduleDate = DateTime.now();
+  final DateTime _rescheduleDate = DateTime.now();
   DateTime _rescheduleTime = DateTime.now();
   List<String> _availableTimes = [];
   String _selectedRescheduleTime = '';
@@ -39,43 +40,54 @@ class _ActivePrivateCarSubscriptionState
   void initState() {
     super.initState();
     _apiService = ApiServices();
-    fetchPrivUpcomingRideTime();
+    _fetchUpcomingRides();
     _fetchAvailableTimes();
   }
 
   Future<void> _fetchAvailableTimes() async {
     try {
-      final times = await _apiService.fetchAvailableRescheduleTimes(
-          widget.subscriptionCode);
-      setState(() {
-        _availableTimes = times;
-        if (times.isNotEmpty) {
-          _selectedRescheduleTime = times.first;
-        }
-      });
+      final times = await _apiService
+          .fetchPrivRideDetails(widget.subscriptionCode);
+      if (mounted) {
+        setState(() {
+          _availableTimes = times;
+          if (times.isNotEmpty) {
+            _selectedRescheduleTime = times.first;
+          }
+        });
+      }
     } catch (e) {
       debugPrint('Error fetching available times: $e');
     }
   }
 
-  Future<void> fetchPrivUpcomingRideTime() async {
+  Future<void> _fetchUpcomingRides() async {
+    setState(() {
+      _isLoading = true;
+    });
     try {
-      final time = await _apiService.fetchPrivUpcomingRideTime(
-        widget.subscriptionCode,
-      );
-      setState(() {
-        _upcomingRideTime = time;
-      });
+      final rides =
+      await _apiService.fetchPrivUpcomingRideTime(widget.subscriptionCode);
+      if (mounted) {
+        setState(() {
+          _upcomingRides = rides;
+          _isLoading = false;
+        });
+      }
     } catch (e) {
-      setState(() {
-        _upcomingRideTime = 'Error: Failed to load time.';
-      });
-      debugPrint('Error fetching time: $e');
+      if (mounted) {
+        setState(() {
+          _upcomingRides = [];
+          _isLoading = false;
+        });
+      }
+      debugPrint('Error fetching upcoming rides: $e');
     }
   }
 
-  Future<void> _handleRescheduleRequest() async {
-    // Combine the selected date and time into a single DateTime object
+
+
+  Future<void> _handleRescheduleRequest(String rideId) async {
     final DateTime finalRescheduleDateTime = DateTime(
       _rescheduleDate.year,
       _rescheduleDate.month,
@@ -85,8 +97,9 @@ class _ActivePrivateCarSubscriptionState
     );
 
     try {
+      /// MODIFICATION: It now passes the rideId to the API service.
       await _apiService.rescheduleRide(
-        widget.subscriptionCode,
+        rideId,
         finalRescheduleDateTime,
       );
 
@@ -97,8 +110,8 @@ class _ActivePrivateCarSubscriptionState
             backgroundColor: Colors.green,
           ),
         );
+        _fetchUpcomingRides();
       }
-      fetchPrivUpcomingRideTime();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -203,191 +216,15 @@ class _ActivePrivateCarSubscriptionState
               color: ColorManager.divider,
             ),
             const SizedBox(height: 20),
-            Padding(
-              padding: const EdgeInsets.only(left: 15.0),
-              child: Row(
-                children: [
-                  Image.asset(
-                    'assets/images/png/car1.png',
-                    color: ColorManager.blue,
-                    height: 37,
-                    width: 28,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: RichText(
-                      text: TextSpan(
-                        children: [
-                          TextSpan(
-                            text: 'Your_Upcoming'.tr(),
-                            style: TextStyle(
-                              fontFamily: 'Poppins',
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: ColorManager.blue,
-                            ),
-                          ),
-                          TextSpan(
-                            text: 'Ride'.tr(),
-                            style: TextStyle(
-                              fontFamily: 'Poppins',
-                              fontSize: 18,
-                              fontWeight: FontWeight.w600,
-                              color: ColorManager.blue,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  Text(
-                    _upcomingRideTime,
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: ColorManager.blue,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            ExpansionTile(
-              leading: const Icon(
-                Icons.access_time,
-                color: Colors.black,
-              ),
-              title: Text('Reschedule_Your_Upcoming_Ride'.tr()),
-              children: [
-                const SizedBox(height: 10),
-
-
-                const SizedBox(height: 10),
-
-                SizedBox(
-                  height: 150,
-                  child: CupertinoDatePicker(
-                    mode: CupertinoDatePickerMode.time,
-                    initialDateTime: _rescheduleTime,
-                    onDateTimeChanged: (newTime) {
-                      setState(() {
-                        _rescheduleTime = newTime;
-                      });
-                    },
-                    use24hFormat: false,
-                    minuteInterval: 1,
-                    backgroundColor: Colors.white,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Padding(
-                  padding:
-                  const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-                  child: Center(
-                    child: ElevatedButton(
-                      onPressed: _handleRescheduleRequest,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: ColorManager.buttonDark,
-                        foregroundColor: Colors.white,
-                        minimumSize: const Size(344, 60),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(15),
-                        ),
-                      ),
-                      child: Text(
-                        'Request_Time_Change'.tr(),
-                        style: const TextStyle(fontSize: 18),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            ExpansionTile(
-              leading: const Icon(Icons.remove_circle_outline, color: Colors.black),
-              title: Text('Cancel_Your_Upcoming_Ride'.tr()),
-              children: [
-                const SizedBox(height: 10),
-                Image.asset('assets/images/png/cancel.png', width: 35, height: 24),
-                const SizedBox(height: 10),
-                Text(
-                  'Are_you_sure_you_wish_to_cancel_your'.tr(),
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.red,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const Text(
-                  'Upcoming Ride?',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.red,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 30),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    ElevatedButton(
-                      onPressed: () async {
-                        try {
-                          final bool success = await _apiService.cancelUpcomingRide(widget.subscriptionCode);
-                          if (mounted && success) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Your upcoming ride has been successfully canceled.'),
-                                backgroundColor: Colors.green,
-                              ),
-                            );
-                            fetchPrivUpcomingRideTime();
-                          }
-                        } catch (e) {
-                          if (mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text('Failed to cancel ride: $e'),
-                                backgroundColor: Colors.red,
-                              ),
-                            );
-                          }
-                        }
-                        debugPrint('User confirmed cancellation.');
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.black87,
-                        foregroundColor: Colors.white,
-                        minimumSize: const Size(60, 50),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      child: Text('Yes'.tr(), style: const TextStyle(fontSize: 16)),
-                    ),
-                    const SizedBox(width: 20),
-                    OutlinedButton(
-                      onPressed: () {
-                        debugPrint('User cancelled cancellation.');
-                      },
-                      style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Colors.black),
-                        foregroundColor: Colors.black,
-                        minimumSize: const Size(60, 50),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      child: const Text('No', style: TextStyle(fontSize: 16)),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-              ],
-            ),
+            _isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : _upcomingRides.isNotEmpty
+                ? Column(
+              children: _upcomingRides
+                  .map((ride) => _buildUpcomingRideWidget(ride))
+                  .toList(),
+            )
+                : const SizedBox.shrink(),
             Divider(
               height: 35,
               thickness: 1,
@@ -432,6 +269,214 @@ class _ActivePrivateCarSubscriptionState
     );
   }
 
+  Widget _buildUpcomingRideWidget(Map<String, dynamic> ride) {
+    /// MODIFICATION: Get the ride's specific ID from the ride data.
+    /// The 'id' is an integer in the JSON, so we convert it to a String.
+    final String rideId = ride['id'].toString();
+
+    final scheduledTimeString = ride['scheduled_time'] as String?;
+    String formattedTime = 'N/A';
+
+    if (scheduledTimeString != null) {
+      try {
+        final parsedTime = DateTime.parse(scheduledTimeString);
+        formattedTime = DateFormat('hh:mm a').format(parsedTime);
+      } catch (e) {
+        debugPrint("Error parsing date: $e");
+      }
+    }
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 15.0),
+          child: Row(
+            children: [
+              Image.asset(
+                'assets/images/png/car1.png',
+                color: ColorManager.blue,
+                height: 37,
+                width: 28,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: RichText(
+                  text: TextSpan(
+                    children: [
+                      TextSpan(
+                        text: 'Your_Upcoming'.tr(),
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: ColorManager.blue,
+                        ),
+                      ),
+                      TextSpan(
+                        text: 'Ride'.tr(),
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                          color: ColorManager.blue,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Text(
+                formattedTime,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: ColorManager.blue,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        ExpansionTile(
+          leading: const Icon(
+            Icons.access_time,
+            color: Colors.black,
+          ),
+          title: Text('Reschedule_Your_Upcoming_Ride'.tr()),
+          children: [
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 150,
+              child: CupertinoDatePicker(
+                mode: CupertinoDatePickerMode.time,
+                initialDateTime: _rescheduleTime,
+                onDateTimeChanged: (newTime) {
+                  setState(() {
+                    _rescheduleTime = newTime;
+                  });
+                },
+                use24hFormat: false,
+                minuteInterval: 1,
+                backgroundColor: Colors.white,
+              ),
+            ),
+            const SizedBox(height: 20),
+            Padding(
+              padding:
+              const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+              child: Center(
+                child: ElevatedButton(
+                  /// MODIFICATION: Pass the specific rideId to the handler function.
+                  onPressed: () => _handleRescheduleRequest(rideId),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: ColorManager.buttonDark,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(344, 60),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                  ),
+                  child: Text(
+                    'Request_Time_Change'.tr(),
+                    style: const TextStyle(fontSize: 18),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        ExpansionTile(
+          leading: const Icon(Icons.remove_circle_outline, color: Colors.black),
+          title: Text('Cancel_Your_Upcoming_Ride'.tr()),
+          children: [
+            const SizedBox(height: 10),
+            Image.asset('assets/images/png/cancel.png', width: 35, height: 24),
+            const SizedBox(height: 10),
+            Text(
+              'Are_you_sure_you_wish_to_cancel_your'.tr(),
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: Colors.red,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const Text(
+              'Upcoming Ride?',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: Colors.red,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 30),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                ElevatedButton(
+                  onPressed: () async {
+                    try {
+                      /// MODIFICATION: Pass the specific rideId to the cancel function.
+                      final bool success =
+                      await _apiService.cancelUpcomingRide(rideId);
+                      if (mounted && success) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                                'Your upcoming ride has been successfully canceled.'),
+                            backgroundColor: Colors.green,
+                          ),
+                        );
+                        _fetchUpcomingRides();
+                      }
+                    } catch (e) {
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Failed to cancel ride: $e'),
+                            backgroundColor: Colors.red,
+                          ),
+                        );
+                      }
+                    }
+                    debugPrint('User confirmed cancellation.');
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.black87,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(60, 50),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: Text('Yes'.tr(), style: const TextStyle(fontSize: 16)),
+                ),
+                const SizedBox(width: 20),
+                OutlinedButton(
+                  onPressed: () {
+                    debugPrint('User cancelled cancellation.');
+                  },
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: Colors.black),
+                    foregroundColor: Colors.black,
+                    minimumSize: const Size(60, 50),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: const Text('No', style: TextStyle(fontSize: 16)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+          ],
+        ),
+      ],
+    );
+  }
+
   Widget _buildInfoRow({
     required String iconPath,
     required Color iconColor,
@@ -472,7 +517,8 @@ class _ActivePrivateCarSubscriptionState
                 ),
               ),
               const Spacer(),
-              const Icon(Icons.arrow_forward_ios, size: 16.0, color: Colors.black),
+              const Icon(Icons.arrow_forward_ios,
+                  size: 16.0, color: Colors.black),
             ],
           ),
         ),

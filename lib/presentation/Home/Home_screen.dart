@@ -1104,12 +1104,12 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
             ],
           ),
         ),
-        IconButton(
-          icon: const Icon(Icons.settings, size: 30),
-          onPressed: () {
-            Navigator.pushNamed(context, Routes.settingsRoute);
-          },
-        ),
+        // IconButton(
+        //   icon: const Icon(Icons.settings, size: 30),
+        //   onPressed: () {
+        //     Navigator.pushNamed(context, Routes.settingsRoute);
+        //   },
+        // ),
       ],
     );
   }
