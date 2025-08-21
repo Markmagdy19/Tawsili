@@ -27,7 +27,6 @@ import '../profile_setup/profile_setup/profile_setup_page.dart';
 import '../profile_setup/profile_setup/profile_side_menu.dart';
 import '../profile_setup/welcome_profile/welcome_profile_screen.dart';
 import '../settings/settings_page.dart';
-import '../university_bus/active_university_bus_subscription/uni-bus-subscription-details.dart';
 import '../university_bus/university_bus_subscription_screen.dart';
 
 

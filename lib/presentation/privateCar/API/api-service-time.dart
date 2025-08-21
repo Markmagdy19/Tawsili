@@ -1,12 +1,33 @@
-import 'package:shared_preferences/shared_preferences.dart'; // Import SharedPreferences
 import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart'; // Import Riverpod
 import 'package:intl/intl.dart';
-import 'package:pretty_dio_logger/pretty_dio_logger.dart'; // Added PrettyDioLogger import
-import '../../../app/constants.dart'; // Assuming Constants.baseUrl is defined here
+import 'package:pretty_dio_logger/pretty_dio_logger.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-class ApiServices {
+import '../../../app/constants.dart';
 
-  final Dio _dio = Dio(
+import '../../resources/language/language_notifier.dart';
+
+
+class LanguageInterceptor extends Interceptor {
+  final Ref _ref;
+
+  LanguageInterceptor(this._ref);
+
+  @override
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    // Read the current locale from your language provider.
+    final locale = _ref.read(localeProvider);
+    // Add the language code to the 'Accept-Language' header.
+    options.headers['Accept-Language'] = locale.languageCode;
+    print('LanguageInterceptor: Added "Accept-Language: ${locale.languageCode}" to header.');
+    super.onRequest(options, handler);
+  }
+}
+
+// 2. A Riverpod provider to create and configure the Dio instance.
+final dioProvider = Provider<Dio>((ref) {
+  final dio = Dio(
     BaseOptions(
       followRedirects: true,
       maxRedirects: 5,
@@ -15,7 +36,13 @@ class ApiServices {
         'Accept': 'application/json',
       },
     ),
-  )..interceptors.add(PrettyDioLogger( // Pretty Dio Logger added here
+  );
+
+  // Add the custom language interceptor.
+  dio.interceptors.add(LanguageInterceptor(ref));
+
+  // Add the pretty logger for debugging API calls.
+  dio.interceptors.add(PrettyDioLogger(
     requestHeader: true,
     requestBody: true,
     responseBody: true,
@@ -25,7 +52,24 @@ class ApiServices {
     maxWidth: 90,
   ));
 
-  static const String _tokenKey = 'client_token'; // Key for the client token
+  return dio;
+});
+
+// 3. A Riverpod provider for your ApiServices class.
+final apiServicesProvider = Provider<ApiServices>((ref) {
+  // Watch the dioProvider to get the configured Dio instance.
+  final dio = ref.watch(dioProvider);
+  // Pass the Dio instance to ApiServices.
+  return ApiServices(dio);
+});
+
+
+class ApiServices {
+  // ApiServices now depends on an external Dio instance.
+  final Dio _dio;
+  ApiServices(this._dio); // Constructor updated for dependency injection.
+
+  static const String _tokenKey = 'client_token';
 
   // Helper method to retrieve the token
   Future<String?> _getToken() async {
@@ -33,25 +77,9 @@ class ApiServices {
     return prefs.getString(_tokenKey);
   }
 
-
   final String _activeSubscriptionsEndpoint = '${Constants.baseUrl1}/client/subscriptions/car';
 
-
-  ApiServices() {
-    _dio.interceptors.add(
-      LogInterceptor(
-        requestBody: true,
-        responseBody: true,
-        error: true,
-        request: true,
-        requestHeader: true,
-        responseHeader: true,
-      ),
-    );
-  }
-/////////////////////////////////////////////////////
-
-
+  /////////////////////////////////////////////////////
 
   Future<List<Map<String, dynamic>>> fetchPrivUpcomingRideTime(String id) async {
     final token = await _getToken();
@@ -77,15 +105,12 @@ class ApiServices {
       if (response.statusCode == 200) {
         final Map<String, dynamic> responseData = response.data;
 
-        // Check if the API response status is true and data is available
         if (responseData['status'] == true && responseData['data'] != null) {
           final List<dynamic>? rides = responseData['data']['upcoming_rides'];
           if (rides != null && rides.isNotEmpty) {
-            // Return the list of ride objects
             return List<Map<String, dynamic>>.from(rides);
           }
         }
-        // Return an empty list if status is false or no upcoming rides
         return [];
       } else {
         throw DioException(
@@ -101,116 +126,14 @@ class ApiServices {
       } else {
         print('DioError: Network or request error: ${e.message}');
       }
-      return []; // Return empty list on error
+      return [];
     } catch (e) {
       print('An unexpected error occurred: $e');
-      return []; // Return empty list for any other error
+      return [];
     }
   }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-//////////////////////////////////////////////////////////
-
-
-
-//   Future<String> fetchUpcomingRideTime(String subscriptionCode) async {
-//
-//     final token = await _getToken();
-//     if (token == null || token.isEmpty) {
-//       throw Exception('Authentication token not found. Please log in.');
-//     }
-//
-//     final String rescheduleActiveSubscriptionsEndpoint = '${Constants.baseUrl1}/client/subscriptions/university/rides/';
-//
-//     try {
-//
-//       final response = await _dio.get(rescheduleActiveSubscriptionsEndpoint,   options: Options(
-//         headers: {
-//           'Authorization': 'Bearer $token', // Add the Authorization header
-//         },
-//       ),);
-//
-//       if (response.statusCode == 200) {
-//         final Map<String, dynamic> responseData = response.data;
-//
-//
-//         final Map<String, dynamic>? dataWrapper = responseData['data'];
-//         final List<dynamic>? subscriptionsList = dataWrapper?['subscriptions'];
-//
-//         if (subscriptionsList != null && subscriptionsList.isNotEmpty) {
-//
-//           final Map<String, dynamic>? targetSubscription = subscriptionsList.firstWhere(
-//                 (sub) => sub['code'] == subscriptionCode,
-//             orElse: () => null, // Return null if no matching subscription is found
-//           );
-//
-//           if (targetSubscription != null && targetSubscription.containsKey('time')) {
-//             final List<dynamic>? times = targetSubscription['time'];
-//
-//             if (times != null && times.isNotEmpty) {
-//
-//               final Map<String, dynamic>? timeEntryForAddressId2 = times.firstWhere(
-//                     (timeMap) => timeMap['address_id'] == 2, // Changed back to 2
-//                 orElse: () => null, // Return null if no entry with address_id 2 is found
-//               );
-//
-//               if (timeEntryForAddressId2 != null) {
-//                 final String? dateTimeString = timeEntryForAddressId2['time'] as String?;
-//
-//                 if (dateTimeString != null && dateTimeString.isNotEmpty) {
-//                   // Parse the full date-time string.
-//                   final DateTime parsedDateTime = DateTime.parse(dateTimeString);
-//
-//                   // Format to only show the clock time (e.g., "04:00 PM").
-//                   return DateFormat('hh:mm a').format(parsedDateTime);
-//                 }
-//               }
-//             }
-//           }
-//         }
-//         return 'Time not available';
-//       } else {
-//         // API returned a non-200 status code.
-//         throw DioException(
-//           requestOptions: response.requestOptions,
-//           response: response,
-//           message: 'API error: ${response.statusCode}',
-//         );
-//       }
-//     } on DioException catch (e) {
-//       // Handle Dio-specific errors like network issues or server responses with errors.
-//       if (e.response != null) {
-//         print('DioError: Server responded with status ${e.response?.statusCode} and data: ${e.response?.data}');
-//         return 'Server error: ${e.response?.statusCode}'; // Return a user-friendly server error message.
-//       } else {
-//         print('DioError: Network or request error: ${e.message}');
-//         return 'Network error: ${e.message}'; // Return a user-friendly network error message.
-//       }
-//     } catch (e) {
-//       // Catch any other unexpected errors during parsing or execution.
-//       print('An unexpected error occurred: $e');
-//       return 'Failed to get time due to unexpected error.'; // Generic error message for other exceptions.
-//     }
-//   }
-
-
-
-//////////////////////////////////////////////////////////////////
-
+  //////////////////////////////////////////////////////////
 
   Future<Map<String, dynamic>> fetchAllSubscriptions({required int status}) async {
     final token = await _getToken();
@@ -218,7 +141,6 @@ class ApiServices {
       throw Exception('Authentication token not found. Please log in.');
     }
 
-    // Append the status as a query parameter to the URL
     final url = '$_activeSubscriptionsEndpoint?status=$status';
 
     try {
@@ -240,15 +162,12 @@ class ApiServices {
           message: 'API error: ${response.statusCode}',
         );
       }
-    } on DioException catch (e) {
-      // Handle errors
+    } on DioException {
       rethrow;
     }
   }
 
-///////////////////////////////////////////////////////////////
-
-
+  ///////////////////////////////////////////////////////////////
 
   Future<bool> cancelSubscription(String ID) async {
     final token = await _getToken();
@@ -258,27 +177,14 @@ class ApiServices {
 
     try {
       final response = await _dio.post(
-        '${Constants.baseUrl1}/client/subscriptions/car/$ID/cancel', // Update this endpoint as needed
-        data: {
-          'subscription_ID': ID,
-        },
+        '${Constants.baseUrl1}/client/subscriptions/car/$ID/cancel',
+        data: {'subscription_ID': ID},
         options: Options(
-          headers: {
-            'Authorization': 'Bearer $token',
-            'Content-Type': 'application/json',
-          },
+          headers: {'Authorization': 'Bearer $token'},
         ),
       );
 
-      if (response.statusCode == 200) {
-        return true; // Cancellation successful
-      } else {
-        throw DioException(
-          requestOptions: response.requestOptions,
-          response: response,
-          message: 'API error: ${response.statusCode}',
-        );
-      }
+      return response.statusCode == 200;
     } on DioException catch (e) {
       if (e.response != null) {
         print('DioError: Server responded with status ${e.response?.statusCode}');
@@ -292,7 +198,9 @@ class ApiServices {
       throw Exception('Failed to cancel subscription');
     }
   }
-/////////////////////////////////////////////////////////////////////////////////////////////////////
+
+  /////////////////////////////////////////////////////////////////////////////////////////////////////
+
   Future<bool> cancelUpcomingRide(String ID) async {
     final token = await _getToken();
     if (token == null || token.isEmpty) {
@@ -301,29 +209,14 @@ class ApiServices {
 
     try {
       final response = await _dio.post(
-        '${Constants.baseUrl1}/client/subscriptions/car/rides/$ID/cancel', // Update this endpoint as needed
-
-
-        data: {
-          'subscription_ID': ID,
-        },
+        '${Constants.baseUrl1}/client/subscriptions/car/rides/$ID/cancel',
+        data: {'subscription_ID': ID},
         options: Options(
-          headers: {
-            'Authorization': 'Bearer $token',
-            'Content-Type': 'application/json',
-          },
+          headers: {'Authorization': 'Bearer $token'},
         ),
       );
 
-      if (response.statusCode == 200) {
-        return true;
-      } else {
-        throw DioException(
-          requestOptions: response.requestOptions,
-          response: response,
-          message: 'API error: ${response.statusCode}',
-        );
-      }
+      return response.statusCode == 200;
     } on DioException catch (e) {
       if (e.response != null) {
         print('DioError: Server responded with status ${e.response?.statusCode}');
@@ -338,32 +231,22 @@ class ApiServices {
     }
   }
 
+  //////////////////////////////////////////////////////////////////////////////////////////////////
 
-
-
-
-
-
-
-
-//////////////////////////////////////////////////////////////////////////////////////////////////
   Future<List<String>> fetchPrivRideDetails(String ID) async {
     final token = await _getToken();
     if (token == null || token.isEmpty) {
       throw Exception('Authentication token not found. Please log in.');
     }
-///client/subscriptions/university/routes/$ID
 
-    final String availableTimesEndpoint = '${Constants.baseUrl1}/client/subscriptions/car/rides/$ID/active';
+    final String availableTimesEndpoint =
+        '${Constants.baseUrl1}/client/subscriptions/car/rides/$ID/active';
 
     try {
       final response = await _dio.get(
         availableTimesEndpoint,
         options: Options(
-          headers: {
-            'Authorization': 'Bearer $token',
-            'Content-Type': 'application/json',
-          },
+          headers: {'Authorization': 'Bearer $token'},
         ),
       );
 
@@ -386,16 +269,7 @@ class ApiServices {
     }
   }
 
-
-
-
-
-
-
-
-////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-
+  ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
   Future<bool> rescheduleRide(String rideId, DateTime newRideTime) async {
     final token = await _getToken();
@@ -412,21 +286,10 @@ class ApiServices {
         rescheduleEndpoint,
         data: {'time': formattedTime},
         options: Options(
-          headers: {
-            'Authorization': 'Bearer $token',
-            'Content-Type': 'application/json',
-          },
+          headers: {'Authorization': 'Bearer $token'},
         ),
       );
-      if (response.statusCode == 200) {
-        return true;
-      } else {
-        throw DioException(
-          requestOptions: response.requestOptions,
-          response: response,
-          message: 'API error: ${response.statusCode}',
-        );
-      }
+      return response.statusCode == 200;
     } on DioException catch (e) {
       if (e.response != null) {
         print('DioError: Server responded with status ${e.response?.statusCode}');
@@ -441,11 +304,7 @@ class ApiServices {
     }
   }
 
-
-
-//////////////////////////////////////////////////////////////////////////////////
-
-
+  //////////////////////////////////////////////////////////////////////////////////
 
   Future<bool> cancelUniBusSubscription(String ID) async {
     final token = await _getToken();
@@ -455,27 +314,13 @@ class ApiServices {
 
     try {
       final response = await _dio.post(
-        '${Constants.baseUrl1}/client/subscriptions/university/$ID/cancel', // Update this endpoint as needed
-        data: {
-          'subscription_ID': ID,
-        },
+        '${Constants.baseUrl1}/client/subscriptions/university/$ID/cancel',
+        data: {'subscription_ID': ID},
         options: Options(
-          headers: {
-            'Authorization': 'Bearer $token',
-            'Content-Type': 'application/json',
-          },
+          headers: {'Authorization': 'Bearer $token'},
         ),
       );
-
-      if (response.statusCode == 200) {
-        return true; // Cancellation successful
-      } else {
-        throw DioException(
-          requestOptions: response.requestOptions,
-          response: response,
-          message: 'API error: ${response.statusCode}',
-        );
-      }
+      return response.statusCode == 200;
     } on DioException catch (e) {
       if (e.response != null) {
         print('DioError: Server responded with status ${e.response?.statusCode}');
@@ -489,18 +334,5 @@ class ApiServices {
       throw Exception('Failed to cancel subscription');
     }
   }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 }
+

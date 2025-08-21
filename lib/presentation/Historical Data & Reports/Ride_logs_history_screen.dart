@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../resources/color_manager.dart';
 import '../resources/routes_manager.dart';
@@ -51,7 +52,7 @@ class _RideLogsHistoryScreenState extends State<RideLogsHistoryScreen> {
           },
         ),
         title: Text(
-          'Ride Logs History',
+          'Ride_Logs_History'.tr(),
           style: Theme.of(context).textTheme.titleLarge?.copyWith(
             fontWeight: FontWeight.w600,
             fontFamily: 'Poppins', // Ensure Poppins for app bar title
@@ -224,7 +225,7 @@ class _RideLogsHistoryScreenState extends State<RideLogsHistoryScreen> {
                   child: Row(
                     children: [
                       Text(
-                        'Date & Time',
+                        'Date_Time'.tr(),
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: Colors.black,
                           fontFamily: 'Poppins',
@@ -252,7 +253,7 @@ class _RideLogsHistoryScreenState extends State<RideLogsHistoryScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Pick-Up Location',
+                        'Pick_Up_Location'.tr(),
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: Colors.black,
                           fontFamily: 'Poppins',

@@ -1,18 +1,21 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_html/flutter_html.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart'; // Import Riverpod
 
 import '../../app/constants.dart';
+import '../resources/language/language_notifier.dart';
 
-class TermsPrivacyPolicyScreen extends StatefulWidget {
+class TermsPrivacyPolicyScreen extends ConsumerStatefulWidget { // Change to ConsumerStatefulWidget
   const TermsPrivacyPolicyScreen({super.key});
 
   @override
-  State<TermsPrivacyPolicyScreen> createState() => _TermsPrivacyPolicyScreenState();
+  ConsumerState<TermsPrivacyPolicyScreen> createState() => _TermsPrivacyPolicyScreenState(); // Change to ConsumerState
 }
 
-class _TermsPrivacyPolicyScreenState extends State<TermsPrivacyPolicyScreen> {
+class _TermsPrivacyPolicyScreenState extends ConsumerState<TermsPrivacyPolicyScreen> { // Change to ConsumerState
   String _policyText = 'Loading...';
   bool _isLoading = true;
   String _errorMessage = '';
@@ -24,6 +27,10 @@ class _TermsPrivacyPolicyScreenState extends State<TermsPrivacyPolicyScreen> {
   }
 
   Future<void> _fetchPolicyText() async {
+
+    final locale = ref.read(localeProvider);
+    final String languageCode = locale.languageCode;
+
     final dio = Dio();
     dio.interceptors.add(PrettyDioLogger(
       requestHeader: true,
@@ -36,7 +43,14 @@ class _TermsPrivacyPolicyScreenState extends State<TermsPrivacyPolicyScreen> {
     ));
 
     try {
-      final response = await dio.get('${Constants.baseUrl1}/client/content?content_type=terms-and-conditions');
+      final response = await dio.get(
+        '${Constants.baseUrl1}/client/content?content_type=terms-and-conditions',
+        options: Options(
+          headers: {
+            'Accept-Language': languageCode, // Pass the language code here
+          },
+        ),
+      );
 
       if (response.statusCode == 200) {
         final content = response.data['data']['content'];
@@ -74,7 +88,7 @@ class _TermsPrivacyPolicyScreenState extends State<TermsPrivacyPolicyScreen> {
             Navigator.pop(context);
           },
         ),
-        title: const Text('Terms & Privacy Policy',style: TextStyle(fontSize: 25,fontWeight: FontWeight.w600),),
+        title:  Text('Terms_and_Privacy_Policy'.tr(),style: TextStyle(fontSize: 25,fontWeight: FontWeight.w600),),
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())

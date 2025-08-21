@@ -159,7 +159,7 @@ class _OnBoardingViewState extends ConsumerState<OnBoardingView> {
           // tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         ),
         child: Text(
-          AppStrings.skip.tr(),
+          "skip".tr(),
           style: Theme.of(context).textTheme.titleSmall?.copyWith(
             color: ColorManager.darkGray,
             fontWeight: FontWeight.w500,
@@ -184,7 +184,7 @@ class _OnBoardingViewState extends ConsumerState<OnBoardingView> {
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: () => ref.refresh(onBoardingViewModelProvider),
-              child: Text(AppStrings.retry.tr()),
+              child: Text("retry".tr()),
             ),
           ],
         ),
@@ -193,7 +193,7 @@ class _OnBoardingViewState extends ConsumerState<OnBoardingView> {
 
     if (state.sliderObjects == null || state.sliderObjects!.isEmpty) {
       return Center(
-        child: Text(AppStrings.noOnboardingData.tr()),
+        child: Text("onBoarding_error".tr()),
       );
     }
 
@@ -211,7 +211,7 @@ class _OnBoardingViewState extends ConsumerState<OnBoardingView> {
             },
             itemBuilder: (context, index) {
               if (index < 0 || index >= state.sliderObjects!.length) {
-                return Center(child: Text(AppStrings.errorLoadingSlide.tr()));
+                return Center(child: Text("error Loading".tr()));
               }
               return OnBoardingPage(state.sliderObjects![index]);
             },
@@ -355,7 +355,7 @@ class _BottomNavigation extends ConsumerWidget {
           borderRadius: BorderRadius.circular(AppSize.s14),
         ),
         child: Text(
-          AppStrings.finish.tr(),
+          "finish".tr(),
           style: Theme.of(context).textTheme.labelLarge?.copyWith(
             color: ColorManager.white,
             fontWeight: FontWeight.bold,

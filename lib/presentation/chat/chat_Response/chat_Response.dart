@@ -1,4 +1,3 @@
-// lib/data/models/chat_api_models.dart
 class ChatResponse {
   final String message;
   final bool status;
@@ -24,7 +23,7 @@ class ChatData {
   final int timestamp;
   final int clientId;
   final String clientName;
-  final int agentId;
+  final int? agentId; // MODIFICATION: Changed to nullable int?
   final String agentName;
   final bool chatEnded;
   final List<ApiChatMessage> chat;
@@ -34,7 +33,7 @@ class ChatData {
     required this.timestamp,
     required this.clientId,
     required this.clientName,
-    required this.agentId,
+    this.agentId, // MODIFICATION: No longer required
     required this.agentName,
     required this.chatEnded,
     required this.chat,
@@ -50,7 +49,7 @@ class ChatData {
       timestamp: json['timestamp'],
       clientId: json['client_id'],
       clientName: json['client_name'],
-      agentId: json['agent_id'],
+      agentId: json['agent_id'], // This can now correctly handle null
       agentName: json['agent_name'],
       chatEnded: json['chat_ended'],
       chat: chatList,

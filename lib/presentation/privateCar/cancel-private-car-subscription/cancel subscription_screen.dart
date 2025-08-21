@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import '../../resources/color_manager.dart';
 import '../API/api-service-time.dart';
@@ -6,7 +7,7 @@ import 'cancel_confirmation_screen.dart';
 class CancellationScreen extends StatelessWidget {
   final String subscriptionId;
   final String subscriptionTitle;
-  final ApiServices apiService = ApiServices();
+  final ApiServices apiService = ApiServices(Dio());
 
    CancellationScreen({
     super.key,

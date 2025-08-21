@@ -3,45 +3,22 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
-// import 'package:shared_preferences/shared_preferences.dart'; // No longer directly needed here for token
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../Authentication/Login/auth_service-login.dart';
 import '../resources/color_manager.dart';
+import '../resources/language/language_notifier.dart';
 import 'FAQS-Details-screen.dart';
 import '../../app/constants.dart';
 import 'FAQS_model.dart';
 
-
-class FAQSScreen extends StatefulWidget {
+class FAQSScreen extends ConsumerStatefulWidget {
   const FAQSScreen({super.key});
 
   @override
-  State<FAQSScreen> createState() => _FAQSScreenState();
+  ConsumerState<FAQSScreen> createState() => _FAQSScreenState();
 }
 
-class _FAQSScreenState extends State<FAQSScreen> {
-  // Initialize Dio with BaseOptions including common headers
-  static final Dio _dio = Dio(BaseOptions(
-    followRedirects: true,
-    maxRedirects: 5,
-    headers: {
-      'Content-Type': 'application/json',
-      'Accept': 'application/json',
-      'Accept-language': 'en',
-      // Add other common headers here
-      // 'User-Agent': 'YourApp/1.0.0 (iOS/Android)',
-      // 'Accept-Encoding': 'gzip, deflate, br',
-      // 'Connection': 'keep-alive',
-      // 'Accept-Language': 'en-US,en;q=0.9',
-      // 'Cache-Control': 'no-cache',
-      // 'Pragma': 'no-cache',
-      // 'Origin' header is often dynamic and might be better added per request if needed
-      // but for consistency, adding it here. Be mindful if your app has different origins.
-      // 'Origin': Constants.baseUrl1,
-    },
-  ));
-
-  late final AuthService _authService;
-
+class _FAQSScreenState extends ConsumerState<FAQSScreen> {
   List<FAQ> _faqs = [];
   bool _isLoading = true;
   String _errorMessage = '';
@@ -51,18 +28,6 @@ class _FAQSScreenState extends State<FAQSScreen> {
   @override
   void initState() {
     super.initState();
-    _authService = AuthService(_dio);
-
-    _dio.interceptors.add(
-      PrettyDioLogger(
-        requestHeader: true,
-        requestBody: true,
-        responseBody: true,
-        responseHeader: false,
-        error: true,
-        compact: false,
-      ),
-    );
     _fetchFAQs();
   }
 
@@ -73,7 +38,8 @@ class _FAQSScreenState extends State<FAQSScreen> {
     });
 
     try {
-      final String? clientToken = await _authService.getToken();
+      final authService = ref.watch(authServiceProvider);
+      final String? clientToken = await authService.getToken();
 
       if (clientToken == null) {
         setState(() {
@@ -83,25 +49,45 @@ class _FAQSScreenState extends State<FAQSScreen> {
         return;
       }
 
+      // Get the current language code from the localeProvider
+      final String languageCode = ref.read(localeProvider).languageCode;
+      print('DEBUG: Current app language code: $languageCode');
 
+      final Dio dio = Dio(BaseOptions(
+        followRedirects: true,
+        maxRedirects: 5,
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Accept-language': languageCode, // Use the dynamic language code here
+        },
+      ));
 
-      final response = await _dio.get(
+      dio.interceptors.add(
+        PrettyDioLogger(
+          requestHeader: true,
+          requestBody: true,
+          responseBody: true,
+          responseHeader: false,
+          error: true,
+          compact: false,
+        ),
+      );
+
+      final response = await dio.get(
         '${Constants.baseUrl1}/client/faqs?page=$_currentPage',
         options: Options(
           headers: {
             'Authorization': 'Bearer $clientToken',
             'Content-Type': 'application/json',
             'Accept': 'application/json',
-            'Accept-language': 'en',
-
-
+            'Accept-language': languageCode, // Use the dynamic language code here
           },
         ),
       );
 
       if (response.statusCode == 200) {
         dynamic responseData = response.data;
-
         if (responseData is String) {
           try {
             responseData = jsonDecode(responseData);
@@ -119,7 +105,6 @@ class _FAQSScreenState extends State<FAQSScreen> {
             return;
           }
         }
-
         if (responseData is Map<String, dynamic>) {
           final faqResponse = FAQResponse.fromJson(responseData);
           setState(() {
@@ -262,12 +247,11 @@ class _FAQSScreenState extends State<FAQSScreen> {
                 return FAQSListItem(
                   faqId: faq.id,
                   questionText: faq.question,
-                  currentPage: _currentPage, // Pass currentPage here
+                  currentPage: _currentPage,
                 );
               },
             ),
           ),
-          // Pagination Controls
           Padding(
             padding: const EdgeInsets.all(16.0),
             child: Row(
@@ -294,9 +278,9 @@ class _FAQSScreenState extends State<FAQSScreen> {
 class FAQSListItem extends StatelessWidget {
   final int faqId;
   final String questionText;
-  final int currentPage; // Add currentPage to FAQSListItem
+  final int currentPage;
 
-  const FAQSListItem({super.key, required this.faqId, required this.questionText, required this.currentPage}); // Update constructor
+  const FAQSListItem({super.key, required this.faqId, required this.questionText, required this.currentPage});
 
   @override
   Widget build(BuildContext context) {
@@ -305,7 +289,7 @@ class FAQSListItem extends StatelessWidget {
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => FAQDetailsScreen(faqId: faqId, currentPage: currentPage), // Pass currentPage
+            builder: (context) => FAQDetailsScreen(faqId: faqId, currentPage: currentPage),
           ),
         );
         debugPrint('Item tapped! FAQ ID: $faqId');

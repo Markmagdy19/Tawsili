@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import '../../privateCar/API/api-service-time.dart';
 import '../../resources/color_manager.dart';
@@ -6,9 +7,10 @@ import 'cancel_confirmation_screen.dart';
 class UniBusCancellationScreen extends StatelessWidget {
   final String subscriptionId;
   final String subscriptionTitle;
-  final ApiServices apiService = ApiServices();
+  final ApiServices apiService = ApiServices(Dio());
 
-   UniBusCancellationScreen({
+
+  UniBusCancellationScreen({
     super.key,
     required this.subscriptionId,
     required this.subscriptionTitle,

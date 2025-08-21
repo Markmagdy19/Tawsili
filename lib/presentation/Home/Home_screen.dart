@@ -8,7 +8,6 @@ import '../Authentication/Login/auth_service-login.dart';
 import '../Historical Data & Reports/Historical_data_screen.dart';
 import '../Notifications/Notification_screen.dart';
 import '../School_bus/Active-subscriptions.dart';
-import '../School_bus/school-bus-subscription-details-screen.dart';
 import '../base/Navigation_Bottom/navigation_bottom.dart';
 import '../base/dotted-line.dart';
 import '../chat/chat_driver/chat_driver_screen.dart';
@@ -1140,7 +1139,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Your Ride has started'.tr(),
+                      'Your_Ride_has_started'.tr(),
                       style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w300,
@@ -1148,7 +1147,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Estimated distance till drop-off'.tr(),
+                      'Estimated_distance_till_drop_off'.tr(),
                       style: TextStyle(
                         fontSize: 14,
                         color: ColorManager.blue,
@@ -1158,7 +1157,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                   ],
                 ),
                 Text(
-                  '25 KM/H'.tr(),
+                  '25_KM'.tr(),
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
@@ -1228,7 +1227,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                         ),
                       ),
                       Text(
-                        'Drop-Off'.tr(),
+                        'Drop_Off'.tr(),
                         style: TextStyle(
                           color: Colors.grey.shade600,
                           fontSize: 12,
@@ -1295,7 +1294,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        'Track Vehicle'.tr(),
+                        'Track_Vehicle'.tr(),
                         style: TextStyle(
                           color: ColorManager.blue,
                           fontSize: 14,
@@ -1358,7 +1357,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                       color: ColorManager.divider,
                     ),
                     Text(
-                      'Wish to reschedule or Cancel this upcoming ride?',
+                      'Wish_to_reschedule_or_Cancel_this_upcoming_ride'.tr(),
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
                         fontSize: 14,
@@ -1444,7 +1443,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Your Ride has started'.tr(),
+                        'Your_Ride_has_started'.tr(),
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w300,
@@ -1453,7 +1452,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Estimated distance till drop-off'.tr(),
+                        'Estimated_distance_till_drop_off'.tr(),
                         style: TextStyle(
                           fontSize: 14,
                           color: ColorManager.blue,
@@ -1463,7 +1462,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                     ],
                   ),
                   Text(
-                    '25 KM/H'.tr(),
+                    '25_KM'.tr(),
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
@@ -1528,7 +1527,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                           ),
                         ),
                         Text(
-                          'Drop-Off'.tr(),
+                          'Drop_Off'.tr(),
                           style: TextStyle(
                             color: Colors.grey.shade600,
                             fontSize: 12,
@@ -1560,7 +1559,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                             ),
                             const SizedBox(width: 8),
                             Text(
-                              'Track Vehicle'.tr(),
+                              'Track_Vehicle'.tr(),
                               style: TextStyle(
                                 color: ColorManager.blue,
                                 fontSize: 14,
@@ -1622,7 +1621,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                         color: ColorManager.divider,
                       ),
                       Text(
-                        'Wish to reschedule or Cancel this upcoming ride?',
+                        'Wish_to_reschedule_or_Cancel_this_upcoming_ride'.tr(),
                         style: TextStyle(
                           fontWeight: FontWeight.w600,
                           fontSize: 14,
@@ -1715,7 +1714,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Your Ride has started'.tr(),
+                      'Your_Ride_has_started'.tr(),
                       style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w300,
@@ -1724,7 +1723,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Estimated distance till drop-off'.tr(),
+                      'Estimated_distance_till_drop_off'.tr(),
                       style: TextStyle(
                         fontSize: 14,
                         color: ColorManager.blue,
@@ -1734,7 +1733,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                   ],
                 ),
                 Text(
-                  '25 KM/H'.tr(),
+                  '25_KM'.tr(),
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
@@ -1799,7 +1798,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                         ),
                       ),
                       Text(
-                        'Drop-Off'.tr(),
+                        'Drop_Off'.tr(),
                         style: TextStyle(
                           color: Colors.grey.shade600,
                           fontSize: 12,
@@ -1831,7 +1830,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            'Track Vehicle'.tr(),
+                            'Track_Vehicle'.tr(),
                             style: TextStyle(
                               color: ColorManager.blue,
                               fontSize: 14,
@@ -1893,7 +1892,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                       color: ColorManager.divider,
                     ),
                     Text(
-                      'Wish to reschedule or Cancel this upcoming ride?',
+                      'Wish_to_reschedule_or_Cancel_this_upcoming_ride'.tr(),
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
                         fontSize: 14,
@@ -2001,7 +2000,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                   ),
                                 ),
                                 TextSpan(
-                                  text: 'Pick-up'.tr(),
+                                  text: 'Pick_Up'.tr(),
                                   style: TextStyle(
                                     fontSize: 18,
                                     fontWeight: FontWeight.normal,
@@ -2665,7 +2664,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                               color: ColorManager.divider,
                             ),
                             Text(
-                              'Wish to reschedule or Cancel this upcoming ride?',
+                              'Wish_to_reschedule_or_Cancel_this_upcoming_ride'.tr(),
                               style: TextStyle(
                                 fontWeight: FontWeight.w600,
                                 fontSize: 14,
@@ -2756,7 +2755,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                       TextSpan(
                         children: [
                           TextSpan(
-                            text: 'Your Bus'.tr(),
+                            text: 'Your_Bus'.tr(),
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w400,
@@ -2764,7 +2763,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                             ),
                           ),
                           TextSpan(
-                            text: ' is on his way'.tr(),
+                            text: 'is_on_his_way'.tr(),
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
@@ -3021,7 +3020,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                               color: ColorManager.divider,
                             ),
                             Text(
-                              'Wish to reschedule or Cancel this upcoming ride?',
+                              'Wish_to_reschedule_or_Cancel_this_upcoming_ride'.tr(),
                               style: TextStyle(
                                 fontWeight: FontWeight.w600,
                                 fontSize: 14,
@@ -3120,7 +3119,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                             ),
                           ),
                           TextSpan(
-                            text: 'is_on_its_way'.tr(),
+                            text: 'is_on_his_way'.tr(),
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
@@ -3211,7 +3210,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                     MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text(
-                                    'Pick-Up'.tr(),
+                                    'Pick_Up'.tr(),
                                     style: TextStyle(
                                       fontSize: 12,
                                       color: ColorManager.darkGray,
@@ -3535,7 +3534,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
               ),
               const Spacer(),
               Text(
-                '$count  ${'Active Subscriptions'.tr()}',
+                '$count  ${'Active_Subscriptions'.tr()}',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,

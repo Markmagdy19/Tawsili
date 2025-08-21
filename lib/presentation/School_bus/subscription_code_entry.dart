@@ -6,7 +6,6 @@ import 'package:tawsilii/presentation/School_bus/suscription_code_notifier.dart'
 import 'package:tawsilii/presentation/resources/color_manager.dart';
 
 import '../Authentication/Login/auth_service-login.dart';
-import '../profile_setup/profile_setup/profile_Notifier.dart';
 
 class SubscriptionCodeState {
   final bool isLoading;

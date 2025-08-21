@@ -335,9 +335,7 @@ class _SubscriptionPlanPrivateCarContentState
                 final currentLocationType =
                     locationNotifier.state.currentLocationTypeBeingSet;
 
-                // Check if the current location being set is pick-up or drop-off
                 if (currentLocationType == LocationType.pickUp) {
-                  // Update the provider's state with the selected pick-up location
                   locationNotifier.setPickUpLocation(
                     address.address,
                     address.latitude,
@@ -345,7 +343,7 @@ class _SubscriptionPlanPrivateCarContentState
                     id: address.id.toString(),
                   );
                 } else if (currentLocationType == LocationType.dropOff) {
-                  // Update the provider's state with the selected drop-off location
+
                   locationNotifier.setDropOffLocation(
                     address.address,
                     address.latitude,
@@ -366,11 +364,11 @@ class _SubscriptionPlanPrivateCarContentState
                   _dropOffID = locationNotifier.state.selectedDropOffID ?? '';
                 });
 
-                // Clear the location type being set and unfocus
+
                 locationNotifier.clearLocationTypeBeingSet();
                 ref.read(searchQueryProvider.notifier).state = '';
                 FocusScope.of(context).unfocus();
-                _validateInputs(); // Re-validate the form
+                _validateInputs();
               },
             );
           },
@@ -436,11 +434,6 @@ class _SubscriptionPlanPrivateCarContentState
     );
   }
 
-
-  // =======================================================================
-  // ===== SECTION WITH KEY CHANGES ========================================
-  // =======================================================================
-
   Widget _buildDestinationSection(
       bool isSmallScreen, LocationNotifier locationNotifier) {
     final double fieldSpacing = isSmallScreen ? 12 : 15;
@@ -466,8 +459,8 @@ class _SubscriptionPlanPrivateCarContentState
           onLocationIconTap: (type) async { // <-- Made async
             locationNotifier.setCurrentLocationTypeBeingSet(type);
 
-            // --- MODIFICATION START ---
-            // Await the result from the search screen
+
+
             final result = await Navigator.push<Map<String, dynamic>>(
               context,
               MaterialPageRoute(
@@ -475,7 +468,6 @@ class _SubscriptionPlanPrivateCarContentState
               ),
             );
 
-            // If we get a result back and the widget is still mounted, update state
             if (result != null && mounted) {
               setState(() {
                 final String address = result['address'];
@@ -490,10 +482,9 @@ class _SubscriptionPlanPrivateCarContentState
                   _pickUpID = id;
                 }
               });
-              _validateInputs(); // Re-check if the form is valid
+              _validateInputs();
               locationNotifier.clearLocationTypeBeingSet();
             }
-            // --- MODIFICATION END ---
           },
         ),
         SizedBox(height: fieldSpacing),
@@ -503,11 +494,10 @@ class _SubscriptionPlanPrivateCarContentState
           readOnly: false,
           isSmallScreen: isSmallScreen,
           locationType: LocationType.dropOff,
-          onLocationIconTap: (type) async { // <-- Made async
+          onLocationIconTap: (type) async {
             locationNotifier.setCurrentLocationTypeBeingSet(type);
 
-            // --- MODIFICATION START ---
-            // Await the result from the search screen
+
             final result = await Navigator.push<Map<String, dynamic>>(
               context,
               MaterialPageRoute(
@@ -515,7 +505,6 @@ class _SubscriptionPlanPrivateCarContentState
               ),
             );
 
-            // If we get a result back and the widget is still mounted, update state
             if (result != null && mounted) {
               setState(() {
                 final String address = result['address'];
@@ -530,10 +519,10 @@ class _SubscriptionPlanPrivateCarContentState
                   _dropOffID = id;
                 }
               });
-              _validateInputs(); // Re-check if the form is valid
+              _validateInputs();
               locationNotifier.clearLocationTypeBeingSet();
             }
-            // --- MODIFICATION END ---
+
           },
         ),
         SizedBox(height: isSmallScreen ? 8 : 10),
@@ -600,9 +589,7 @@ class _SubscriptionPlanPrivateCarContentState
     );
   }
 
-  // =======================================================================
-  // ===== END OF SECTION WITH KEY CHANGES =================================
-  // =======================================================================
+
 
   Widget _buildBulletText(String text, bool isSmallScreen) {
     final double bulletSize = isSmallScreen ? 6 : 8;
@@ -1053,7 +1040,7 @@ class _SubscriptionPlanPrivateCarContentState
               dropOffID: _dropOffID,
             );
           } else {
-            // This snackbar is unlikely to be shown now, but is good fallback.
+
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
                   content: Text(

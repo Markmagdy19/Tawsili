@@ -1,9 +1,9 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../resources/color_manager.dart';
 import '../../resources/routes_manager.dart';
-import '../../resources/strings_manager.dart';
 import '../../resources/values_manager.dart';
 
 import 'Auth_service.dart';
@@ -147,7 +147,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
               children: [
                 const SizedBox(height: AppSize.s20),
                 Text(
-                  AppStrings.resetPassword,
+                  "Reset_Password".tr(),
                   style: TextStyle(
                     fontSize: AppSize.s32,
                     fontWeight: FontWeight.bold,
@@ -157,7 +157,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                 const SizedBox(height: AppSize.s40),
                 _buildPasswordField(
                   controller: _passwordController,
-                  hintText: 'New Password',
+                  hintText: 'New_Password'.tr(),
                   obscureText: _obscurePassword,
                   toggleObscure: () {
                     setState(() {
@@ -168,7 +168,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                 const SizedBox(height: AppSize.s16),
                 _buildPasswordField(
                   controller: _confirmPasswordController,
-                  hintText: 'Confirm Password',
+                  hintText: "Confirm_Password".tr(),
                   obscureText: _obscureConfirmPassword,
                   toggleObscure: () {
                     setState(() {
@@ -185,7 +185,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                         Icon(Icons.check, color: ColorManager.green, size: AppSize.s18),
                         const SizedBox(width: AppSize.s4),
                         Text(
-                          'Passwords match',
+                          "Passwords_match".tr(),
                           style: TextStyle(color: ColorManager.green, fontSize: AppSize.s14),
                         ),
                       ],
@@ -219,13 +219,13 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                         ),
                         const SizedBox(width: AppSize.s10),
                         Text(
-                          'Submitting...',
+                          "Submitting".tr(),
                           style: TextStyle(fontSize: AppSize.s16, color: ColorManager.white),
                         ),
                       ],
                     )
                         : Text(
-                      'Submit',
+                      'Submit'.tr(),
                       style: TextStyle(fontSize: AppSize.s16, color: ColorManager.white),
                     ),
                   ),
@@ -288,10 +288,10 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
         ),
         validator: (value) {
           if (value == null || value.isEmpty) {
-            return 'Password cannot be empty';
+            return "Please_enter_your_password".tr();
           }
           if (value.length < 6) {
-            return 'Password must be at least 6 characters long';
+            return "Password_must_be_at_least_6_characters".tr();
           }
           return null;
         },

@@ -1,13 +1,10 @@
+import "package:easy_localization/easy_localization.dart";
 import "package:flutter/material.dart";
 
 import "../../resources/color_manager.dart";
 import "../../resources/routes_manager.dart";
 import "../complaint.dart";
 import "../complaint_forms_support_history.dart";
-
-
-
-
 
 class SupportPage extends StatelessWidget {
   const SupportPage({super.key});
@@ -24,14 +21,15 @@ class SupportPage extends StatelessWidget {
           },
         ),
         title: Text(
-          'Support',
+          'Support'.tr(),
           style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w600,
-              fontFamily: 'poppins'
+            fontWeight: FontWeight.w600,
+            fontFamily: 'poppins',
           ),
         ),
         centerTitle: false,
-        backgroundColor: Colors.white, // AppBar background also white for consistency
+        backgroundColor: Colors.white,
+        // AppBar background also white for consistency
         elevation: 0, // No shadow for the app bar
       ),
 
@@ -46,7 +44,7 @@ class SupportPage extends StatelessWidget {
                 children: [
                   Center(
                     child: Text(
-                      'How can i help you.',
+                      'How_can_i_help_you'.tr(),
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: ColorManager.blue,
                         fontWeight: FontWeight.bold,
@@ -64,13 +62,14 @@ class SupportPage extends StatelessWidget {
                 height: 42.0,
                 color: Colors.black,
               ),
-              normalText: '  Support',
-              boldText: 'History',
+              normalText: 'Support'.tr(),
+              boldText: 'History'.tr(),
               onTap: () {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) => const ComplaintFormSupportScreenHistory(),
+                    builder:
+                        (context) => const ComplaintFormSupportScreenHistory(),
                   ),
                 );
               },
@@ -85,12 +84,13 @@ class SupportPage extends StatelessWidget {
             _buildHistoryListItem(
               context,
               iconWidget: Image.asset(
-                'assets/images/png/brand-hipchat.png',                width: 26.84,
+                'assets/images/png/brand-hipchat.png',
+                width: 26.84,
                 height: 42.0,
                 color: Colors.black,
               ),
-              boldText: 'Complaint & Support',
-              normalText: ' Customer',
+              boldText: 'Complaint_Support'.tr(),
+              normalText: 'Customer'.tr(),
               onTap: () {
                 Navigator.push(
                   context,
@@ -100,9 +100,8 @@ class SupportPage extends StatelessWidget {
                 );
                 print('Subscription History tapped');
               },
-            )
-            ,
-             Divider(
+            ),
+            Divider(
               height: 23.5,
               thickness: 1,
               indent: 20,
@@ -116,12 +115,12 @@ class SupportPage extends StatelessWidget {
   }
 
   Widget _buildHistoryListItem(
-      BuildContext context, {
-        required Widget iconWidget,
-        required String boldText,
-        required String normalText,
-        required VoidCallback onTap,
-      }) {
+    BuildContext context, {
+    required Widget iconWidget,
+    required String boldText,
+    required String normalText,
+    required VoidCallback onTap,
+  }) {
     final TextStyle? baseStyle = Theme.of(context).textTheme.titleMedium;
 
     return InkWell(
@@ -164,13 +163,14 @@ class SupportPage extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(Icons.arrow_forward_ios, size: 16.0, color: Colors.black),
+            const Icon(
+              Icons.arrow_forward_ios,
+              size: 16.0,
+              color: Colors.black,
+            ),
           ],
         ),
       ),
     );
   }
-
 }
-
-

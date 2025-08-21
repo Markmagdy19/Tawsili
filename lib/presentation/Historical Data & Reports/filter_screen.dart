@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../resources/color_manager.dart';
 import 'package:flutter/cupertino.dart';
@@ -10,18 +11,18 @@ class FilterScreen extends StatefulWidget {
 }
 
 class _FilterScreenState extends State<FilterScreen> {
-  // Initialize with today's date
+
   DateTime _selectedFromDate = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
   DateTime _selectedToDate = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
 
-  String _selectedPeriod = 'Today'; // Default filter period
-  String _selectedServiceType = 'Private Car'; // Default service type
+  String _selectedPeriod = 'Today';
+  String _selectedServiceType = 'Private Car';
 
-  // Dummy service types for demonstration
+
   final List<String> _serviceTypes = [
-    'Private Car',
-    'University Bus',
-    'School Bus',
+    'Private_Car'.tr(),
+    'University_Bus'.tr(),
+    'School_Bus'.tr(),
   ];
 
   @override
@@ -39,7 +40,7 @@ class _FilterScreenState extends State<FilterScreen> {
           children: [
             const SizedBox(width: 11), // Add SizedBox here
             Text(
-              'Ride Logs History', // App bar title as per the image
+              'Ride_Logs_History'.tr(), // App bar title as per the image
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.w600,
                 fontFamily: 'Poppins',
@@ -70,7 +71,7 @@ class _FilterScreenState extends State<FilterScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        'Cancel',
+                        'Cancel'.tr(),
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: ColorManager.black,
                           fontFamily: 'Poppins',
@@ -92,7 +93,7 @@ class _FilterScreenState extends State<FilterScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Filter By :',
+                  'Filter_By'.tr(),
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                     fontFamily: 'Poppins',
@@ -101,9 +102,8 @@ class _FilterScreenState extends State<FilterScreen> {
                 ),
                 TextButton(
                   onPressed: () {
-                    // Reset all filters
+
                     setState(() {
-                      // Reset to current date only (midnight)
                       _selectedFromDate = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
                       _selectedToDate = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
                       _selectedPeriod = 'Today';
@@ -111,7 +111,7 @@ class _FilterScreenState extends State<FilterScreen> {
                     });
                   },
                   child: Text(
-                    'Reset All',
+                    'Reset_All'.tr(),
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: ColorManager.blue, // Assuming blue is your primary color
                       fontFamily: 'Poppins',
@@ -122,12 +122,12 @@ class _FilterScreenState extends State<FilterScreen> {
               ],
             ),
             const SizedBox(height: 16.0),
-            _buildSectionTitle('Date Range'),
+            _buildSectionTitle('Date_Range'.tr()),
             const SizedBox(height: 8.0),
 
-            // Directly embed the CupertinoDatePicker for "From"
+
             buildCupertinoDatePickerSection(
-              title: 'From',
+              title: 'From'.tr(),
               selectedDate: _selectedFromDate,
               onDateChanged: (date) {
                 setState(() {
@@ -137,9 +137,8 @@ class _FilterScreenState extends State<FilterScreen> {
             ),
             const SizedBox(height: 16.0), // Spacing between the two date pickers
 
-            // Directly embed the CupertinoDatePicker for "To"
             buildCupertinoDatePickerSection(
-              title: 'To',
+              title: 'To'.tr(),
               selectedDate: _selectedToDate,
               onDateChanged: (date) {
                 setState(() {
@@ -152,9 +151,9 @@ class _FilterScreenState extends State<FilterScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                _buildPeriodButton('Today'),
-                _buildPeriodButton('This Week'),
-                _buildPeriodButton('This Month'),
+                _buildPeriodButton('Today'.tr()),
+                _buildPeriodButton('This_Week'.tr()),
+                _buildPeriodButton('This_Month'.tr()),
               ],
             ),
             const SizedBox(height: 20.0),
@@ -193,7 +192,7 @@ class _FilterScreenState extends State<FilterScreen> {
                   ),
                 ),
                 child: Text(
-                  'Apply Filter',
+                  'Apply_Filter'.tr(),
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     color: Colors.white,
                     fontFamily: 'Poppins',

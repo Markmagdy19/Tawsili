@@ -4,41 +4,29 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
-// import 'package:shared_preferences/shared_preferences.dart'; // No longer directly needed here for token
-
+import 'package:flutter_riverpod/flutter_riverpod.dart'; // Import Riverpod
 import '../../app/constants.dart';
-
 import '../Authentication/Login/auth_service-login.dart';
 import '../resources/color_manager.dart';
+import '../resources/language/language_notifier.dart';
 import 'FAQS_model.dart';
 
-class FAQDetailsScreen extends StatefulWidget {
+// Change to ConsumerStatefulWidget
+class FAQDetailsScreen extends ConsumerStatefulWidget {
   final int faqId;
-  final int currentPage; // Add currentPage parameter
+  final int currentPage;
 
-  const FAQDetailsScreen({super.key, required this.faqId, this.currentPage = 1}); // Initialize currentPage
+  const FAQDetailsScreen({super.key, required this.faqId, this.currentPage = 1});
 
   @override
-  _FAQDetailsScreenState createState() => _FAQDetailsScreenState();
+  ConsumerState<FAQDetailsScreen> createState() => _FAQDetailsScreenState();
 }
 
-class _FAQDetailsScreenState extends State<FAQDetailsScreen> {
-  static final Dio _dio = Dio(BaseOptions(
-    followRedirects: true,
-    maxRedirects: 5,
-    headers: {
-      'Content-Type': 'application/json',
-      'Accept': 'application/json',
-      // 'User-Agent': 'YourApp/1.0.0 (iOS/Android)',
-      // 'Accept-Encoding': 'gzip, deflate, br',
-      // 'Connection': 'keep-alive',
-      // 'Accept-Language': 'en-US,en;q=0.9',
-      // 'Cache-Control': 'no-cache',
-      // 'Pragma': 'no-cache',
-      // 'Origin': Constants.baseUrl1, // Example, adjust if your app has different origins.
-    },
-  ));
-  late final AuthService _authService; // Declare AuthService
+// Change to ConsumerState
+class _FAQDetailsScreenState extends ConsumerState<FAQDetailsScreen> {
+  // Now we can use ref to get the Dio instance from its provider
+  late final Dio _dio;
+  late final AuthService _authService;
 
   String _question = 'Loading...';
   List<String> _answers = [];
@@ -48,7 +36,9 @@ class _FAQDetailsScreenState extends State<FAQDetailsScreen> {
   @override
   void initState() {
     super.initState();
-    _authService = AuthService(_dio); // Initialize AuthService here
+    // Get the Dio and AuthService instances from their providers
+    _dio = ref.read(dioProvider);
+    _authService = ref.read(authServiceProvider);
 
     _dio.interceptors.add(
       PrettyDioLogger(
@@ -70,9 +60,7 @@ class _FAQDetailsScreenState extends State<FAQDetailsScreen> {
     });
 
     try {
-      // Use AuthService to get the token
       final String? clientToken = await _authService.getToken();
-
       if (clientToken == null) {
         setState(() {
           _errorMessage = 'Client token not found. Please log in.';
@@ -81,19 +69,19 @@ class _FAQDetailsScreenState extends State<FAQDetailsScreen> {
         return;
       }
 
-      // Host header is often managed by Dio automatically based on the URL.
-      // If you explicitly need it, you can add it, but it's often redundant.
-      // final Uri baseUrlUri = Uri.parse(Constants.baseUrl1);
-      // final String host = baseUrlUri.host;
+
+      final Locale currentLocale = ref.read(localeProvider);
+      final String languageCode = currentLocale.languageCode;
+      print('DEBUG: Current app language code: $languageCode');
 
       final response = await _dio.get(
-        '${Constants.baseUrl1}/client/faqs?page=${widget.currentPage}', // Use widget.currentPage
+        '${Constants.baseUrl1}/client/faqs?page=${widget.currentPage}',
         options: Options(
           headers: {
-            // 'Host': host, // Can be removed as it's often automatic or part of BaseOptions
             'Authorization': 'Bearer $clientToken',
             'Content-Type': 'application/json',
-            'Accept': 'application/json',// Authorization is dynamic, so it's set here
+            'Accept': 'application/json',
+            'Accept-Language': languageCode, // Add the language header here
           },
         ),
       );
@@ -104,7 +92,6 @@ class _FAQDetailsScreenState extends State<FAQDetailsScreen> {
 
       if (response.statusCode == 200) {
         dynamic responseData = response.data;
-
         if (responseData is String) {
           try {
             responseData = jsonDecode(responseData);

@@ -1,24 +1,22 @@
-// app.dart
-
 import 'dart:developer';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:tawsilii/app/splash_screen.dart';
-import '../presentation/Authentication/Login/auth_service-login.dart';
 import '../presentation/resources/routes_manager.dart';
 import '../presentation/resources/themes_manager.dart';
-import 'app_preference.dart';
-// Modified MyApp widget
+
+
+
+
 class MyApp extends ConsumerStatefulWidget {
-  const MyApp({Key? key}) : super(key: key);
+  const MyApp({super.key});
 
   @override
   ConsumerState<MyApp> createState() => _MyAppState();
 }
 
 class _MyAppState extends ConsumerState<MyApp> {
-  // We'll set the initial route directly to the splash screen
+
   final String _initialRoute = Routes.splashRoute;
 
   @override

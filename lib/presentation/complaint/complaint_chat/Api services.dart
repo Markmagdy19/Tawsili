@@ -1,5 +1,6 @@
-// complaint_chat/Api services.dart (This is the file named 'Api services.dart' from the prompt)
+// complaint_chat/Api services.dart
 
+import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import '../../../app/constants.dart';
@@ -29,14 +30,15 @@ class MessageService {
   ));
 
   static const String _tokenKey = 'client_token';
+  WebSocketChannel? _channel;
+  String? _chatId;
 
   Future<String?> _getToken() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(_tokenKey);
-  }  WebSocketChannel? _channel;
+  }
 
-  Future<String> initiateChat(String senderName) async {
-
+  Future<Map<String, String>> initiateChat(String senderName) async {
     final token = await _getToken();
     if (token == null || token.isEmpty) {
       throw Exception('Authentication token not found. Please log in.');
@@ -45,14 +47,11 @@ class MessageService {
     try {
       print('Initiating chat for sender: $senderName');
       final response = await _dio.post(
-        '${Constants.baseUrl1}/client/chat',
-        options: Options(
-            headers: {
-              'Authorization': 'Bearer $token',
-            }
-        ),
+        '${Constants.baseUrl1}/client/chat/create',
+        options: Options(headers: {
+          'Authorization': 'Bearer $token',
+        }),
         data: {
-
           'client_name': senderName,
         },
       );
@@ -62,10 +61,30 @@ class MessageService {
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final Map<String, dynamic> responseData = response.data;
-        if (responseData['status'] == true && responseData['data'] != null && responseData['data']['chat'] != null) {
-          return responseData['data']['chat']['socket_url'];
+        if (responseData['status'] == true &&
+            responseData['data'] != null &&
+            responseData['data']['chat'] != null) {
+          final chatData = responseData['data']['chat'];
+          final String socketUrl = chatData['socket_url'] ?? '';
+          final String socketChannel = chatData['socket_channel'] ?? '';
+
+          // MODIFICATION START: The chat ID is now correctly extracted from the 'id' field
+          _chatId = chatData['id']?.toString();
+          print('Extracted Chat ID: $_chatId');
+          // MODIFICATION END
+
+          if (socketUrl.isNotEmpty && socketChannel.isNotEmpty) {
+            return {
+              'socket_url': socketUrl,
+              'socket_channel': socketChannel,
+            };
+          } else {
+            throw Exception(
+                'Socket URL or Channel is missing from API response.');
+          }
         } else {
-          throw Exception('Failed to get socket URL: ${responseData['message']}');
+          throw Exception(
+              'Failed to get socket URL: ${responseData['message']}');
         }
       } else {
         throw Exception('Failed to initiate chat: ${response.statusCode}');
@@ -76,13 +95,75 @@ class MessageService {
     }
   }
 
-  void connectWebSocket(String url, Function(dynamic) onMessageReceived) {
+  Future<Map<String, dynamic>> sendMessageViaPost(String message) async {
+    final token = await _getToken();
+    if (token == null || token.isEmpty) {
+      throw Exception('Authentication token not found.');
+    }
+    if (_chatId == null) {
+      throw Exception('Chat ID not found. Please initiate a chat first.');
+    }
+
+    try {
+      final response = await _dio.post(
+        '${Constants.baseUrl1}/client/chat/$_chatId/message',
+        options: Options(headers: {
+          'Authorization': 'Bearer $token',
+        }),
+        data: {
+          'message': message,
+        },
+      );
+
+      print('sendMessageViaPost Response Status Code: ${response.statusCode}');
+      print('sendMessageViaPost Response Data: ${response.data}');
+      // MODIFICATION END
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final Map<String, dynamic> responseData = response.data;
+        if (responseData['status'] == true && responseData['data'] != null) {
+          return responseData['data'];
+        } else {
+          throw Exception('Failed to send message: ${responseData['message']}');
+        }
+      } else {
+        throw Exception('Failed to send message: ${response.statusCode}');
+      }
+    } catch (e) {
+      print('Error sending message via POST: $e');
+      throw Exception('Error sending message via POST: $e');
+    }
+  }
+
+  void connectWebSocket(String url, String channelName,
+      Function(dynamic) onMessageReceived) {
     try {
       _channel = WebSocketChannel.connect(Uri.parse(url));
+      print('WebSocket connected to: $url');
+
       _channel!.stream.listen(
-            (message) {
-          print('Incoming WebSocket Message: $message');
-          onMessageReceived(message);
+            (rawMessage) {
+          print('Incoming WebSocket Message: $rawMessage');
+          final messageMap = jsonDecode(rawMessage);
+          final event = messageMap['event'];
+
+          if (event == 'pusher:connection_established') {
+            print('Pusher connection established. Now subscribing...');
+            final subscriptionMessage = jsonEncode({
+              'event': 'pusher:subscribe',
+              'data': {'channel': channelName}
+            });
+            _channel!.sink.add(subscriptionMessage);
+            print('Sent subscription request for channel: $channelName');
+          } else if (event == 'pusher_internal:subscription_succeeded') {
+            print(
+                'Successfully subscribed to channel: ${messageMap['channel']}');
+          } else {
+            if (messageMap.containsKey('data')) {
+              final data = messageMap['data'];
+              onMessageReceived(data is String ? data : jsonEncode(data));
+            }
+          }
         },
         onDone: () {
           print('WebSocket disconnected');
@@ -92,17 +173,22 @@ class MessageService {
           print('WebSocket error: $error');
         },
       );
-      print('WebSocket connected to: $url');
     } catch (e) {
       print('Error connecting to WebSocket: $e');
       throw Exception('Error connecting to WebSocket: $e');
     }
   }
 
-  void sendMessageViaWebSocket(String text) {
+  void sendMessageViaWebSocket(
+      Map<String, dynamic> messageData, String channelName) {
     if (_channel != null) {
-      _channel!.sink.add(text);
-      print('Message sent via WebSocket: $text');
+      final messageToSend = jsonEncode({
+        'event': 'client-NewChatMessage',
+        'channel': channelName,
+        'data': messageData
+      });
+      _channel!.sink.add(messageToSend);
+      print('Message sent via WebSocket: $messageToSend');
     } else {
       print('WebSocket not connected. Cannot send message.');
     }
@@ -118,19 +204,25 @@ class MessageService {
     try {
       print('Fetching chat history...');
 
-      final response = await _dio.get('${Constants.baseUrl}/v1/support/chat/1');
+      final response =
+      await _dio.get('${Constants.baseUrl}/v1/support/chat/1');
 
       print('Chat History API Response Status Code: ${response.statusCode}');
       print('Chat History API Response Data: ${response.data}');
 
       if (response.statusCode == 200) {
         final Map<String, dynamic> responseData = response.data;
-        if (responseData['status'] == true && responseData['data'] != null && responseData['data']['chat'] != null) {
-          final List<dynamic> chatMessages = responseData['data']['chat']['chat'];
+        if (responseData['status'] == true &&
+            responseData['data'] != null &&
+            responseData['data']['chat'] != null) {
+          final List<dynamic> chatMessages =
+          responseData['data']['chat']['chat'];
           return chatMessages.map((jsonMessage) {
             final int timestampMs = jsonMessage['timestamp'];
-            final DateTime dateTime = DateTime.fromMillisecondsSinceEpoch(timestampMs);
-            final String formattedTime = '${dateTime.hour > 12 ? dateTime.hour - 12 : dateTime.hour}:${dateTime.minute.toString().padLeft(2, '0')} ${dateTime.hour < 12 ? 'Am' : 'Pm'}';
+            final DateTime dateTime =
+            DateTime.fromMillisecondsSinceEpoch(timestampMs);
+            final String formattedTime =
+                '${dateTime.hour > 12 ? dateTime.hour - 12 : dateTime.hour}:${dateTime.minute.toString().padLeft(2, '0')} ${dateTime.hour < 12 ? 'Am' : 'Pm'}';
 
             return Message(
               text: jsonMessage['content'] ?? '',
@@ -140,42 +232,18 @@ class MessageService {
             );
           }).toList();
         } else {
-          throw Exception('Failed to get chat history: ${responseData['message']}');
+          throw Exception(
+              'Failed to get chat history: ${responseData['message']}');
         }
       } else {
-        throw Exception('Failed to fetch chat history: ${response.statusCode}');
+        throw Exception(
+            'Failed to fetch chat history: ${response.statusCode}');
       }
     } catch (e) {
       print('Error fetching chat history: $e');
       throw Exception('Error fetching chat history: $e');
     }
   }
-
-  Future<Message> sendInitialHttpMessage(String text, String senderName) async {
-    try {
-      print('Sending initial HTTP message...');
-      final response = await _dio.post(
-        '${Constants.baseUrl1}/client/chat',
-        data: {
-          'text': text,
-          'senderName': senderName,
-        },
-      );
-
-      print('Send Initial HTTP Message API Response Status Code: ${response.statusCode}');
-      print('Send Initial HTTP Message API Response Data: ${response.data}');
-
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        return Message.fromJson(response.data);
-      } else {
-        throw Exception('Failed to send initial HTTP message: ${response.statusCode}');
-      }
-    } catch (e) {
-      print('Error sending initial HTTP message: $e');
-      throw Exception('Error sending initial HTTP message: $e');
-    }
-  }
-
 
   Future<List<Map<String, dynamic>>> fetchComplaintCategories() async {
     try {
@@ -184,26 +252,27 @@ class MessageService {
         throw Exception('Authentication token not found. Please log in.');
       }
 
-
       final response = await _dio.get(
-        '${Constants.baseUrl1}/client/complaint-categories', // Replace with your actual API endpoint
-        options: Options(
-            headers: {
-              'Authorization': 'Bearer $token',
-            }
-        ),
+        '${Constants.baseUrl1}/client/complaint-categories',
+        options: Options(headers: {
+          'Authorization': 'Bearer $token',
+        }),
       );
 
       if (response.statusCode == 200) {
         final Map<String, dynamic> responseData = response.data;
-        if (responseData['status'] == true && responseData['data'] != null && responseData['data']['categories'] != null) {
-          // Cast the list to the expected type
-          return List<Map<String, dynamic>>.from(responseData['data']['categories']);
+        if (responseData['status'] == true &&
+            responseData['data'] != null &&
+            responseData['data']['categories'] != null) {
+          return List<Map<String, dynamic>>.from(
+              responseData['data']['categories']);
         } else {
-          throw Exception('Failed to get complaint categories: ${responseData['message']}');
+          throw Exception(
+              'Failed to get complaint categories: ${responseData['message']}');
         }
       } else {
-        throw Exception('Failed to fetch complaint categories: ${response.statusCode}');
+        throw Exception(
+            'Failed to fetch complaint categories: ${response.statusCode}');
       }
     } catch (e) {
       print('Error fetching complaint categories: $e');

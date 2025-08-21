@@ -1,45 +1,53 @@
 import 'package:dio/dio.dart';
 import '../../app/constants.dart';
-import '../../domain/models/knoweldge-base/knoweldge-base-details.dart'; // Assuming Constants.baseUrl is defined here
-import 'package:pretty_dio_logger/pretty_dio_logger.dart'; // Added PrettyDioLogger import
-import 'package:shared_preferences/shared_preferences.dart'; // Import SharedPreferences
+import '../../domain/models/knoweldge-base/knoweldge-base-details.dart';
+import 'package:pretty_dio_logger/pretty_dio_logger.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../resources/language/language_notifier.dart';
+
+final apiServiceProvider = Provider<ApiService>((ref) {
+  return ApiService(ref);
+});
 
 
 class ApiService {
-  final Dio _dio = Dio(
-    BaseOptions(
-      followRedirects: true,
-      maxRedirects: 5,
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        'Accept-Language': 'en', // Added Accept-Language header
+  final Ref _ref;
+  late final Dio _dio;
+  static const String _tokenKey = 'client_token';
 
-      },
-    ),
-  )..interceptors.add(PrettyDioLogger( // Pretty Dio Logger added here
-    requestHeader: true,
-    requestBody: true,
-    responseBody: true,
-    responseHeader: false,
-    error: true,
-    compact: true,
-    maxWidth: 90,
-  ));
+  ApiService(this._ref) {
 
-  static const String _tokenKey = 'client_token'; // Key for the client token
+    final String languageCode = _ref.read(localeProvider).languageCode;
+    print('DEBUG: Current app language code: $languageCode');
 
-  // Helper method to retrieve the token
+    _dio = Dio(
+      BaseOptions(
+        followRedirects: true,
+        maxRedirects: 5,
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Accept-Language': languageCode,
+        },
+      ),
+    )..interceptors.add(PrettyDioLogger(
+      requestHeader: true,
+      requestBody: true,
+      responseBody: true,
+      responseHeader: false,
+      error: true,
+      compact: true,
+      maxWidth: 90,
+    ));
+  }
+
   Future<String?> _getToken() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(_tokenKey);
   }
 
-
-
-
-  Future<KnowledgeBaseDetail> fetchKnowledgeBaseArticle(int id) async { // Changed return type and added id parameter
-
+  Future<KnowledgeBaseDetail> fetchKnowledgeBaseArticle(int id) async {
     final token = await _getToken();
     if (token == null || token.isEmpty) {
       throw Exception('Authentication token not found. Please log in.');
@@ -47,16 +55,16 @@ class ApiService {
 
     try {
       final response = await _dio.get('${Constants.baseUrl1}/client/knowledge/$id',
-      options: Options(
-        headers: {
-          'Authorization': 'Bearer $token',
-        }
-      ));
+          options: Options(
+              headers: {
+                'Authorization': 'Bearer $token',
+              }
+          ));
 
       if (response.statusCode == 200) {
         final Map<String, dynamic> responseData = response.data;
         if (responseData['status'] == true && responseData.containsKey('data')) {
-          return KnowledgeBaseDetail.fromJson(responseData['data']); // Parse as KnowledgeBaseDetail
+          return KnowledgeBaseDetail.fromJson(responseData['data']);
         } else {
           throw Exception('API error: ${responseData['message']}');
         }

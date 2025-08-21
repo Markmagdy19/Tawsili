@@ -1,4 +1,5 @@
 import 'dart:developer';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
@@ -6,9 +7,9 @@ import 'package:dio/dio.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 import '../../app/constants.dart';
 import '../Authentication/Login/auth_service-login.dart';
+import '../resources/language/language_notifier.dart';
 import '../resources/routes_manager.dart';
 
-// Model to represent a single session, now including the 'id' and fcmToken
 class Session {
   final int id;
   final String deviceName;
@@ -56,6 +57,10 @@ class _ManageSessionsScreenState extends ConsumerState<ManageSessionsScreen> {
 
   // Method to fetch sessions from the API
   Future<void> _fetchSessions() async {
+    // Read the current locale from the provider
+    final locale = ref.read(localeProvider);
+    final String languageCode = locale.languageCode;
+
     final Dio _dio = Dio(
       BaseOptions(
         followRedirects: true,
@@ -63,6 +68,7 @@ class _ManageSessionsScreenState extends ConsumerState<ManageSessionsScreen> {
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
+          'Accept-Language': languageCode, // Pass the language code here
         },
       ),
     )..interceptors.add(PrettyDioLogger(
@@ -142,6 +148,10 @@ class _ManageSessionsScreenState extends ConsumerState<ManageSessionsScreen> {
   }
 
   Future<void> _logoutSession(int sessionId) async {
+    // Read the current locale from the provider
+    final locale = ref.read(localeProvider);
+    final String languageCode = locale.languageCode;
+
     final Dio _dio = Dio(
       BaseOptions(
         followRedirects: true,
@@ -149,6 +159,7 @@ class _ManageSessionsScreenState extends ConsumerState<ManageSessionsScreen> {
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
+          'Accept-Language': languageCode, // Pass the language code here
         },
       ),
     )..interceptors.add(PrettyDioLogger(
@@ -391,8 +402,8 @@ class _ManageSessionsScreenState extends ConsumerState<ManageSessionsScreen> {
             Navigator.pop(context);
           },
         ),
-        title: const Text(
-          'Manage Active Sessions',
+        title:  Text(
+          'Manage_Active_Sessions'.tr(),
           style: TextStyle(fontSize: 25, fontWeight: FontWeight.w500, color: Colors.black),
         ),
         elevation: 0,
@@ -403,7 +414,7 @@ class _ManageSessionsScreenState extends ConsumerState<ManageSessionsScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
             child: Text(
-              'Tap a device to logout.',
+              'Tap_device_logout'.tr(),
               style: TextStyle(
                 color: Colors.blue[700],
                 fontSize: 14,

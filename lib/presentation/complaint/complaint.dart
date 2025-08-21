@@ -4,7 +4,9 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/models/Message/Message.dart';
+import '../Authentication/Login/auth_service-login.dart';
 import '../chat/Bubble_message.dart';
 import 'api_service.dart';
 import '../base/Navigation_Bottom/navigation_bottom.dart';
@@ -13,14 +15,14 @@ import 'complaint_details/complain_details.dart';
 import 'curves&edges.dart';
 import '../resources/color_manager.dart';
 
-class ComplaintSupportScreen extends StatefulWidget {
+class ComplaintSupportScreen extends ConsumerStatefulWidget {
   const ComplaintSupportScreen({super.key});
 
   @override
   _ComplaintSupportScreenState createState() => _ComplaintSupportScreenState();
 }
 
-class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
+class _ComplaintSupportScreenState extends ConsumerState<ComplaintSupportScreen>
     with SingleTickerProviderStateMixin {
   int _currentIndex = 0;
   int _selectedIndex = 0;
@@ -34,7 +36,8 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
   List<PlatformFile> _selectedFiles = [];
   bool _isSubmitButtonEnabled = false;
   bool _isLoading = false;
-  final ApiServicee _apiService = ApiServicee(); // This is a different service from MessageService
+  final ApiServicee _apiService =
+  ApiServicee(); // This is a different service from MessageService
 
   // New state variables for fetching categories from the API
   List<Map<String, dynamic>> _complaintCategories = [];
@@ -43,8 +46,13 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
   final List<Message> _messages = [];
   final TextEditingController _textController = TextEditingController();
   final MessageService _messageService = MessageService();
+
   String? _socketUrl;
+  String? _socketChannel;
+
   PageController _pageController = PageController();
+
+  String _userName = "User"; // A default name
 
   @override
   void initState() {
@@ -54,15 +62,25 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
     _subjectController.addListener(_checkFormValidity);
     _descriptionController.addListener(_checkFormValidity);
 
-    // Fetch complaint categories from the API
     _fetchComplaintCategories();
-
-    if (_selectedIndex == 1) {
-      _loadChatHistoryAndConnectWebSocket();
-    }
+    _fetchUserName();
   }
 
-  // New method to fetch complaint categories from the API
+  Future<void> _fetchUserName() async {
+    final userProfile = ref.read(userProfileProvider);
+    userProfile.when(
+      data: (user) {
+        if (mounted) {
+          setState(() {
+            _userName = user.first_name ?? "User";
+          });
+        }
+      },
+      loading: () => print("Loading user name..."),
+      error: (err, stack) => print("Error fetching user name: $err"),
+    );
+  }
+
   Future<void> _fetchComplaintCategories() async {
     try {
       final categories = await _messageService.fetchComplaintCategories();
@@ -92,12 +110,11 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
 
   void _checkFormValidity() {
     setState(() {
-      _isSubmitButtonEnabled =
-          _selectedServiceType != null &&
-              _subscriptionIdController.text.isNotEmpty &&
-              _subjectController.text.isNotEmpty &&
-              _selectedComplainAbout != null &&
-              _descriptionController.text.isNotEmpty;
+      _isSubmitButtonEnabled = _selectedServiceType != null &&
+          _subscriptionIdController.text.isNotEmpty &&
+          _subjectController.text.isNotEmpty &&
+          _selectedComplainAbout != null &&
+          _descriptionController.text.isNotEmpty;
     });
   }
 
@@ -121,7 +138,6 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
     }
   }
 
-  // Updated method to get the category ID from the fetched list
   int? _getCategoryId(String complainAbout) {
     final category = _complaintCategories.firstWhere(
           (cat) => cat['title'] == complainAbout,
@@ -158,16 +174,11 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        print('Complaint submitted successfully!');
-        print('Response Status: ${response.statusCode}');
-        print('Response Data: ${response.data}');
-
         if (mounted) {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder:
-                  (context) => ComplaintConfirmationScreen(
+              builder: (context) => ComplaintConfirmationScreen(
                 complaintDetails: complaintData,
               ),
             ),
@@ -175,27 +186,13 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
         }
         _showSnackBar('Complaint submitted successfully!');
       } else {
-        print('API returned status code: ${response.statusCode}');
-        print('Response Data: ${response.data}');
         _showSnackBar(
           'Failed to submit complaint. Status: ${response.statusCode}',
           isError: true,
         );
       }
     } on DioException catch (e) {
-      String errorMessage = 'Error submitting complaint: ';
-      if (e.response != null) {
-        errorMessage +=
-        'Server responded with status ${e.response!.statusCode}.';
-        if (e.response!.data != null) {
-          errorMessage += ' Data: ${e.response!.data}';
-          print('DioException Response Status: ${e.response!.statusCode}');
-          print('DioException Response Data: ${e.response!.data}');
-        }
-      } else {
-        errorMessage +=
-        'No response from server. Check your internet connection or API URL.';
-      }
+      String errorMessage = 'Error submitting complaint: ${e.response?.data ?? e.message}';
       print(errorMessage);
       _showSnackBar(errorMessage, isError: true);
     } catch (e) {
@@ -205,31 +202,6 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
       setState(() {
         _isLoading = false;
       });
-    }
-  }
-
-  // --- Chat Screen Logic ---
-  Future<void> _loadChatHistoryAndConnectWebSocket() async {
-    try {
-      final List<Message> history = await _messageService.getChatHistory();
-      setState(() {
-        _messages.clear();
-        _messages.addAll(history);
-      });
-    } catch (e) {
-      print('Error loading chat history: $e');
-    }
-
-    const String senderName = 'Mark';
-    try {
-      _socketUrl = await _messageService.initiateChat(senderName);
-      if (_socketUrl != null) {
-        _messageService.connectWebSocket(_socketUrl!, (message) {
-          _handleIncomingWebSocketMessage(message);
-        });
-      }
-    } catch (e) {
-      print('Error initializing chat and WebSocket: $e');
     }
   }
 
@@ -246,7 +218,7 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
           '${messageTime.hour % 12 == 0 ? 12 : messageTime.hour % 12}:${messageTime.minute.toString().padLeft(2, '0')} ${messageTime.hour < 12 ? 'Am' : 'Pm'}';
 
       final incomingMessage = Message(
-        text: decodedMessage['content'] ?? 'No text',
+        text: decodedMessage['content'] ?? 'Welcome Sir, How Can I Help ?',
         time: formattedTime,
         isSender: !(decodedMessage['is_agent'] ?? false),
         senderName: decodedMessage['name_from'] ?? 'Support',
@@ -259,10 +231,38 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
     }
   }
 
+  Future<void> _initiateChatIfNeeded() async {
+    if (_socketUrl == null || _socketChannel == null) {
+      print('WebSocket not connected. Attempting to initiate chat...');
+      try {
+        final Map<String, String> chatData = await _messageService.initiateChat(_userName);
+        _socketUrl = chatData['socket_url'];
+        _socketChannel = chatData['socket_channel'];
+
+        if (_socketUrl != null && _socketChannel != null) {
+          _messageService.connectWebSocket(_socketUrl!, _socketChannel!, (message) {
+            _handleIncomingWebSocketMessage(message);
+          });
+          print('Chat initiated and WebSocket connected successfully.');
+        } else {
+          throw Exception('Failed to get socket URL or channel.');
+        }
+      } catch (e) {
+        print('Error initiating chat: $e');
+        _showSnackBar('Error connecting to chat: $e', isError: true);
+        rethrow; // Rethrow to be caught by the calling function
+      }
+    }
+  }
+
   void _handleSubmitted(String text) async {
     if (text.trim().isEmpty) return;
 
-    final String senderName = 'Mark';
+    try {
+      await _initiateChatIfNeeded();
+    } catch (e) {
+      return; // Exit if chat initiation failed
+    }
 
     setState(() {
       _messages.add(
@@ -271,26 +271,72 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
           time:
           '${DateTime.now().hour % 12 == 0 ? 12 : DateTime.now().hour % 12}:${DateTime.now().minute.toString().padLeft(2, '0')} ${DateTime.now().hour < 12 ? 'Am' : 'Pm'}',
           isSender: true,
-          senderName: senderName,
+          senderName: _userName,
         ),
       );
     });
     _textController.clear();
 
-    if (_socketUrl != null) {
-      final messageToSend = jsonEncode({
+    if (_socketChannel != null) {
+      final Map<String, dynamic> messageData = {
         'content': text,
-        'name_from': senderName,
+        'name_from': _userName,
         'timestamp': DateTime.now().millisecondsSinceEpoch,
         'is_agent': false,
-      });
-      _messageService.sendMessageViaWebSocket(messageToSend);
+      };
+      _messageService.sendMessageViaWebSocket(messageData, _socketChannel!);
     } else {
-      print('WebSocket not connected. Message not sent.');
+      print('WebSocket channel not established. Message not sent.');
     }
   }
 
-  // --- General UI Helpers ---
+  void _handlePostMessage(String text) async {
+    if (text.trim().isEmpty) return;
+
+    try {
+      await _initiateChatIfNeeded();
+    } catch (e) {
+      return; // Exit if chat initiation failed
+    }
+
+    final tempMessage = Message(
+      text: text,
+      time: 'Sending...', // Placeholder time
+      isSender: true,
+      senderName: _userName,
+    );
+    setState(() {
+      _messages.add(tempMessage);
+    });
+    _textController.clear();
+
+    try {
+      final responseData = await _messageService.sendMessageViaPost(text);
+      final String sentAt = responseData['sent_at'] ??
+          '${DateTime.now().hour % 12 == 0 ? 12 : DateTime.now().hour % 12}:${DateTime.now().minute.toString().padLeft(2, '0')} ${DateTime.now().hour < 12 ? 'Am' : 'Pm'}';
+
+      setState(() {
+        final messageIndex = _messages.indexOf(tempMessage);
+        if (messageIndex != -1) {
+          _messages[messageIndex] = Message(
+            text: text,
+            time: sentAt,
+            isSender: true,
+            senderName: _userName,
+          );
+        }
+      });
+
+    } catch (e) {
+      print('Error sending message via POST: $e');
+      _showSnackBar('Failed to send message. Please try again.', isError: true);
+      // Optional: remove the temp message if sending failed
+      setState(() {
+        _messages.remove(tempMessage);
+      });
+    }
+  }
+
   void _showSnackBar(String message, {bool isError = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -318,17 +364,12 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
       duration: const Duration(milliseconds: 300),
       curve: Curves.ease,
     );
-
-    if (index == 1 && _socketUrl == null) {
-      _loadChatHistoryAndConnectWebSocket();
-    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-
       body: SafeArea(
         child: Column(
           children: [
@@ -343,9 +384,6 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
                   setState(() {
                     _selectedIndex = index;
                   });
-                  if (index == 1 && _socketUrl == null) {
-                    _loadChatHistoryAndConnectWebSocket();
-                  }
                 },
                 children: [_buildComplaintForm(), _buildChatScreen()],
               ),
@@ -397,13 +435,13 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
               controller: _subjectController,
             ),
             const SizedBox(height: 15),
-            // Use a conditional builder to show a loading indicator or the dropdown
             _isLoadingCategories
                 ? const Center(child: CircularProgressIndicator())
                 : _buildDropdownField(
               'Complain About',
-              // Dynamically build the options list from the fetched data
-              _complaintCategories.map((category) => category['title'] as String).toList(),
+              _complaintCategories
+                  .map((category) => category['title'] as String)
+                  .toList(),
               _selectedComplainAbout,
                   (val) {
                 setState(() => _selectedComplainAbout = val);
@@ -423,13 +461,11 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
             const SizedBox(height: 30),
             Center(
               child: ElevatedButton(
-                onPressed:
-                (_isSubmitButtonEnabled && !_isLoading)
+                onPressed: (_isSubmitButtonEnabled && !_isLoading)
                     ? _submitComplaint
                     : null,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor:
-                  (_isSubmitButtonEnabled && !_isLoading)
+                  backgroundColor: (_isSubmitButtonEnabled && !_isLoading)
                       ? const Color(0xFF1976D2)
                       : Colors.grey,
                   padding: const EdgeInsets.symmetric(
@@ -440,8 +476,7 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
                     borderRadius: BorderRadius.circular(10),
                   ),
                 ),
-                child:
-                _isLoading
+                child: _isLoading
                     ? const SizedBox(
                   width: 20,
                   height: 20,
@@ -547,8 +582,7 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
               hintText: hintText,
               hintStyle: const TextStyle(color: Colors.black54),
               border: InputBorder.none,
-              suffixIcon:
-              suffixIconPath != null
+              suffixIcon: suffixIconPath != null
                   ? Padding(
                 padding: const EdgeInsets.only(right: 12),
                 child: Image.asset(
@@ -605,8 +639,7 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
                 color: Colors.black54,
               ),
               onChanged: onChanged,
-              items:
-              options
+              items: options
                   .map(
                     (val) => DropdownMenuItem(
                   value: val,
@@ -675,8 +708,7 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
                 color: Colors.black54,
               ),
               onChanged: onChanged,
-              items:
-              options
+              items: options
                   .map(
                     (val) => DropdownMenuItem(
                   value: val,
@@ -728,8 +760,7 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
                         ? 'Complaint Attachments'
                         : _selectedFiles.map((f) => f.name).join(', '),
                     style: TextStyle(
-                      color:
-                      _selectedFiles.isEmpty
+                      color: _selectedFiles.isEmpty
                           ? Colors.black54
                           : Colors.black,
                     ),
@@ -769,7 +800,7 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
                     Expanded(
                       child: TextField(
                         controller: _textController,
-                        onSubmitted: _handleSubmitted,
+                        onSubmitted: (text) => _handlePostMessage(text), // Also allow submitting from keyboard
                         decoration: const InputDecoration(
                           hintText: 'Type here...',
                           border: InputBorder.none,
@@ -778,8 +809,9 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
                         textAlign: TextAlign.left,
                       ),
                     ),
+                    // MODIFICATION START: Reverted to file picking functionality
                     GestureDetector(
-                      onTap: () => print('Attachment icon pressed'),
+                      onTap: _pickFiles,
                       child: Image.asset(
                         'assets/images/png/upload-one.png',
                         height: 24,
@@ -787,6 +819,7 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
                         color: Colors.black54,
                       ),
                     ),
+                    // MODIFICATION END
                   ],
                 ),
               ),
@@ -798,8 +831,9 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
                 shape: BoxShape.circle,
               ),
               padding: const EdgeInsets.all(10),
+              // MODIFICATION START: Changed to call _handlePostMessage
               child: GestureDetector(
-                onTap: () => _handleSubmitted(_textController.text),
+                onTap: () => _handlePostMessage(_textController.text),
                 child: Image.asset(
                   'assets/images/png/send.png',
                   height: 20,
@@ -807,6 +841,7 @@ class _ComplaintSupportScreenState extends State<ComplaintSupportScreen>
                   color: Colors.white,
                 ),
               ),
+              // MODIFICATION END
             ),
           ],
         ),
@@ -938,14 +973,14 @@ class ComplaintHeaderSection extends StatelessWidget {
     );
   }
 
-  Widget _buildTab(
-      {required bool isSelected,
-        required VoidCallback onTap,
-        required String iconPath,
-        String label = '',
-        required String boldLabel,
-        required Color selectedColor,
-      }) {
+  Widget _buildTab({
+    required bool isSelected,
+    required VoidCallback onTap,
+    required String iconPath,
+    String label = '',
+    required String boldLabel,
+    required Color selectedColor,
+  }) {
     return GestureDetector(
       onTap: onTap,
       child: CustomPaint(
@@ -956,7 +991,8 @@ class ComplaintHeaderSection extends StatelessWidget {
           height: 70,
           child: isSelected
               ? Padding(
-            padding: const EdgeInsets.only(left: 50.0,top: 8,right: 10.0),
+            padding:
+            const EdgeInsets.only(left: 50.0, top: 8, right: 10.0),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -971,13 +1007,21 @@ class ComplaintHeaderSection extends StatelessWidget {
                   child: Text.rich(
                     TextSpan(
                       children: [
-                        TextSpan(text: label, style: TextStyle(fontSize: 16,
-                            color: isSelected ? selectedColor : Colors
-                                .black)),
-                        TextSpan(text: boldLabel, style: TextStyle(fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: isSelected ? selectedColor : Colors
-                                .black)),
+                        TextSpan(
+                            text: label,
+                            style: TextStyle(
+                                fontSize: 16,
+                                color: isSelected
+                                    ? selectedColor
+                                    : Colors.black)),
+                        TextSpan(
+                            text: boldLabel,
+                            style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: isSelected
+                                    ? selectedColor
+                                    : Colors.black)),
                       ],
                     ),
                     overflow: TextOverflow.ellipsis,
@@ -987,7 +1031,7 @@ class ComplaintHeaderSection extends StatelessWidget {
             ),
           )
               : Padding(
-            padding: const EdgeInsets.only(right: 30.0,left:15 ),
+            padding: const EdgeInsets.only(right: 30.0, left: 15),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -999,15 +1043,21 @@ class ComplaintHeaderSection extends StatelessWidget {
                 Text.rich(
                   TextSpan(
                     children: [
-                      TextSpan(text: label,
-                          style: TextStyle(fontSize: 14,
-                              color: isSelected ? selectedColor : Colors
-                                  .black)),
-                      TextSpan(text: boldLabel,
-                          style: TextStyle(fontSize: 14,
+                      TextSpan(
+                          text: label,
+                          style: TextStyle(
+                              fontSize: 14,
+                              color: isSelected
+                                  ? selectedColor
+                                  : Colors.black)),
+                      TextSpan(
+                          text: boldLabel,
+                          style: TextStyle(
+                              fontSize: 14,
                               fontWeight: FontWeight.bold,
-                              color: isSelected ? selectedColor : Colors
-                                  .black)),
+                              color: isSelected
+                                  ? selectedColor
+                                  : Colors.black)),
                     ],
                   ),
                 ),

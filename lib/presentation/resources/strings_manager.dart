@@ -55,6 +55,8 @@ class AppStrings {
  static const String success = "Success";
 
  static const String MobileNumberHint = "Mobile Number";
+
+
  static const String enterOTP = "Enter OTP";
 
  static const String otpInstructions = "Enter the OTP code we just sent \n you on your registered Phone number ";

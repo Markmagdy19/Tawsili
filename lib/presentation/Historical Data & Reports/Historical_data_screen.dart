@@ -1,3 +1,4 @@
+import "package:easy_localization/easy_localization.dart";
 import "package:flutter/material.dart";
 
 import "../resources/color_manager.dart";
@@ -21,7 +22,7 @@ class HistoricalDataScreen extends StatelessWidget {
     },
     ),
     title: Text(
-    'Historical Data & Reports',
+    'Historical_Data_Reports'.tr(),
     style: Theme.of(context).textTheme.titleLarge?.copyWith(
     fontWeight: FontWeight.w600,
       fontFamily: 'poppins'
@@ -43,7 +44,7 @@ class HistoricalDataScreen extends StatelessWidget {
                 children: [
                   Center(
                     child: Text(
-                      'This is the Historical Data .',
+                      'This_is_the_Historical_Data'.tr(),
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: ColorManager.blue,
                         fontWeight: FontWeight.bold,
@@ -61,8 +62,8 @@ class HistoricalDataScreen extends StatelessWidget {
                 height: 42.0,
                 color: Colors.black,
               ),
-              boldText: 'Ride',
-              normalText: ' Logs History',
+              boldText: 'Ride'.tr(),
+              normalText: 'Logs_History'.tr(),
               onTap: () {
                 Navigator.push(
                   context,
@@ -87,8 +88,8 @@ class HistoricalDataScreen extends StatelessWidget {
                 height: 42.0,
                 color: Colors.black,
               ),
-              boldText: 'Subscription',
-              normalText: ' History',
+              boldText: 'Subscription'.tr(),
+              normalText: 'History'.tr(),
               onTap: () {
                 Navigator.push(
                   context,

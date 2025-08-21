@@ -1,9 +1,8 @@
-// otp_registration.dart
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart'; // Import flutter_riverpod
 import '../../../resources/color_manager.dart';
-import '../../../resources/strings_manager.dart';
 import '../../Login/auth_service-login.dart';
 import '../../OTP/otp_service.dart'; // Make sure this path is correct
 
@@ -109,7 +108,7 @@ class OTPUI extends StatelessWidget {
               children: [
                 const SizedBox(height: 20.0),
                 Text(
-                  AppStrings.enterOTP,
+                  "Enter_OTP".tr(),
                   style: TextStyle(
                     fontSize: 32.0,
                     fontWeight: FontWeight.bold,
@@ -119,7 +118,7 @@ class OTPUI extends StatelessWidget {
                 ),
                 const SizedBox(height: 8.0),
                 Text(
-                  AppStrings.otpInstructions,
+                  "Enter_the_OTP_code_we_just_sent_you_on_your_registered_Phone_number".tr(),
                   style: TextStyle(
                     fontSize: 16.0,
                     color: ColorManager.darkGreyBlue,
@@ -186,7 +185,7 @@ class OTPUI extends StatelessWidget {
                       elevation: 0,
                     ),
                     child: Text(
-                      AppStrings.verify,
+                      "Verify".tr(),
                       style: TextStyle(
                         fontSize: 16.0,
                         color: Colors.white,
@@ -205,7 +204,7 @@ class OTPUI extends StatelessWidget {
                     const SizedBox(width: 8.0),
                     Flexible(
                       child: Text(
-                        AppStrings.otpSentConfirmation,
+                        "OTP_Sent_Kindly_check_you_phone".tr(),
                         style: TextStyle(
                           fontSize: 16.0,
                           color: ColorManager.darkGreyBlue,
@@ -221,7 +220,7 @@ class OTPUI extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      AppStrings.didnTGetOTP,
+                      "Did_get_OTP".tr(),
                       style: TextStyle(
                         fontSize: 16.0,
                         color: ColorManager.darkGreyBlue,
@@ -231,7 +230,7 @@ class OTPUI extends StatelessWidget {
                     GestureDetector(
                       onTap: onResendOTPTapped,
                       child: Text(
-                        AppStrings.resendOTP,
+                        "Resend_OTP".tr(),
                         style: TextStyle(
                           fontSize: 16.0,
                           color: ColorManager.blue,

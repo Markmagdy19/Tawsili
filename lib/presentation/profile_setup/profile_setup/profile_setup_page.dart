@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tawsilii/presentation/resources/color_manager.dart';
@@ -341,7 +342,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                   decoration: InputDecoration(
                     filled: true,
                     fillColor: ColorManager.lightBlueBackground,
-                    hintText: AppStrings.email,
+                    hintText: "Email".tr(),
                     hintStyle: const TextStyle(fontFamily: 'Poppins'),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10.0),
@@ -367,7 +368,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                   decoration: InputDecoration(
                     filled: true,
                     fillColor: ColorManager.lightBlueBackground,
-                    hintText: AppStrings.phoneNumber,
+                    hintText: "Phone_Number".tr(),
                     hintStyle: const TextStyle(fontFamily: 'Poppins'),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10.0),
@@ -392,8 +393,8 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'Address',
+                     Text(
+                      "Address".tr(),
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
@@ -432,8 +433,8 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                     error: (err, stack) => Text('Error loading addresses: ${err.toString()}'),
                   ),
                 ] else
-                  const Text(
-                    'Add an address',
+                   Text(
+                    "Add_an_address".tr(),
                     style: TextStyle(
                       color: Colors.grey,
                       fontFamily: 'Poppins',
@@ -441,8 +442,8 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                   ),
                 const Divider(height: 30, thickness: 1, indent: 20, endIndent: 20),
                 const SizedBox(height: 32),
-                const Text(
-                  'Default Payment Method',
+                 Text(
+                  "Default_Payment_Method".tr(),
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
@@ -450,9 +451,9 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                _buildPaymentMethodOption('Method # 1', 1),
-                _buildPaymentMethodOption('Method # 2', 2),
-                _buildPaymentMethodOption('Method # 3', 3),
+                _buildPaymentMethodOption('Method_1'.tr(), 1),
+                _buildPaymentMethodOption('Method_2'.tr(), 2),
+                _buildPaymentMethodOption('Method_3'.tr(), 3),
                 const SizedBox(height: 40),
                 Center(
                   child: SizedBox(
@@ -483,8 +484,8 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                       ),
                       child: profileUpdateState.isLoading
                           ? const CircularProgressIndicator(color: Colors.white)
-                          : const Text(
-                        'Save My Info',
+                          :  Text(
+                        "Save_My_Info".tr(),
                         style: TextStyle(
                           fontSize: 18,
                           fontFamily: 'Poppins',

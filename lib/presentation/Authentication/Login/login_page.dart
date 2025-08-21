@@ -1,17 +1,17 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart'; // Import for FilteringTextInputFormatter
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart'; // Import for FontAwesomeIcons
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
-// New imports for FCM and Device Info
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:device_info_plus/device_info_plus.dart';
-import 'dart:io'; // Required for Platform check
+import 'dart:io';
 
 import '../../Home/Home_screen.dart';
 import '../../resources/assets_manager.dart';
 import '../../resources/color_manager.dart';
-import '../../resources/strings_manager.dart';
+// import '../../resources/strings_manager.dart';
 import '../ForgetPassword/forget_password_page.dart';
 import '../Register/SignUp/sign_up.dart';
 import 'auth_service-login.dart';
@@ -117,7 +117,6 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           deviceName: deviceName,
         );
 
-        // Your existing navigation and error handling logic
         final state = ref.read(authProvider);
         if (state.isAuthenticated && mounted) {
           Navigator.pushReplacement(
@@ -211,7 +210,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         children: [
           _buildSocialSignInButton(
             backgroundColor: ColorManager.lightBlueBackground,
-            label: 'Apple',
+            label: 'Apple'.tr(),
             icon: const Icon(
                 FontAwesomeIcons.apple, color: Colors.black, size: 20),
             onPressed: () => authService.signInWithApple(), // FIX: Add parentheses to call the function
@@ -220,7 +219,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           const SizedBox(width: 15.0),
           _buildSocialSignInButton(
             backgroundColor: ColorManager.lightBlueBackground,
-            label: 'Google',
+            label: 'Google'.tr(),
             icon: Image.asset(ImageAssets.google, height: 20.0),
             onPressed: () => authService.handleGoogleBtnClick(context),
             textColor: ColorManager.darkGreyBlue,
@@ -256,7 +255,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Text(
-                      AppStrings.SignIn,
+                      "Sign_In".tr(),
                       style: TextStyle(
                         fontSize: AppSize.s32,
                         fontWeight: FontWeight.w600,
@@ -266,7 +265,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      AppStrings.welcomeMessage,
+                      "Welcoming_message".tr(),
                       style: TextStyle(
                         fontSize: AppSize.s14,
                         color: ColorManager.darkGreyBlue,
@@ -287,7 +286,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       decoration: InputDecoration(
                         filled: true,
                         fillColor: ColorManager.lightBlueBackground,
-                        hintText: AppStrings.phoneNumber,
+                        hintText: "Phone_Number".tr(),
                         hintStyle: TextStyle(fontFamily: 'Poppins'), // Added Poppins font to hintText
                         border: OutlineInputBorder( // Apply circular border
                           borderRadius: BorderRadius.circular(10.0),
@@ -330,7 +329,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       obscureText: _obscurePassword,
                       // Ensure _obscurePassword is defined and managed with setState
                       decoration: InputDecoration(
-                        hintText: AppStrings.password,
+                        hintText: "password".tr(),
                         hintStyle: TextStyle(fontFamily: 'Poppins'), // Added Poppins font to hintText
                         filled: true,
                         fillColor: ColorManager.lightBlueBackground,
@@ -368,10 +367,10 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       ),
                       validator: (value) {
                         if (value == null || value.isEmpty) {
-                          return 'Please enter your password';
+                          return "Please_enter_your_password".tr();
                         }
                         if (value.length < 6) {
-                          return 'Password must be at least 6 characters';
+                          return "Password_must_be_at_least_6_characters".tr();
                         }
                         return null;
                       },
@@ -386,7 +385,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                         onPressed: _navigateToForgotPassword,
                         // Ensure _navigateToForgotPassword is defined
                         child: Text(
-                          AppStrings.forgetPasswordQuestion,
+                          "forgetPasswordQuestion".tr(),
                           style: TextStyle(color: ColorManager.grey5, fontFamily: 'Poppins'), // Added Poppins font
                         ),
                       ),
@@ -399,7 +398,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                         const Expanded(child: Divider()),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 8),
-                          child: Text(AppStrings.or, style: TextStyle(
+                          child: Text("Or".tr(), style: TextStyle(
                               color: ColorManager.black,
                               fontSize: AppSize.s14,
                               fontFamily: 'Poppins'),),
@@ -429,7 +428,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                         // Ensure _login is defined and handles the login logic
                         // and that authState.isLoading correctly reflects loading state
                         onPressed: authState.isLoading ? null : _login,
-                        child: Text(AppStrings.login, style: TextStyle(
+                        child: Text("Login".tr(), style: TextStyle(
                             color: Colors.white, fontFamily: 'Poppins')), // Added Poppins font
                       ),
                     ),
@@ -439,12 +438,12 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Text(AppStrings.dontHaveAccount, style: TextStyle(fontFamily: 'Poppins')), // Added Poppins font
+                        Text("Don_have_an_account".tr(), style: TextStyle(fontFamily: 'Poppins')), // Added Poppins font
                         TextButton(
                           onPressed: _navigateToCreateAccount,
                           // Ensure _navigateToCreateAccount is defined
                           child: Text(
-                            AppStrings.SignUp,
+                            "Sign_Up".tr(),
                             style: TextStyle(
                               color: ColorManager.blue,
                               fontWeight: FontWeight.bold,

@@ -1,5 +1,5 @@
-// lib/presentation/sign_up/sign_up_screen.dart
 
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,7 +7,6 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:tawsilii/presentation/resources/values_manager.dart';
 import 'package:tawsilii/presentation/resources/assets_manager.dart';
 import 'package:tawsilii/presentation/resources/color_manager.dart';
-import 'package:tawsilii/presentation/resources/strings_manager.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'dart:io';
 import 'package:device_info_plus/device_info_plus.dart';
@@ -227,7 +226,7 @@ class SignUpScreenState extends ConsumerState<SignUpScreen> {
                 children: [
                   SizedBox(height: AppSize.s50),
                   Text(
-                    AppStrings.SignUp,
+                    "Sign_Up".tr(),
                     style: TextStyle(
                       fontSize: AppSize.s32,
                       fontWeight: FontWeight.w600,
@@ -237,7 +236,7 @@ class SignUpScreenState extends ConsumerState<SignUpScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    AppStrings.welcomeMessage,
+                    "Welcoming_message".tr(),
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: AppSize.s14,
@@ -325,7 +324,7 @@ class SignUpScreenState extends ConsumerState<SignUpScreen> {
                     decoration: InputDecoration(
                       filled: true,
                       fillColor: ColorManager.lightBlueBackground,
-                      hintText: AppStrings.phoneNumber,
+                      hintText: "Phone_Number".tr(),
                       hintStyle: const TextStyle(fontFamily: 'Poppins'),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10.0),
@@ -393,7 +392,7 @@ class SignUpScreenState extends ConsumerState<SignUpScreen> {
                     obscureText: _obscurePassword,
                     style: const TextStyle(fontFamily: 'Poppins'),
                     decoration: InputDecoration(
-                      hintText: AppStrings.password,
+                      hintText:"password".tr(),
                       hintStyle: const TextStyle(fontFamily: 'Poppins'),
                       filled: true,
                       fillColor: ColorManager.lightBlueBackground,
@@ -493,7 +492,7 @@ class SignUpScreenState extends ConsumerState<SignUpScreen> {
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         child: Text(
-                          AppStrings.or,
+                          "Or".tr(),
                           style: TextStyle(
                               color: ColorManager.black,
                               fontSize: AppSize.s14,
@@ -526,11 +525,11 @@ class SignUpScreenState extends ConsumerState<SignUpScreen> {
                       Expanded(
                         child: RichText(
                           text: TextSpan(
-                            text: 'I agree to the ',
+                            text: "I_agree_to_the".tr(),
                             style: TextStyle(color: ColorManager.darkGreyBlue, fontSize: AppSize.s12, fontFamily: 'Poppins'),
                             children: [
                               TextSpan(
-                                text: AppStrings.termsOfService,
+                                text: "Terms_of_Service".tr(),
                                 style: TextStyle(
                                   color: ColorManager.blue,
                                   fontWeight: FontWeight.bold,
@@ -538,9 +537,9 @@ class SignUpScreenState extends ConsumerState<SignUpScreen> {
                                   fontFamily: 'Poppins',
                                 ),
                               ),
-                              const TextSpan(text: ' and ', style: TextStyle(fontFamily: 'Poppins')),
+                               TextSpan(text: "and".tr(), style: TextStyle(fontFamily: 'Poppins')),
                               TextSpan(
-                                text: AppStrings.privacyPolicy,
+                                text: "Privacy_Policy".tr(),
                                 style: TextStyle(
                                   color: ColorManager.blue,
                                   fontWeight: FontWeight.bold,
@@ -573,7 +572,7 @@ class SignUpScreenState extends ConsumerState<SignUpScreen> {
                       child: signUpState.isLoading
                           ? const CircularProgressIndicator(color: Colors.white)
                           : Text(
-                        AppStrings.createAccount,
+                        "Create_Account".tr(),
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: AppSize.s18,
@@ -589,13 +588,13 @@ class SignUpScreenState extends ConsumerState<SignUpScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
-                        AppStrings.doYouHaveAccount,
+                       "Do_you_have_an_account".tr(),
                         style: TextStyle(color: ColorManager.black, fontFamily: 'Poppins'),
                       ),
                       TextButton(
                         onPressed: _navigateToSignIn,
                         child: Text(
-                          AppStrings.SignIn,
+                          "Sign_In".tr(),
                           style: TextStyle(
                             color: ColorManager.blue,
                             fontWeight: FontWeight.bold,

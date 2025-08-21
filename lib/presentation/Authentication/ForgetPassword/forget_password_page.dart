@@ -1,8 +1,8 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:dio/dio.dart'; // Ensure Dio is imported for DioException
 import '../../resources/color_manager.dart';
 import '../../resources/routes_manager.dart';
-import '../../resources/strings_manager.dart';
 import '../../resources/values_manager.dart';
 import 'Auth_service.dart'; // Make sure this path is correct for AuthServiceForget
 
@@ -133,7 +133,7 @@ class _ForgetPasswordPageState extends State<ForgetPasswordPage> {
               children: [
                 const SizedBox(height: AppSize.s20),
                 Text(
-                  AppStrings.forgetPassword,
+                 "Forgot_Password".tr(),
                   style: TextStyle(
                     fontSize: AppSize.s32,
                     fontWeight: FontWeight.bold,
@@ -146,7 +146,7 @@ class _ForgetPasswordPageState extends State<ForgetPasswordPage> {
                   controller: _phoneController,
                   keyboardType: TextInputType.phone,
                   decoration: InputDecoration(
-                    hintText: AppStrings.MobileNumberHint,
+                    hintText: "Mobile_Number".tr(),
                     hintStyle: TextStyle(color: ColorManager.grey5),
                     filled: true,
                     fillColor: ColorManager.lightBlueBackground,
@@ -166,13 +166,12 @@ class _ForgetPasswordPageState extends State<ForgetPasswordPage> {
                   ),
                   validator: (value) {
                     if (value == null || value.isEmpty) {
-                      return 'Please enter your phone number'; // Field is required
+                      return "Please_enter_your_phone_number".tr(); // Field is required
                     }
 
-                    // You might want to add more robust phone number validation here
-                    // based on your backend's expected format (e.g., regex for international numbers)
+
                     if (value.length < 7) {
-                      return 'Phone number must be at least 7 digits long';
+                      return "Phone_number_must_be_at_least_7_digits_long".tr();
                     }
 
                     return null;
@@ -195,7 +194,7 @@ class _ForgetPasswordPageState extends State<ForgetPasswordPage> {
                     child: _isLoading
                         ? const CircularProgressIndicator(color: Colors.white) // FIX 7: Added const
                         : Text(
-                      AppStrings.continueText,
+                      "Continue".tr(),
                       style: const TextStyle( // FIX 8: Added const
                         fontSize: AppSize.s16,
                         color: Colors.white,

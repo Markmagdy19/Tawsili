@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -39,7 +40,7 @@ class _ActivePrivateCarSubscriptionState
   @override
   void initState() {
     super.initState();
-    _apiService = ApiServices();
+    _apiService = ApiServices(Dio());
     _fetchUpcomingRides();
     _fetchAvailableTimes();
   }

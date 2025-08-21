@@ -1,4 +1,3 @@
-// university_bus_subscription_screen.dart
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:tawsilii/presentation/university_bus/payment-content.dart';
@@ -46,7 +45,6 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
 
   String _pickUpAddress = '';
   String _dropOffAddress = '';
-  // These are no longer the primary source for time and can be removed if not used elsewhere.
   String _pickUpTime = '';
   String _dropOffTime = '';
   List<String> _selectedDaysPerWeek = [];
@@ -62,7 +60,6 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
   int? _packageId;
   List<Package>? _availablePackages;
 
-  // MODIFIED: Changed the Future type from Subscription to UniSubscription
   Future<UniSubscription>? _subscriptionFuture;
   final ApiServiceDetails _apiService = ApiServiceDetails();
   final UniversityBusApiService _universityBusApiService = UniversityBusApiService();
@@ -71,7 +68,6 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
 
   final ScrollController _scrollController = ScrollController();
 
-  // State variables for route and schedule details
   int? _departureRouteId;
   int? _departurePickUpId;
   int? _departureDropOffId;
@@ -79,7 +75,6 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
   int? _returnPickUpId;
   int? _returnDropOffId;
 
-  // MODIFIED: Added state variables to hold the selected schedules
   Map<String, String> _departureSchedule = {};
   Map<String, String> _returnSchedule = {};
 
@@ -176,7 +171,6 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
     });
   }
 
-  // MODIFIED: This function now accepts the UniSubscription object
   void _goToFinalConfirmation(UniSubscription subscription) {
     setState(() {
       _isPaymentCompleted = true;
@@ -505,7 +499,7 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
                   _isPaymentExpanded = !_isPaymentExpanded;
                 });
               },
-              // The onPayNow callback is now a function that accepts UniSubscription
+
               content: UniversityBusPaymentContent(
                 onPayNow: _goToFinalConfirmation,
                 pickUpAddress: _pickUpAddress,
@@ -562,7 +556,7 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
               },
 
               content: _isFinalConfirmationExpanded && _subscriptionFuture != null
-                  ? FutureBuilder<UniSubscription>( // MODIFIED: Change the FutureBuilder type
+                  ? FutureBuilder<UniSubscription>(
                 future: _subscriptionFuture,
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
@@ -604,7 +598,6 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(15.0),
-
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

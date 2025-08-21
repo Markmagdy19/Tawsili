@@ -1,57 +1,68 @@
+// knoweldge_base.dart
 import 'package:flutter/material.dart';
-import 'package:dio/dio.dart'; // Make sure Dio is imported
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/constants.dart';
 import '../../domain/models/knoweldge-base/knoweldge-base-details.dart';
 import '../resources/color_manager.dart';
-import 'package:pretty_dio_logger/pretty_dio_logger.dart'; // Added PrettyDioLogger import
+import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'knoweldge-base-details-screen.dart'; // Import SharedPreferences
+import '../resources/language/language_notifier.dart';
+import 'knoweldge-base-details-screen.dart';
 
-
+// Provider for the KnowledgeBaseApiClient
+final knowledgeBaseApiClientProvider = Provider<KnowledgeBaseApiClient>((ref) {
+  return KnowledgeBaseApiClient(ref);
+});
 
 class KnowledgeBaseApiClient {
-  final Dio _dio = Dio(
-    BaseOptions(
-      followRedirects: true,
-      maxRedirects: 5,
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        'Accept-Language': 'en', // Added Accept-Language header
+  final Ref _ref;
+  late final Dio _dio;
+  static const String _tokenKey = 'client_token';
 
-      },
-    ),
-  )..interceptors.add(PrettyDioLogger( // Pretty Dio Logger added here
-    requestHeader: true,
-    requestBody: true,
-    responseBody: true,
-    responseHeader: false,
-    error: true,
-    compact: true,
-    maxWidth: 90,
-  ));
-  static const String _tokenKey = 'client_token'; // Key for the client token
+  KnowledgeBaseApiClient(this._ref) {
+    _dio = Dio(
+      BaseOptions(
+        followRedirects: true,
+        maxRedirects: 5,
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+      ),
+    )..interceptors.add(PrettyDioLogger(
+      requestHeader: true,
+      requestBody: true,
+      responseBody: true,
+      responseHeader: false,
+      error: true,
+      compact: true,
+      maxWidth: 90,
+    ));
+  }
 
-  // Helper method to retrieve the token
   Future<String?> _getToken() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(_tokenKey);
   }
 
-
   Future<List<String>> getKnowledgeBaseTitles() async {
-
     final token = await _getToken();
     if (token == null || token.isEmpty) {
       throw Exception('Authentication token not found. Please log in.');
     }
 
+    // Get the current language code from the localeProvider
+    final String languageCode = _ref.read(localeProvider).languageCode;
+    print('DEBUG: Current app language code: $languageCode');
+
     try {
       final response = await _dio.get('${Constants.baseUrl1}/client/knowledge?page=1',
         options: Options(
             headers: {
-              'Authorization':'Bearer $token'
+              'Authorization':'Bearer $token',
+              'Accept-Language': languageCode, // Use the dynamic language code here
             }
         ),
       );
@@ -79,14 +90,23 @@ class KnowledgeBaseApiClient {
   }
 
   Future<KnowledgeBaseDetail> getKnowledgeBaseDetail(int id) async {
+    // Get the current language code from the localeProvider
+    final String languageCode = _ref.read(localeProvider).languageCode;
+    print('DEBUG: Current app language code: $languageCode');
+
     try {
-      // Assuming your detail API endpoint is something like /v1/knowledge_base/{id}
-      final response = await _dio.get('${Constants.baseUrl1}/client/knowledge?page=1/$id');
+      final response = await _dio.get(
+        '${Constants.baseUrl1}/client/knowledge?page=1/$id',
+        options: Options(
+          headers: {
+            'Accept-Language': languageCode, // Use the dynamic language code here
+          },
+        ),
+      );
 
       if (response.statusCode == 200) {
         final Map<String, dynamic> responseData = response.data;
         if (responseData['status'] == true && responseData.containsKey('data')) {
-          // Parse the 'data' map directly into your KnowledgeBaseDetail model
           return KnowledgeBaseDetail.fromJson(responseData['data']);
         } else {
           throw Exception('API error: ${responseData['message']}');
@@ -101,20 +121,22 @@ class KnowledgeBaseApiClient {
   }
 }
 
-class KnowledgeBaseScreen extends StatefulWidget {
+class KnowledgeBaseScreen extends ConsumerStatefulWidget {
   const KnowledgeBaseScreen({super.key});
 
   @override
-  State<KnowledgeBaseScreen> createState() => _KnowledgeBaseScreenState();
+  ConsumerState<KnowledgeBaseScreen> createState() => _KnowledgeBaseScreenState();
 }
 
-class _KnowledgeBaseScreenState extends State<KnowledgeBaseScreen> {
+class _KnowledgeBaseScreenState extends ConsumerState<KnowledgeBaseScreen> {
   late Future<List<String>> _titlesFuture;
-  final KnowledgeBaseApiClient _apiClient = KnowledgeBaseApiClient();
+  late final KnowledgeBaseApiClient _apiClient;
 
   @override
   void initState() {
     super.initState();
+    // Read the client from the provider
+    _apiClient = ref.read(knowledgeBaseApiClientProvider);
     _titlesFuture = _apiClient.getKnowledgeBaseTitles();
   }
 
@@ -177,10 +199,9 @@ class _KnowledgeBaseScreenState extends State<KnowledgeBaseScreen> {
                 } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
                   return const Center(child: Text('No knowledge base items found.'));
                 } else {
-                  // Data loaded successfully
                   final List<String> titles = snapshot.data!;
                   return ListView.separated(
-                    itemCount: titles.length, // Use actual data count
+                    itemCount: titles.length,
                     separatorBuilder: (context, index) => const Divider(
                       height: 1,
                       indent: 16,
@@ -188,7 +209,7 @@ class _KnowledgeBaseScreenState extends State<KnowledgeBaseScreen> {
                       color: Colors.white,
                     ),
                     itemBuilder: (context, index) {
-                      return KnowledgeBaseListItem(title: titles[index], articleId: index + 1); // Pass the title and a dummy articleId
+                      return KnowledgeBaseListItem(title: titles[index], articleId: index + 1);
                     },
                   );
                 }
@@ -203,12 +224,12 @@ class _KnowledgeBaseScreenState extends State<KnowledgeBaseScreen> {
 
 class KnowledgeBaseListItem extends StatelessWidget {
   final String title;
-  final int articleId; // Added articleId
+  final int articleId;
 
   const KnowledgeBaseListItem({
     super.key,
     required this.title,
-    required this.articleId, // Required articleId in constructor
+    required this.articleId,
   });
 
   @override
@@ -221,7 +242,7 @@ class KnowledgeBaseListItem extends StatelessWidget {
             builder: (context) => KnowledgeBaseDetailsScreen(articleId: articleId),
           ),
         );
-        debugPrint('Item tapped: $title'); // Debug print the tapped title
+        debugPrint('Item tapped: $title');
       },
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
@@ -229,7 +250,7 @@ class KnowledgeBaseListItem extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                title, // Use the passed title here
+                title,
                 style: TextStyle(
                   fontSize: 14.0,
                   color: ColorManager.blue,
@@ -237,7 +258,7 @@ class KnowledgeBaseListItem extends StatelessWidget {
                 ),
               ),
             ),
-            Icon(
+            const Icon(
               Icons.arrow_forward_ios,
               size: 16.0,
               color: Colors.black54,

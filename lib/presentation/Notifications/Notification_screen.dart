@@ -1,4 +1,5 @@
 
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'dart:async';
@@ -269,13 +270,13 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
           icon: const Icon(Icons.arrow_back),
           onPressed: () => Navigator.pushNamed(context, Routes.HomeRoute),
         ),
-        title: const Text("Notifications", style: TextStyle(fontWeight: FontWeight.w600, fontFamily: 'Poppins', fontSize: 25)),
+        title:  Text("Notifications".tr(), style: TextStyle(fontWeight: FontWeight.w600, fontFamily: 'Poppins', fontSize: 25)),
         centerTitle: false,
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _notifications.isEmpty
-          ? const Center(child: Text("No notifications yet."))
+          ?  Center(child: Text("No_notifications_yet".tr()))
           : ListView.builder(
         padding: const EdgeInsets.all(16.0),
         itemCount: _notifications.length,
@@ -337,7 +338,7 @@ class NotificationCard extends ConsumerWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // --- FIX: Logic to handle both image assets and emoji icons ---
+
                   Container(
                     width: 48,
                     height: 48,

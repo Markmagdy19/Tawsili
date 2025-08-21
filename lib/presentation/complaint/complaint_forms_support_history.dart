@@ -359,12 +359,12 @@ class _SubscriptionTileState extends State<SubscriptionTile> {
           _isTapped = false;
         });
 
-        // Conditional navigation based on isChatHistory flag
+        // MODIFICATION START: Pass the complaint ID to the ChatScreen
         if (widget.isChatHistory) {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => const ChatScreen(),
+              builder: (context) => ChatScreen(chatId: widget.complaint.id.toString()),
             ),
           );
         } else {
@@ -377,6 +377,7 @@ class _SubscriptionTileState extends State<SubscriptionTile> {
             ),
           );
         }
+        // MODIFICATION END
       },
       onTapCancel: () {
         setState(() {

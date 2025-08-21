@@ -127,21 +127,16 @@ final subscribedPackagesProvider = FutureProvider<int>((ref) async {
   }
 });
 
-
 final apiServiceProvider = Provider((ref) => ApiService());
 
 
-// final servicesProvider = FutureProvider<List<Service>>((ref) async {
-//   final apiService = ref.watch(apiServiceProvider);
-//   return await apiService.fetchServices();
-// }
-// );
+
 
 class ApiService {
   static const String _apiUrl = '${Constants.baseUrl1}/client/auth/login';
   static const String _cancelSchoolBusRideUrl = '${Constants.baseUrl1}/client/subscriptions/school/rides/3/cancel';
   static const String _recordAbsenceUrl = '${Constants.baseUrl1}/v1/subscription/client/school_bus/1/absent';
-  static const String _servicesUrl = '${Constants.baseUrl1}/client/services'; // New API endpoint
+  static const String _servicesUrl = '${Constants.baseUrl1}/client/services';
 
   final Dio _dio = Dio(
     BaseOptions(
@@ -205,8 +200,9 @@ class ApiService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_tokenKey, token);
     log('Token saved to SharedPreferences: $token');
+
   }
-  //
+
   // Future<void> saveUserProfile(User user) async {
   //   final prefs = await SharedPreferences.getInstance();
   //   final userJson = user.toJson();

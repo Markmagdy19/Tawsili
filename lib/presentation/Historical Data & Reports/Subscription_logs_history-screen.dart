@@ -1,4 +1,5 @@
 // Ride_logs_history_screen.dart
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:tawsilii/presentation/Historical%20Data%20&%20Reports/subscription-details.dart';
 import '../resources/color_manager.dart';
@@ -52,7 +53,7 @@ class _SubscriptionLogsHistoryScreenState extends State<SubscriptionLogsHistoryS
           },
         ),
         title: Text(
-          'Subscription History',
+          'Subscription_History'.tr(),
           style: Theme.of(context).textTheme.titleLarge?.copyWith(
             fontWeight: FontWeight.w600,
             fontFamily: 'Poppins', // Ensure Poppins for app bar title
@@ -74,7 +75,7 @@ class _SubscriptionLogsHistoryScreenState extends State<SubscriptionLogsHistoryS
               await Navigator.pushNamed(context, Routes.filterRoute) as Map<String, dynamic>?;
 
               if (filterResult != null) {
-                developer.log('Filter Result: $filterResult', name: 'RideLogsHistoryScreen'); // Log the result
+                developer.log('Filter Result: $filterResult', name: 'SubscriptionLogsHistoryScreen'); // Log the result
 
                 setState(() {
                   // Update filter parameters based on the result
@@ -165,7 +166,7 @@ class _SubscriptionLogsHistoryScreenState extends State<SubscriptionLogsHistoryS
 
           context,
           MaterialPageRoute(
-            builder: (context) => SubscriptionDetailsScreen(subscriptionLog: log), // Pass the 'log' object here
+            builder: (context) => SubscriptionDetailsScreen(subscriptionLog: log),
           ),
         );
       },
@@ -223,7 +224,7 @@ class _SubscriptionLogsHistoryScreenState extends State<SubscriptionLogsHistoryS
                   child: Row(
                     children: [
                       Text(
-                        'Date & Time',
+                        'Date_Time'.tr(),
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: Colors.black,
                           fontFamily: 'Poppins',
@@ -251,7 +252,7 @@ class _SubscriptionLogsHistoryScreenState extends State<SubscriptionLogsHistoryS
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Pick-Up Location',
+                        'Pick_Up_Location'.tr(),
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: Colors.black,
                           fontFamily: 'Poppins',

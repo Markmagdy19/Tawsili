@@ -2,24 +2,28 @@
 import 'package:flutter/material.dart';
 import '../../domain/models/knoweldge-base/knoweldge-base-details.dart';
 import 'API-service.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class KnowledgeBaseDetailsScreen extends StatefulWidget {
-  final int articleId; // Add this line to accept the ID
+// Change to ConsumerStatefulWidget
+class KnowledgeBaseDetailsScreen extends ConsumerStatefulWidget {
+  final int articleId;
 
-  const KnowledgeBaseDetailsScreen({super.key, required this.articleId}); // Modify the constructor
+  const KnowledgeBaseDetailsScreen({super.key, required this.articleId});
 
   @override
-  State<KnowledgeBaseDetailsScreen> createState() => _KnowledgeBaseDetailsScreenState();
+  ConsumerState<KnowledgeBaseDetailsScreen> createState() => _KnowledgeBaseDetailsScreenState();
 }
 
-class _KnowledgeBaseDetailsScreenState extends State<KnowledgeBaseDetailsScreen> {
+// Change to ConsumerState
+class _KnowledgeBaseDetailsScreenState extends ConsumerState<KnowledgeBaseDetailsScreen> {
   late Future<KnowledgeBaseDetail> _articleFuture;
-  final ApiService _apiService = ApiService();
 
   @override
   void initState() {
     super.initState();
-    _articleFuture = _apiService.fetchKnowledgeBaseArticle(widget.articleId); // Use widget.articleId
+    // Use ref.read to get the ApiService instance from the provider
+    final ApiService apiService = ref.read(apiServiceProvider);
+    _articleFuture = apiService.fetchKnowledgeBaseArticle(widget.articleId);
   }
 
   @override

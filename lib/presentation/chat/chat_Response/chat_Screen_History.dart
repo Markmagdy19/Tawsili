@@ -1,82 +1,122 @@
+// chat_Screen_History.dart
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
+import 'package:dio/dio.dart';
+import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 import 'dart:convert';
-import 'package:intl/intl.dart'; // For date formatting
+import 'package:intl/intl.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/constants.dart';
 import '../../../domain/models/Message/Message.dart';
+import '../../Authentication/Login/auth_service-login.dart';
 import '../Bubble_message.dart';
 import 'chat_Response.dart';
 
+class ChatScreen extends ConsumerStatefulWidget {
+  final String chatId;
 
-
-class ChatScreen extends StatefulWidget {
-  const ChatScreen({super.key});
+  const ChatScreen({super.key, required this.chatId});
 
   @override
-  State<ChatScreen> createState() => _ChatScreenState();
+  ConsumerState<ChatScreen> createState() => _ChatScreenState();
 }
 
-class _ChatScreenState extends State<ChatScreen> {
+class _ChatScreenState extends ConsumerState<ChatScreen> {
   List<Message> _messages = [];
   bool _isLoading = true;
   String _errorMessage = '';
+  late final Dio _dio;
 
   @override
   void initState() {
     super.initState();
-    _fetchChatMessages();
+    _dio = Dio();
+    _dio.interceptors.add(PrettyDioLogger(
+      requestHeader: true,
+      requestBody: true,
+      responseBody: true,
+      responseHeader: false,
+      error: true,
+      compact: true,
+      maxWidth: 90,
+    ));
+
+    // Call the fetch method after the frame is built
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _fetchChatMessages(widget.chatId);
+    });
   }
 
-  Future<void> _fetchChatMessages() async {
+  Future<void> _fetchChatMessages(String chatID) async {
     setState(() {
       _isLoading = true;
       _errorMessage = '';
     });
 
-
-    const String apiUrl = '${Constants.baseUrl}/v1/support/chat/1';
+    final String apiUrl = '${Constants.baseUrl1}/client/support/chat/$chatID';
 
     try {
-      final response = await http.get(Uri.parse(apiUrl));
+      final authService = ref.read(authServiceProvider);
+      final String? token = await authService.getToken();
 
-      if (response.statusCode == 200) {
-        final Map<String, dynamic> jsonResponse = json.decode(response.body);
-        final chatResponse = ChatResponse.fromJson(jsonResponse);
+      if (token == null) {
+        setState(() {
+          _errorMessage = 'User is not authenticated. Please log in.';
+          _isLoading = false;
+        });
+        return;
+      }
 
-        if (chatResponse.status) {
-          final List<Message> fetchedMessages = chatResponse.data.chat.map((apiMsg) {
-            // Convert timestamp to readable time
-            final dateTime = DateTime.fromMillisecondsSinceEpoch(apiMsg.timestamp);
-            final formattedTime = DateFormat('h:mm a').format(dateTime);
+      final response = await _dio.get(
+        apiUrl,
+        options: Options(
+          headers: {
+            'Authorization': 'Bearer $token',
+            'Accept': 'application/json',
+          },
+        ),
+      );
 
-            return Message(
-              text: apiMsg.content,
-              time: formattedTime,
-              isSender: !apiMsg.isAgent, // If it's not an agent, it's the sender (client)
-              senderName: apiMsg.isAgent ? null : chatResponse.data.clientName, // Use client_name for sender, null for agent
-            );
-          }).toList();
+      final Map<String, dynamic> jsonResponse;
+      if (response.data is String) {
+        jsonResponse = json.decode(response.data);
+      } else {
+        jsonResponse = response.data;
+      }
 
-          setState(() {
-            _messages = fetchedMessages;
-            _isLoading = false;
-          });
-        } else {
-          setState(() {
-            _errorMessage = chatResponse.message;
-            _isLoading = false;
-          });
-        }
+      final chatResponse = ChatResponse.fromJson(jsonResponse);
+
+      if (chatResponse.status) {
+        final List<Message> fetchedMessages = chatResponse.data.chat.map((apiMsg) {
+          final dateTime = DateTime.fromMillisecondsSinceEpoch(apiMsg.timestamp);
+          final formattedTime = DateFormat('h:mm a').format(dateTime);
+
+          return Message(
+            text: apiMsg.content,
+            time: formattedTime,
+            isSender: !apiMsg.isAgent,
+            senderName: apiMsg.isAgent ? "Support" : chatResponse.data.clientName,
+          );
+        }).toList();
+
+        setState(() {
+          _messages = fetchedMessages;
+          _isLoading = false;
+        });
       } else {
         setState(() {
-          _errorMessage = 'Failed to load chat messages: ${response.statusCode}';
+          _errorMessage = chatResponse.message;
           _isLoading = false;
         });
       }
+    } on DioException catch (e) {
+      setState(() {
+        _errorMessage = 'Failed to load chat messages: ${e.message}';
+        _isLoading = false;
+      });
     } catch (e) {
       setState(() {
-        _errorMessage = 'Error: $e';
+        _errorMessage = 'An unexpected error occurred: $e';
         _isLoading = false;
       });
     }
@@ -84,12 +124,16 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // ... (rest of the build method is unchanged)
     return Scaffold(
+
+      backgroundColor: Colors.white,
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.black),
           onPressed: () {
-Navigator.pop(context);          },
+            Navigator.pop(context);
+          },
         ),
         title: const Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -102,11 +146,12 @@ Navigator.pop(context);          },
                 color: Colors.black,
               ),
             ),
+            SizedBox(height:10),
             Text(
               'Private Car Plan #1 - ID 12KH769U',
               style: TextStyle(
                 fontSize: 14,
-                color: Colors.grey,
+                color: Colors.black,
               ),
             ),
           ],
@@ -124,7 +169,7 @@ Navigator.pop(context);          },
           children: [
             Text(_errorMessage),
             ElevatedButton(
-              onPressed: _fetchChatMessages,
+              onPressed: () => _fetchChatMessages(widget.chatId),
               child: const Text('Retry'),
             ),
           ],
@@ -140,10 +185,3 @@ Navigator.pop(context);          },
     );
   }
 }
-
-// Ensure you have a main function to run this:
-// void main() {
-//   runApp(MaterialApp(
-//     home: ChatScreen(),
-//   ));
-// }
