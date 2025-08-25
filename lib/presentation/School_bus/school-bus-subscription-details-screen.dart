@@ -132,7 +132,7 @@ class SchoolBusSubscriptionDetailsScreen extends ConsumerWidget {
                         ),
                       ),
                       Text(
-                        subscriptionDetails.child?.schoolName ?? 'مدرسة الاختبار ', // Dynamic school name
+                        subscriptionDetails.child?.schoolName ?? 'N/A', // Dynamic school name
                         style: GoogleFonts.poppins(
                           color: Colors.black,
                           fontSize: 14.0,

@@ -1,37 +1,39 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../resources/color_manager.dart';
 import '../resources/routes_manager.dart';
 import 'API_service_logs.dart';
 import 'dart:developer' as developer;
 
-import 'ride_details.dart'; // For better logging than print()
+import 'ride_details.dart';
 
-class RideLogsHistoryScreen extends StatefulWidget {
+class RideLogsHistoryScreen extends ConsumerStatefulWidget {
   const RideLogsHistoryScreen({super.key});
 
   @override
-  State<RideLogsHistoryScreen> createState() => _RideLogsHistoryScreenState();
+  ConsumerState<RideLogsHistoryScreen> createState() => _RideLogsHistoryScreenState();
 }
 
-class _RideLogsHistoryScreenState extends State<RideLogsHistoryScreen> {
-  late Future<List<RideLog>> _rideLogsFuture; // Future to hold the API call result
+class _RideLogsHistoryScreenState extends ConsumerState<RideLogsHistoryScreen> {
+  late Future<List<RideLog>> _rideLogsFuture;
 
   DateTime? _filterFromDate;
   DateTime? _filterToDate;
   String? _filterPeriod;
   String? _filterServiceType;
 
-
   @override
   void initState() {
     super.initState();
-    _fetchRideLogs(); // Initial fetch without filters
+    // No longer need to create a new instance; we get it from the provider.
+    _fetchRideLogs();
   }
 
   void _fetchRideLogs() {
+    final rideLogsApi = ref.read(rideLogsApiProvider);
     setState(() {
-      _rideLogsFuture = RideLogsApi().getRideLogs(
+      _rideLogsFuture = rideLogsApi.getRideLogs(
         dateFrom: _filterFromDate,
         dateTo: _filterToDate,
         period: _filterPeriod,
@@ -48,14 +50,14 @@ class _RideLogsHistoryScreenState extends State<RideLogsHistoryScreen> {
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () {
-            Navigator.pop(context); // Go back to the previous screen
+            Navigator.pop(context);
           },
         ),
         title: Text(
           'Ride_Logs_History'.tr(),
           style: Theme.of(context).textTheme.titleLarge?.copyWith(
             fontWeight: FontWeight.w600,
-            fontFamily: 'Poppins', // Ensure Poppins for app bar title
+            fontFamily: 'Poppins',
           ),
         ),
         centerTitle: false,
@@ -69,15 +71,13 @@ class _RideLogsHistoryScreenState extends State<RideLogsHistoryScreen> {
               height: 24,
             ),
             onPressed: () async {
-              // Navigate to filter screen and await results
               final Map<String, dynamic>? filterResult =
               await Navigator.pushNamed(context, Routes.filterRoute) as Map<String, dynamic>?;
 
               if (filterResult != null) {
-                developer.log('Filter Result: $filterResult', name: 'RideLogsHistoryScreen'); // Log the result
+                developer.log('Filter Result: $filterResult', name: 'RideLogsHistoryScreen');
 
                 setState(() {
-                  // Update filter parameters based on the result
                   _filterFromDate = filterResult['fromDate'] != null
                       ? DateTime.parse(filterResult['fromDate'])
                       : null;
@@ -87,26 +87,23 @@ class _RideLogsHistoryScreenState extends State<RideLogsHistoryScreen> {
                   _filterPeriod = filterResult['period'];
                   _filterServiceType = filterResult['serviceType'];
                 });
-                _fetchRideLogs(); // Re-fetch logs with new filters
+                _fetchRideLogs();
               }
             },
           ),
         ],
       ),
       body: FutureBuilder<List<RideLog>>(
-        future: _rideLogsFuture, // The future we are waiting for
+        future: _rideLogsFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            // Show a loading indicator while fetching data
             return const Center(child: CircularProgressIndicator());
           } else if (snapshot.hasError) {
-            // Show an error message if something went wrong
             developer.log('Error fetching ride logs: ${snapshot.error}', error: snapshot.error, name: 'RideLogsHistoryScreen');
             return Center(child: Text('Error: ${snapshot.error}'));
           } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
             return const Center(child: Text('No ride logs found with current filters.'));
           } else {
-            // Data has been loaded successfully, display the list
             final List<RideLog> rideLogs = snapshot.data!;
             return SingleChildScrollView(
               padding: const EdgeInsets.all(16.0),
@@ -128,16 +125,15 @@ class _RideLogsHistoryScreenState extends State<RideLogsHistoryScreen> {
                     ),
                   ),
                   const SizedBox(height: 16.0),
-                  // List of Ride Log Items
                   ...rideLogs.map((log) => Padding(
                     padding: const EdgeInsets.only(bottom: 12.0),
                     child: Column(
                       children: [
                         _buildRideLogItem(
                           context,
-                          log: log, // Pass the entire log object
+                          log: log,
                         ),
-                        const SizedBox(height: 8.0), // Add SizedBox between containers
+                        const SizedBox(height: 8.0),
                       ],
                     ),
                   )).toList(),
@@ -156,11 +152,11 @@ class _RideLogsHistoryScreenState extends State<RideLogsHistoryScreen> {
       }) {
     Color statusColor = log.isCompleted ? ColorManager.blue : ColorManager.red;
     IconData statusIcon = log.isCompleted ? Icons.check_circle : Icons.cancel;
-    Color containerColor = log.isCompleted ? ColorManager.BlueNotification : ColorManager.redNotification;
+    Color containerColor = log.isCompleted
+        ? ColorManager.BlueNotification
+        : ColorManager.redNotification;
 
-    // Corrected line to use the `rideDate` property from the RideLog object.
-    // The previous code had a placeholder which was causing the error.
-    String formattedDateTime = _getFormattedDateTime(log.date);
+    String formattedDateTime = _getFormattedDateTime(log.rawDate);
 
     return InkWell(
       onTap: () {
@@ -213,7 +209,8 @@ class _RideLogsHistoryScreenState extends State<RideLogsHistoryScreen> {
                       ),
                     ),
                     const SizedBox(width: 8.0),
-                    const Icon(Icons.arrow_forward_ios, size: 16.0, color: Colors.black),
+                    const Icon(Icons.arrow_forward_ios, size: 16.0,
+                        color: Colors.black),
                   ],
                 ),
               ],
@@ -233,7 +230,6 @@ class _RideLogsHistoryScreenState extends State<RideLogsHistoryScreen> {
                       ),
                       const Spacer(),
                       Text(
-                        // Use the safely formatted string here
                         formattedDateTime,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           fontFamily: 'Poppins',
@@ -279,19 +275,18 @@ class _RideLogsHistoryScreenState extends State<RideLogsHistoryScreen> {
     );
   }
 
-// Helper function to safely parse and format date and time
   String _getFormattedDateTime(String dateTimeString) {
     if (dateTimeString.isEmpty) {
-      return 'N/A'; // Or any other placeholder
+      return 'N/A';
     }
     try {
-      DateTime dateTime = DateTime.parse(dateTimeString);
-      // Format the date and time as needed. For example: "Aug 04, 2025 04:00 PM"
-      String formattedDate = '${dateTime.day}/${dateTime.month}/${dateTime.year}';
-      String formattedTime = '${dateTime.hour.toString().padLeft(2, '0')}:${dateTime.minute.toString().padLeft(2, '0')}';
-      return '$formattedDate $formattedTime';
+      DateFormat inputFormat = DateFormat("yyyy-MM-dd HH:mm:ss");
+      DateTime dateTime = inputFormat.parse(dateTimeString);
+      DateFormat outputFormat = DateFormat('dd/MM/yyyy hh:mm a');
+      return outputFormat.format(dateTime);
     } catch (e) {
-      developer.log('Error parsing date string: $dateTimeString, Error: $e', name: 'RideLogsHistoryScreen');
+      developer.log('Error parsing date string: $dateTimeString, Error: $e',
+          name: 'RideLogsHistoryScreen');
       return 'Invalid Date';
     }
   }

@@ -75,7 +75,7 @@ class Location {
     return LatLng(lat!, lng!);
   }
 }
-// End of PlaceDetailsResponse definitions
+
 
 class SearchLocationToEditScreen extends ConsumerStatefulWidget {
   final String addressId;
@@ -295,7 +295,7 @@ class _SearchLocationScreenState extends ConsumerState<SearchLocationToEditScree
                             // MODIFICATION HERE: Navigate to editAddressScreen with result AND addressId
                             if (result.formattedAddress != null && result.geometry?.location != null) {
                               Navigator.of(context).push(MaterialPageRoute(
-                                builder: (context) => editAddressScreen(
+                                builder: (context) => editAddressScreen (
                                   pickedResult: result,
                                   id: widget.addressId, // Pass the ID here
                                 ),
@@ -396,7 +396,7 @@ class _SearchLocationScreenState extends ConsumerState<SearchLocationToEditScree
                     if (result.formattedAddress != null && result.geometry?.location != null) {
                       // Navigate to the new screen
                       Navigator.of(context).push(MaterialPageRoute(
-                        builder: (context) => editAddressScreen(                                  id: widget.addressId, // Pass the ID here
+                        builder: (context) => editAddressScreen (                                  id: widget.addressId, // Pass the ID here
                           pickedResult: result,),
                       ));
                     } else {

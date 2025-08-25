@@ -1,5 +1,6 @@
 // Api_service.dart
 import 'dart:developer';
+import 'package:intl/intl.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:dio/dio.dart';
@@ -210,7 +211,11 @@ class ApiService {
   //   log('User profile saved to SharedPreferences');
   // }
 
-  Future<void> cancelSchoolBusRide() async {
+  Future<void> cancelSchoolBusRide(String rideId) async {
+    // MODIFIED: The URL is now built dynamically using the provided rideId.
+    final String cancelUrl =
+        '${Constants.baseUrl1}/client/subscriptions/school/rides/$rideId/cancel';
+
     try {
       final prefs = await SharedPreferences.getInstance();
       final token = prefs.getString(_tokenKey);
@@ -220,14 +225,14 @@ class ApiService {
       }
 
       await _dio.post(
-        _cancelSchoolBusRideUrl,
+        cancelUrl, // Use the dynamic URL
         options: Options(
           headers: {
             'Authorization': 'Bearer $token',
           },
         ),
       );
-      log('School bus ride cancellation successful.');
+      log('School bus ride (ID: $rideId) cancellation successful.');
     } on DioException catch (e) {
       if (e.response != null) {
         log(
@@ -242,6 +247,83 @@ class ApiService {
       }
     }
   }
+
+
+  Future<String?> _getToken() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_tokenKey);
+  }
+
+
+
+
+
+
+  Future<List<Map<String, dynamic>>> fetchUpcomingRides(
+      String subscriptionId) async {
+    final token = await _getToken();
+    if (token == null || token.isEmpty) {
+      throw Exception('Authentication token not found. Please log in.');
+    }
+
+    final now = DateTime.now();
+    final formattedDate = DateFormat('yyyy-MM-dd HH:mm:ss').format(now);
+    final String upcomingRidesEndpoint =
+        '${Constants.baseUrl1}/client/subscriptions/school/rides/$subscriptionId/upcoming?current_date=$formattedDate';
+
+    try {
+      final response = await _dio.get(
+        upcomingRidesEndpoint,
+        options: Options(
+          headers: {'Authorization': 'Bearer $token'},
+        ),
+      );
+
+      if (response.statusCode == 200) {
+        final Map<String, dynamic> responseData = response.data;
+        // Check for a success status and presence of data
+        if (responseData['status'] == true && responseData['data'] != null) {
+          final List<dynamic>? rides = responseData['data']['upcoming_rides'];
+          if (rides != null && rides.isNotEmpty) {
+            return List<Map<String, dynamic>>.from(rides);
+          }
+        }
+        // Return an empty list if status is false or no rides are found
+        return [];
+      } else {
+        throw DioException(
+          requestOptions: response.requestOptions,
+          response: response,
+          message: 'API error: ${response.statusCode}',
+        );
+      }
+    } on DioException catch (e) {
+      print(
+          'DioError: Server responded with status ${e.response?.statusCode} and data: ${e.response?.data}');
+      return []; // Return an empty list on error
+    } catch (e) {
+      print('An unexpected error occurred: $e');
+      return []; // Return an empty list for any other exception
+    }
+  }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
   Future<Map<String, dynamic>> recordChildAbsence(
       String absenceType,

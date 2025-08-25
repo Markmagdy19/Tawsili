@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../map/private/search_location_screen_priv_car.dart';
 import '../../resources/color_manager.dart';
 import 'SubscriptionPlanState-model.dart';
@@ -45,7 +46,7 @@ class _SubscriptionPlanPrivateCarContentState
   String _pickUpID = '';
   String _dropOffID = '';
 
-  bool _showPickUpTimePicker = false;
+  bool _showPickUpTimePicker = true;
   bool _showDropOffTimePicker = false;
 
   static const double _smallScreenBreakpoint = 600.0;
@@ -67,9 +68,6 @@ class _SubscriptionPlanPrivateCarContentState
   }
 
   void _updateAddressFromProvider(LocationState locationState) {
-    // This function is useful if the provider is updated by other means,
-    // but our primary update mechanism is now the result from Navigator.pop.
-    // It's safe to keep, but can be simplified if not needed elsewhere.
     if (locationState.selectedPickUpAddress != null &&
         _homeAddressController.text != locationState.selectedPickUpAddress) {
       _homeAddressController.text = locationState.selectedPickUpAddress!;
@@ -92,28 +90,19 @@ class _SubscriptionPlanPrivateCarContentState
 
 
   bool _areAllFieldsValid() {
-    // A helper function to print the status of each check
-    bool log(String field, bool isValid) {
-      // print('[VALIDATION] $field: $isValid');
-      return isValid;
-    }
-
     final subscriptionPlanState = ref.read(subscriptionPlanProvider);
 
-    // We check each condition and store its result.
-    // The log() function will print the result of each check.
-    final isPickUpAddressValid = log('Pick-up address is not empty', _homeAddressController.text.isNotEmpty);
-    final isDropOffAddressValid = log('Drop-off address is not empty', _dropOffLocationController.text.isNotEmpty);
-    final areDaysSelected = log('At least one day is selected', subscriptionPlanState.selectedDaysOfWeek.isNotEmpty);
-    final isPickUpTimeValid = log('Pick-up time has been set', !(subscriptionPlanState.pickUpTime.hour == 0 && subscriptionPlanState.pickUpTime.minute == 0));
-    final isDropOffTimeValid = log('Drop-off time has been set', !(subscriptionPlanState.dropOffTime.hour == 0 && subscriptionPlanState.dropOffTime.minute == 0));
-    final isPickUpLocationValid = log('Pick-up coordinates are valid', _pickUpLat != 0.0 && _pickUpLng != 0.0);
-    final isDropOffLocationValid = log('Drop-off coordinates are valid', _dropOffLat != 0.0 && _dropOffLng != 0.0);
-    final isPickUpIdValid = log('Pick-up ID is not empty', _pickUpID.isNotEmpty);
-    final isDropOffIdValid = log('Drop-off ID is not empty', _dropOffID.isNotEmpty);
+    final isPickUpAddressValid = _homeAddressController.text.isNotEmpty;
+    final isDropOffAddressValid = _dropOffLocationController.text.isNotEmpty;
+    final areDaysSelected = subscriptionPlanState.selectedDaysOfWeek.isNotEmpty;
+    final isPickUpTimeValid = !(subscriptionPlanState.pickUpTime.hour == 0 && subscriptionPlanState.pickUpTime.minute == 0);
+    final isDropOffTimeValid = !(subscriptionPlanState.dropOffTime.hour == 0 && subscriptionPlanState.dropOffTime.minute == 0);
+    final isPickUpLocationValid = _pickUpLat != 0.0 && _pickUpLng != 0.0;
+    final isDropOffLocationValid = _dropOffLat != 0.0 && _dropOffLng != 0.0;
+    final isPickUpIdValid = _pickUpID.isNotEmpty;
+    final isDropOffIdValid = _dropOffID.isNotEmpty;
 
-    // The final result is true only if ALL conditions are true
-    final overallResult = isPickUpAddressValid &&
+    return isPickUpAddressValid &&
         isDropOffAddressValid &&
         areDaysSelected &&
         isPickUpTimeValid &&
@@ -122,10 +111,6 @@ class _SubscriptionPlanPrivateCarContentState
         isDropOffLocationValid &&
         isPickUpIdValid &&
         isDropOffIdValid;
-
-    // print('--- OVERALL RESULT: $overallResult ---');
-
-    return overallResult;
   }
 
   void _validateInputs() {
@@ -169,39 +154,32 @@ class _SubscriptionPlanPrivateCarContentState
     final subscriptionPlanState = ref.watch(subscriptionPlanProvider);
     final subscriptionPlanNotifier = ref.read(subscriptionPlanProvider.notifier);
 
-
     final addressesAsyncValue = ref.watch(addressListProvider);
 
-    // Using addPostFrameCallback can cause multiple rebuilds.
-    // It's better to update state directly when an action happens.
-    // We'll leave it for now but the fix makes it less critical.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _updateAddressFromProvider(locationState);
       }
     });
 
-    final double horizontalPadding = 0;
+    final double horizontalPadding = 16;
     final double verticalPadding = isSmallScreen ? 12.0 : 20.0;
+    final screenHeight = MediaQuery.of(context).size.height;
+    final topPadding = MediaQuery.of(context).padding.top;
+    final bottomPadding = MediaQuery.of(context).padding.bottom;
 
     return SingleChildScrollView(
       padding: EdgeInsets.symmetric(
           horizontal: horizontalPadding, vertical: verticalPadding),
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          minHeight: MediaQuery.of(context).size.height - (verticalPadding * 2),
+          minHeight: screenHeight - topPadding - bottomPadding - (verticalPadding * 2) - kToolbarHeight,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildPlanDetails(isSmallScreen),
-            const Divider(
-              height: 23,
-              thickness: 1,
-              indent: 20,
-              endIndent: 20,
-              color: ColorManager.divider,
-            ),
+            const Divider(height: 23, thickness: 1, color: ColorManager.divider),
             _buildDestinationSection(isSmallScreen, locationNotifier),
             addressesAsyncValue.when(
               data: (addresses) {
@@ -236,64 +214,16 @@ class _SubscriptionPlanPrivateCarContentState
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (err, stack) => Padding(
                 padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      'Error loading addresses: ${err.toString()}',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.red, fontSize: 16),
-                    ),
-                    const SizedBox(height: 10),
-                    ElevatedButton.icon(
-                      onPressed: () {
-                        ref.invalidate(addressListProvider);
-                      },
-                      icon: const Icon(Icons.refresh),
-                      label: const Text('Retry'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.blue,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                child: Text('Error loading addresses: ${err.toString()}', textAlign: TextAlign.center),
               ),
             ),
-            const Divider(
-              height: 23,
-              thickness: 1,
-              indent: 20,
-              endIndent: 20,
-              color: ColorManager.divider,
-            ),
+            const Divider(height: 23, thickness: 1, color: ColorManager.divider),
             _buildPickYourDaysSelection(isSmallScreen, subscriptionPlanState, subscriptionPlanNotifier),
-            const Divider(
-              height: 30,
-              thickness: 1,
-              indent: 20,
-              endIndent: 20,
-              color: ColorManager.divider,
-            ),
+            const Divider(height: 30, thickness: 1, color: ColorManager.divider),
             _buildSetYourFixedTime(isSmallScreen, subscriptionPlanState, subscriptionPlanNotifier),
-            const Divider(
-              height: 23,
-              thickness: 1,
-              indent: 20,
-              endIndent: 20,
-              color: ColorManager.divider,
-            ),
+            const Divider(height: 23, thickness: 1, color: ColorManager.divider),
             _buildNoteSection(isSmallScreen),
-            const Divider(
-              height: 23,
-              thickness: 1,
-              indent: 20,
-              endIndent: 20,
-              color: ColorManager.divider,
-            ),
+            const Divider(height: 23, thickness: 1, color: ColorManager.divider),
             if (_areAllFieldsValid()) _buildNextButton(isSmallScreen),
             SizedBox(height: isSmallScreen ? 15 : 20),
           ],
@@ -309,11 +239,7 @@ class _SubscriptionPlanPrivateCarContentState
         const SizedBox(height: 10),
         const Text(
           'Saved Addresses',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: Colors.black87,
-          ),
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.black87),
         ),
         const SizedBox(height: 5),
         ListView.builder(
@@ -324,47 +250,24 @@ class _SubscriptionPlanPrivateCarContentState
             final address = addresses[index];
             return ListTile(
               leading: const Icon(Icons.circle, color: Color(0xFF4285F4), size: 10),
-              title: Text(address.address,style: const TextStyle(fontSize: 15),),
+              title: Text(address.address, style: const TextStyle(fontSize: 15)),
               onTap: () {
-                print('--- DEBUG: Tapped on Saved Address ---');
-                print('Address Name: ${address.address}');
-                print('Latitude Value: ${address.latitude}');
-                print('Longitude Value: ${address.longitude}');
-                print('--------------------------------------');
-
-                final currentLocationType =
-                    locationNotifier.state.currentLocationTypeBeingSet;
-
+                final currentLocationType = locationNotifier.state.currentLocationTypeBeingSet;
                 if (currentLocationType == LocationType.pickUp) {
-                  locationNotifier.setPickUpLocation(
-                    address.address,
-                    address.latitude,
-                    address.longitude,
-                    id: address.id.toString(),
-                  );
+                  locationNotifier.setPickUpLocation(address.address, address.latitude, address.longitude, id: address.id.toString());
                 } else if (currentLocationType == LocationType.dropOff) {
-
-                  locationNotifier.setDropOffLocation(
-                    address.address,
-                    address.latitude,
-                    address.longitude,
-                    id: address.id.toString(),
-                  );
+                  locationNotifier.setDropOffLocation(address.address, address.latitude, address.longitude, id: address.id.toString());
                 }
-
                 setState(() {
                   _homeAddressController.text = locationNotifier.state.selectedPickUpAddress ?? '';
                   _pickUpLat = locationNotifier.state.selectedPickUpLat;
                   _pickUpLng = locationNotifier.state.selectedPickUpLng;
                   _pickUpID = locationNotifier.state.selectedPickUpID ?? '';
-
                   _dropOffLocationController.text = locationNotifier.state.selectedDropOffAddress ?? '';
                   _dropOffLat = locationNotifier.state.selectedDropOffLat;
                   _dropOffLng = locationNotifier.state.selectedDropOffLng;
                   _dropOffID = locationNotifier.state.selectedDropOffID ?? '';
                 });
-
-
                 locationNotifier.clearLocationTypeBeingSet();
                 ref.read(searchQueryProvider.notifier).state = '';
                 FocusScope.of(context).unfocus();
@@ -378,154 +281,78 @@ class _SubscriptionPlanPrivateCarContentState
   }
 
   Widget _buildPlanDetails(bool isSmallScreen) {
-    final double titleFontSize = isSmallScreen ? 15 : 18;
-    final double subtitleFontSize = isSmallScreen ? 13 : 15;
-    final double iconSize = isSmallScreen ? 20 : 24;
-
     final packagesAsyncValue = ref.watch(packageListProvider);
-
     return packagesAsyncValue.when(
       data: (packages) {
         if (packages.isNotEmpty) {
-          final firstPackage = packages.first;
           return Row(
-            mainAxisAlignment: MainAxisAlignment.start,
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      firstPackage.title.tr(),
-                      style: TextStyle(
-                        fontSize: titleFontSize,
-                        fontWeight: FontWeight.bold,
-                        color: ColorManager.blue,
-                      ),
-                    ),
-                    SizedBox(width: isSmallScreen ? 4 : 5),
-                    Text(
-                      'Subscription'.tr(),
-                      style: TextStyle(
-                        fontSize: subtitleFontSize,
-                        color: ColorManager.blue,
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  '${packages.first.title.tr()} ${'Subscription'.tr()}',
+                  style: TextStyle(
+                    fontSize: isSmallScreen ? 16 : 18,
+                    fontWeight: FontWeight.bold,
+                    color: ColorManager.blue,
+                  ),
                 ),
               ),
-              IconButton(
-                icon: Icon(
-                  Icons.radio_button_checked,
-                  color: Colors.blue,
-                  size: iconSize,
-                ),
-                onPressed: () {},
-              ),
+              const Icon(Icons.radio_button_checked, color: Colors.blue),
             ],
           );
-        } else {
-          return const Text('No packages available.');
         }
+        return const Text('No packages available.');
       },
       loading: () => const CircularProgressIndicator(),
       error: (err, stack) => Text('Error: $err'),
     );
   }
 
-  Widget _buildDestinationSection(
-      bool isSmallScreen, LocationNotifier locationNotifier) {
-    final double fieldSpacing = isSmallScreen ? 12 : 15;
-
+  Widget _buildDestinationSection(bool isSmallScreen, LocationNotifier locationNotifier) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Destination',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: Colors.black87,
-          ),
-        ),
-        SizedBox(height: isSmallScreen ? 8 : 10),
+        const Text( 'Destination', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.black87)),
+        const SizedBox(height: 10),
         _buildDestinationInputField(
           controller: _homeAddressController,
           hintText: 'Enter_Pick_up_Location'.tr(),
-          readOnly: false,
-          isSmallScreen: isSmallScreen,
           locationType: LocationType.pickUp,
-          onLocationIconTap: (type) async { // <-- Made async
+          onLocationIconTap: (type) async {
             locationNotifier.setCurrentLocationTypeBeingSet(type);
-
-
-
-            final result = await Navigator.push<Map<String, dynamic>>(
-              context,
-              MaterialPageRoute(
-                builder: (context) => const SearchLocationScreen(),
-              ),
-            );
-
+            final result = await Navigator.push<Map<String, dynamic>>(context, MaterialPageRoute(builder: (context) => const SearchLocationScreen()));
             if (result != null && mounted) {
               setState(() {
-                final String address = result['address'];
-                final double lat = result['latitude'];
-                final double lng = result['longitude'];
-                final String id = result['id'].toString();
-
-                if (type == LocationType.pickUp) {
-                  _homeAddressController.text = address;
-                  _pickUpLat = lat;
-                  _pickUpLng = lng;
-                  _pickUpID = id;
-                }
+                _homeAddressController.text = result['address'];
+                _pickUpLat = result['latitude'];
+                _pickUpLng = result['longitude'];
+                _pickUpID = result['id'].toString();
               });
               _validateInputs();
               locationNotifier.clearLocationTypeBeingSet();
             }
           },
         ),
-        SizedBox(height: fieldSpacing),
+        const SizedBox(height: 12),
         _buildDestinationInputField(
           controller: _dropOffLocationController,
           hintText: 'Drop_off_Location'.tr(),
-          readOnly: false,
-          isSmallScreen: isSmallScreen,
           locationType: LocationType.dropOff,
           onLocationIconTap: (type) async {
             locationNotifier.setCurrentLocationTypeBeingSet(type);
-
-
-            final result = await Navigator.push<Map<String, dynamic>>(
-              context,
-              MaterialPageRoute(
-                builder: (context) => const SearchLocationScreen(),
-              ),
-            );
-
+            final result = await Navigator.push<Map<String, dynamic>>(context, MaterialPageRoute(builder: (context) => const SearchLocationScreen()));
             if (result != null && mounted) {
               setState(() {
-                final String address = result['address'];
-                final double lat = result['latitude'];
-                final double lng = result['longitude'];
-                final String id = result['id'].toString();
-
-                if (type == LocationType.dropOff) {
-                  _dropOffLocationController.text = address;
-                  _dropOffLat = lat;
-                  _dropOffLng = lng;
-                  _dropOffID = id;
-                }
+                _dropOffLocationController.text = result['address'];
+                _dropOffLat = result['latitude'];
+                _dropOffLng = result['longitude'];
+                _dropOffID = result['id'].toString();
               });
               _validateInputs();
               locationNotifier.clearLocationTypeBeingSet();
             }
-
           },
         ),
-        SizedBox(height: isSmallScreen ? 8 : 10),
       ],
     );
   }
@@ -533,172 +360,71 @@ class _SubscriptionPlanPrivateCarContentState
   Widget _buildDestinationInputField({
     required TextEditingController controller,
     required String hintText,
-    bool readOnly = false,
-    String? initialValue,
     required Function(LocationType) onLocationIconTap,
     required LocationType locationType,
-    required bool isSmallScreen,
   }) {
-    if (initialValue != null && controller.text.isEmpty) {
-      controller.text = initialValue;
-    }
-
-    final double horizontalPadding = isSmallScreen ? 12 : 15;
-    final double fontSize = isSmallScreen ? 13 : 14;
-    final double contentVerticalPadding = isSmallScreen ? 10 : 12;
-
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: ColorManager.blue),
-      ),
-      child: SizedBox(
-        height: 66,
-        child: TextField(
-          controller: controller,
-          readOnly: readOnly,
-          onTap: () {
-            ref.read(locationProvider.notifier).setCurrentLocationTypeBeingSet(locationType);
-            ref.read(searchQueryProvider.notifier).state = controller.text;
-            setState(() {});
-          },
-          onChanged: (text) {
-            ref.read(locationProvider.notifier).setCurrentLocationTypeBeingSet(locationType);
-            ref.read(searchQueryProvider.notifier).state = text;
-            _validateInputs();
-          },
-          decoration: InputDecoration(
-            hintText: hintText,
-            border: InputBorder.none,
-            suffixIcon: IconButton(
-              icon: Icon(Icons.location_on_outlined,
-                  color: Colors.black, size: 20),
-              onPressed: () {
-                onLocationIconTap(locationType);
-              },
-            ),
-            contentPadding:
-            EdgeInsets.symmetric(vertical: contentVerticalPadding),
+    return SizedBox(
+      height: 50,
+      child: TextField(
+        controller: controller,
+        onTap: () {
+          ref.read(locationProvider.notifier).setCurrentLocationTypeBeingSet(locationType);
+          ref.read(searchQueryProvider.notifier).state = controller.text;
+        },
+        onChanged: (text) {
+          ref.read(locationProvider.notifier).setCurrentLocationTypeBeingSet(locationType);
+          ref.read(searchQueryProvider.notifier).state = text;
+          _validateInputs();
+        },
+        decoration: InputDecoration(
+          hintText: hintText,
+          filled: true,
+          fillColor: Colors.white,
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(25), borderSide:  BorderSide(color: ColorManager.blue)),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(25), borderSide:  BorderSide(color: ColorManager.blue)),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(25), borderSide:  BorderSide(color: ColorManager.blue, width: 2)),
+          suffixIcon: IconButton(
+            icon: const Icon(Icons.location_on_outlined, color: Colors.black),
+            onPressed: () => onLocationIconTap(locationType),
           ),
-          style: TextStyle(fontSize: fontSize),
-          cursorColor: Colors.blue,
+          contentPadding: const EdgeInsets.symmetric(vertical: 10, horizontal: 20),
         ),
-      ),
-    );
-  }
-
-
-
-  Widget _buildBulletText(String text, bool isSmallScreen) {
-    final double bulletSize = isSmallScreen ? 6 : 8;
-    final double fontSize = isSmallScreen ? 12 : 13;
-    final double spacing = isSmallScreen ? 6 : 8;
-
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: isSmallScreen ? 3.0 : 4.0),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.circle, size: bulletSize, color: ColorManager.darkGray),
-          SizedBox(width: spacing),
-          Expanded(
-            child: Text(
-              text,
-              style:
-              TextStyle(fontSize: fontSize, color: ColorManager.darkGray),
-              softWrap: true,
-            ),
-          ),
-        ],
       ),
     );
   }
 
   Widget _buildPickYourDaysSelection(bool isSmallScreen, SubscriptionPlanState state, SubscriptionPlanNotifier notifier) {
-    final double titleFontSize = isSmallScreen ? 15 : 18;
-    final double containerPadding = isSmallScreen ? 8 : 10;
-    final double dayButtonFontSize = isSmallScreen ? 12 : 14;
-    final double dayButtonHorizontalPadding = isSmallScreen ? 18 : 22;
-    final double dayButtonVerticalPadding = isSmallScreen ? 8 : 10;
-
-    final List<String> days = [
-      'SUN',
-      'MON',
-      'TUE',
-      'WED',
-      'THU',
-      'FRI',
-      'SAT',
-    ];
-
+    final List<String> days = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Pick_Your_Days'.tr(),
-          style: TextStyle(
-            fontSize: titleFontSize,
-            fontWeight: FontWeight.bold,
-            color: Colors.black87,
-          ),
-        ),
+        Text('Pick_Your_Days'.tr(), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87)),
         const SizedBox(height: 13),
-        SizedBox(
-          height: 66,
-          child: Container(
-            padding: EdgeInsets.symmetric(
-                horizontal: 0, vertical: containerPadding / 2),
-            decoration: BoxDecoration(
-                color: ColorManager.BlueNotification,
-                borderRadius: BorderRadius.circular(40),
-                border: Border.all(color: const Color(0xFFBBDEFB))),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: days.map((day) {
-                  final bool isSelected = state.selectedDaysOfWeek.contains(day);
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 0),
-                    child: GestureDetector(
-                      onTap: () {
-                        notifier.toggleDay(day);
-                        _validateInputs();
-                      },
-                      child: Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: dayButtonHorizontalPadding,
-                          vertical: dayButtonVerticalPadding,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? Colors.white.withOpacity(0.8)
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(70),
-                          boxShadow: isSelected
-                              ? [
-                            BoxShadow(
-                              color: Colors.blue.shade200.withOpacity(0.5),
-                              blurRadius: 4,
-                              offset: const Offset(0, 2),
-                            ),
-                          ]
-                              : null,
-                        ),
-                        child: Text(
-                          day,
-                          style: TextStyle(
-                              fontSize: dayButtonFontSize,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.black),
-                        ),
-                      ),
+        Container(
+          height: 50,
+          decoration: BoxDecoration(color: ColorManager.BlueNotification, borderRadius: BorderRadius.circular(25)),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: days.map((day) {
+                final isSelected = state.selectedDaysOfWeek.contains(day);
+                return GestureDetector(
+                  onTap: () {
+                    notifier.toggleDay(day);
+                    _validateInputs();
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: isSelected ? Colors.white : Colors.transparent,
+                      borderRadius: BorderRadius.circular(25),
+                      boxShadow: isSelected ? [BoxShadow(color: Colors.blue.shade100, blurRadius: 4, offset: const Offset(0, 2))] : null,
                     ),
-                  );
-                }).toList(),
-              ),
+                    child: Text(day, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.black)),
+                  ),
+                );
+              }).toList(),
             ),
           ),
         ),
@@ -707,56 +433,11 @@ class _SubscriptionPlanPrivateCarContentState
   }
 
   Widget _buildSetYourFixedTime(bool isSmallScreen, SubscriptionPlanState state, SubscriptionPlanNotifier notifier) {
-    final double cardSpacing = isSmallScreen ? 8 : 10;
-
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Set_Your_Fixed_Time'.tr(),
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: Colors.black87,
-          ),
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: _buildTimePickerCardSelection(
-                title: 'Pick_Up_Time'.tr(),
-                time: state.pickUpTime,
-                onTap: () {
-                  setState(() {
-                    _showPickUpTimePicker = true;
-                    _showDropOffTimePicker = false;
-                  });
-                },
-                isSelected: _showPickUpTimePicker,
-                isSmallScreen: isSmallScreen,
-              ),
-            ),
-            SizedBox(width: cardSpacing),
-            Expanded(
-              child: _buildTimePickerCardSelection(
-                title: 'Drop-Off Time',
-                time: state.dropOffTime,
-                onTap: () {
-                  setState(() {
-                    _showDropOffTimePicker = true;
-                    _showPickUpTimePicker = false;
-                  });
-                },
-                isSelected: _showDropOffTimePicker,
-                isSmallScreen: isSmallScreen,
-              ),
-            ),
-          ],
-        ),
-        SizedBox(height: isSmallScreen ? 8 : 10),
         if (_showPickUpTimePicker)
           _buildInlineTimePicker(
+            key: const ValueKey('pickup_picker'),
             initialTime: state.pickUpTime,
             onTimeChanged: (newTime) {
               notifier.setPickUpTime(newTime);
@@ -766,6 +447,7 @@ class _SubscriptionPlanPrivateCarContentState
           ),
         if (_showDropOffTimePicker)
           _buildInlineTimePicker(
+            key: const ValueKey('dropoff_picker'),
             initialTime: state.dropOffTime,
             onTimeChanged: (newTime) {
               notifier.setDropOffTime(newTime);
@@ -773,241 +455,152 @@ class _SubscriptionPlanPrivateCarContentState
             },
             isSmallScreen: isSmallScreen,
           ),
-        _buildBulletText('Picked Pick-Up Time: ${state.pickUpTime.format(context)}',
-            isSmallScreen),
-        _buildBulletText(
-          'Picked Drop-Off Time: ${state.dropOffTime.format(context)}',
-          isSmallScreen,
+        const SizedBox(height: 15),
+        _buildTimeSummary(state, context),
+      ],
+    );
+  }
+
+  Widget _buildTimeSummary(SubscriptionPlanState state, BuildContext context) {
+    bool isTimeSet(TimeOfDay time) => !(time.hour == 0 && time.minute == 0);
+    const activeStyle = TextStyle(fontSize: 15, color: Colors.black, fontWeight: FontWeight.w500);
+    const activeBoldStyle = TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.black);
+    final inactiveStyle = TextStyle(fontSize: 15, color: Colors.grey.shade600, fontWeight: FontWeight.w500);
+
+    return Column(
+      children: [
+        InkWell(
+          onTap: () => setState(() {
+            _showPickUpTimePicker = true;
+            _showDropOffTimePicker = false;
+          }),
+          child: Row(
+            children: [
+              const Icon(Icons.circle_outlined, size: 8, color: Colors.black),
+              const SizedBox(width: 12),
+              Text('Pick-Up Time', style: _showPickUpTimePicker ? activeStyle : inactiveStyle),
+              const Spacer(),
+              Text(
+                isTimeSet(state.pickUpTime) ? state.pickUpTime.format(context) : '--',
+                style: _showPickUpTimePicker ? activeBoldStyle : inactiveStyle,
+              ),
+            ],
+          ),
+        ),
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: 8.0),
+          child: Divider(indent: 20, height: 1, thickness: 0.5),
+        ),
+        InkWell(
+          onTap: () => setState(() {
+            _showPickUpTimePicker = false;
+            _showDropOffTimePicker = true;
+          }),
+          child: Row(
+            children: [
+              const Icon(Icons.circle, size: 8, color: Colors.black),
+              const SizedBox(width: 12),
+              Text('Drop-Off Time', style: _showDropOffTimePicker ? activeStyle : inactiveStyle),
+              const Spacer(),
+              Text(
+                isTimeSet(state.dropOffTime) ? state.dropOffTime.format(context) : '--',
+                style: _showDropOffTimePicker ? activeBoldStyle : inactiveStyle,
+              ),
+            ],
+          ),
         ),
       ],
     );
   }
 
-  Widget _buildTimePickerCardSelection({
-    required String title,
-    required TimeOfDay time,
-    required VoidCallback onTap,
-    required bool isSelected,
+  Widget _buildInlineTimePicker({
+    required Key key,
+    required TimeOfDay initialTime,
+    required Function(TimeOfDay) onTimeChanged,
     required bool isSmallScreen,
   }) {
-    final double verticalPadding = isSmallScreen ? 10 : 12;
-    final double horizontalPadding = isSmallScreen ? 10 : 12;
-    final double borderRadius = isSmallScreen ? 15 : 18;
-
-    return GestureDetector(
-      onTap: onTap,
-      child: SizedBox(
-        height: 55,
-        child: Container(
-          padding: EdgeInsets.symmetric(
-            vertical: verticalPadding,
-            horizontal: horizontalPadding,
-          ),
-          decoration: BoxDecoration(
-            gradient: isSelected
-                ? const LinearGradient(
-              begin: Alignment.bottomCenter,
-              end: Alignment.topCenter,
-              colors: [
-                Color(0xFF4285F4),
-                Color(0xFFEEF6FF),
-              ],
-              stops: [0.0, 0.9],
-            )
-                : null,
-            color: isSelected ? null : Colors.blue.shade50,
-            borderRadius: BorderRadius.circular(borderRadius),
-            border: Border.all(color: Colors.grey),
-          ),
-          child: Column(
-            children: [
-              const SizedBox(height: 5),
-              Text(
-                title,
-                style:  TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: ColorManager.black,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildInlineTimePicker(
-      {required TimeOfDay initialTime,
-        required Function(TimeOfDay) onTimeChanged,
-        required bool isSmallScreen}) {
+    final double itemExtent = isSmallScreen ? 40 : 50;
+    final double fontSize = 18;
     TimeOfDay tempTime = initialTime;
 
-    final double itemExtent = isSmallScreen ? 40 : 50;
-    final double fontSize = 20;
-    final double ampmFontSize = 20;
-
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 20),
-      child: Column(
+      key: key,
+      height: itemExtent * 3,
+      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+
+      child: Row(
         children: [
-          StatefulBuilder(
-            builder: (context, setInternalState) {
-              return Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  _buildTimeWheel(
-                    values: List.generate(
-                        12, (index) => (index + 1).toString().padLeft(2, '0')),
-                    initialValue: tempTime.hourOfPeriod - 1,
-                    onSelected: (index) {
-                      int selectedHour = index + 1;
-                      setInternalState(() {
-                        tempTime = TimeOfDay(
-                          hour: tempTime.period == DayPeriod.am
-                              ? (selectedHour == 12 ? 0 : selectedHour)
-                              : (selectedHour == 12 ? 12 : selectedHour + 12),
-                          minute: tempTime.minute,
-                        );
-                        onTimeChanged(tempTime);
-                      });
-                    },
-                    itemExtent: itemExtent,
-                    fontSize: fontSize,
-                    isSmallScreen: isSmallScreen,
-                  ),
-                  Text(':',
-                      style:
-                      TextStyle(fontSize: fontSize, fontWeight: FontWeight.bold)),
-                  _buildTimeWheel(
-                    values: List.generate(
-                        60, (index) => index.toString().padLeft(2, '0')),
-                    initialValue: tempTime.minute,
-                    onSelected: (index) {
-                      setInternalState(() {
-                        tempTime =
-                            TimeOfDay(hour: tempTime.hour, minute: index);
-                        onTimeChanged(tempTime);
-                      });
-                    },
-                    itemExtent: itemExtent,
-                    fontSize: fontSize,
-                    isSmallScreen: isSmallScreen,
-                  ),
-                  SizedBox(width: isSmallScreen ? 8 : 10),
-                  _buildTimeWheel(
-                    values: const ['AM', 'PM'],
-                    initialValue: tempTime.period == DayPeriod.am ? 0 : 1,
-                    onSelected: (index) {
-                      setInternalState(() {
-                        tempTime = TimeOfDay(
-                          hour: tempTime.hour +
-                              (index == 0 && tempTime.hour >= 12
-                                  ? -12
-                                  : (index == 1 && tempTime.hour < 12 ? 12 : 0)),
-                          minute: tempTime.minute,
-                        );
-                        onTimeChanged(tempTime);
-                      });
-                    },
-                    itemExtent: itemExtent,
-                    fontSize: ampmFontSize,
-                    isSmallScreen: isSmallScreen,
-                  ),
-                ],
-              );
-            },
+          Expanded(
+            flex: 2,
+            child: _TimeWheel(
+              values: List.generate(12, (i) => (i + 1).toString().padLeft(2, '0')),
+              initialValue: initialTime.hourOfPeriod - 1,
+              onSelected: (index) {
+                int selectedHour = index + 1;
+                tempTime = TimeOfDay(
+                  hour: tempTime.period == DayPeriod.am ? (selectedHour == 12 ? 0 : selectedHour) : (selectedHour == 12 ? 12 : selectedHour + 12),
+                  minute: tempTime.minute,
+                );
+                onTimeChanged(tempTime);
+              },
+              itemExtent: itemExtent,
+              fontSize: fontSize,
+            ),
+          ),
+          Expanded(
+            flex: 2,
+            child: _TimeWheel(
+              values: List.generate(60, (i) => i.toString().padLeft(2, '0')),
+              initialValue: initialTime.minute,
+              onSelected: (index) {
+                tempTime = TimeOfDay(hour: tempTime.hour, minute: index);
+                onTimeChanged(tempTime);
+              },
+              itemExtent: itemExtent,
+              fontSize: fontSize,
+            ),
+          ),
+          Expanded(
+            flex: 3,
+            child: _TimeWheel(
+              values: const ['AM', 'PM'],
+              initialValue: initialTime.period == DayPeriod.am ? 0 : 1,
+              onSelected: (index) {
+                int newHour = tempTime.hour;
+                if (index == 0 && tempTime.hour >= 12) newHour -= 12;
+                if (index == 1 && tempTime.hour < 12) newHour += 12;
+                tempTime = TimeOfDay(hour: newHour, minute: tempTime.minute);
+                onTimeChanged(tempTime);
+              },
+              itemExtent: itemExtent,
+              fontSize: fontSize,
+            ),
+          ),
+          const Expanded(
+            flex: 2,
+            child: Align(
+              alignment: Alignment.center,
+              child: Icon(Icons.check, color: Colors.blue, size: 24),
+            ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildTimeWheel({
-    required List<String> values,
-    required int initialValue,
-    required Function(int) onSelected,
-    required double itemExtent,
-    required double fontSize,
-    required bool isSmallScreen,
-  }) {
-    return SizedBox(
-      width: itemExtent * 1.5,
-      height: itemExtent * 3,
-      child: ListWheelScrollView.useDelegate(
-        controller: FixedExtentScrollController(initialItem: initialValue),
-        itemExtent: itemExtent,
-        perspective: 0.005,
-        diameterRatio: 1.2,
-        physics: const FixedExtentScrollPhysics(),
-        onSelectedItemChanged: onSelected,
-        childDelegate: ListWheelChildBuilderDelegate(
-          builder: (context, index) {
-            if (index < 0 || index >= values.length) {
-              return null;
-            }
-            return Center(
-              child: Text(
-                values[index],
-                style: TextStyle(
-                  fontSize: fontSize,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
-                ),
-              ),
-            );
-          },
-          childCount: values.length,
-        ),
       ),
     );
   }
 
   Widget _buildNoteSection(bool isSmallScreen) {
-    final double containerPadding = isSmallScreen ? 12 : 15;
-    final double borderRadius = isSmallScreen ? 12 : 15;
-    final double contentFontSize = isSmallScreen ? 13 : 14;
-
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(containerPadding),
-      decoration: BoxDecoration(
-        color: Colors.blue.shade50,
-        borderRadius: BorderRadius.circular(borderRadius),
-        border: Border.all(color: Colors.blue.shade200, width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.blue.shade100
-                .withOpacity(isSmallScreen ? 0.4 : 0.5),
-            offset: Offset(isSmallScreen ? 3 : 4, isSmallScreen ? 3 : 4),
-            blurRadius: isSmallScreen ? 8 : 10,
-            spreadRadius: isSmallScreen ? 0.5 : 1,
-          ),
-          BoxShadow(
-            color: Colors.white.withOpacity(isSmallScreen ? 0.4 : 0.5),
-            offset: Offset(isSmallScreen ? -3 : -4, isSmallScreen ? -3 : -4),
-            blurRadius: isSmallScreen ? 8 : 10,
-            spreadRadius: isSmallScreen ? 0.5 : 1,
-          ),
-        ],
-      ),
+      padding: const EdgeInsets.all(15),
+
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Note!',
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.bold,
-              color: Colors.black,
-            ),
-          ),
-          SizedBox(height: isSmallScreen ? 4 : 5),
+          const Text('Note!', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.black)),
+          const SizedBox(height: 5),
           Text(
-            'The Driver will only waits 15 minutes',
-            style: TextStyle(
-                fontSize: contentFontSize, color: Colors.grey.shade700),
-            softWrap: true,
+            'The driver will only wait for 15 minutes. After this grace period, the ride may be cancelled. Please be on time.',
+            style: TextStyle(fontSize: 13, color: Colors.grey.shade700, height: 1.4),
           ),
         ],
       ),
@@ -1015,17 +608,11 @@ class _SubscriptionPlanPrivateCarContentState
   }
 
   Widget _buildNextButton(bool isSmallScreen) {
-    final double horizontalPadding = isSmallScreen ? 40 : 50;
-    final double verticalPadding = isSmallScreen ? 12 : 15;
-    final double fontSize = isSmallScreen ? 16 : 18;
-    final double borderRadius = isSmallScreen ? 12 : 15;
-
-    final subscriptionPlanState = ref.read(subscriptionPlanProvider);
-
     return Center(
       child: ElevatedButton(
         onPressed: () {
           if (widget.onNext != null && _areAllFieldsValid()) {
+            final state = ref.read(subscriptionPlanProvider);
             widget.onNext!(
               pickUpAddress: _homeAddressController.text,
               pickUpLat: _pickUpLat,
@@ -1033,37 +620,104 @@ class _SubscriptionPlanPrivateCarContentState
               dropOffAddress: _dropOffLocationController.text,
               dropOffLat: _dropOffLat,
               dropOffLng: _dropOffLng,
-              pickUpTime: _formatTimeOfDay(subscriptionPlanState.pickUpTime),
-              dropOffTime: _formatTimeOfDay(subscriptionPlanState.dropOffTime),
+              pickUpTime: _formatTimeOfDay(state.pickUpTime),
+              dropOffTime: _formatTimeOfDay(state.dropOffTime),
               selectedDaysOfWeek: _formatSelectedDaysForOutput(),
               pickUpID: _pickUpID,
               dropOffID: _dropOffID,
-            );
-          } else {
-
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                  content: Text(
-                      'Please ensure all required fields are set.')),
             );
           }
         },
         style: ElevatedButton.styleFrom(
           backgroundColor: Colors.blue,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(borderRadius),
-          ),
-          padding: EdgeInsets.symmetric(
-              horizontal: horizontalPadding, vertical: verticalPadding),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          padding: const EdgeInsets.symmetric(horizontal: 50, vertical: 15),
         ),
-        child: Text(
-          'Next',
-          style: TextStyle(
-            fontSize: fontSize,
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
-          ),
-        ),
+        child: const Text('Next', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+      ),
+    );
+  }
+}
+
+class _TimeWheel extends StatefulWidget {
+  const _TimeWheel({
+    required this.values,
+    required this.initialValue,
+    required this.onSelected,
+    required this.itemExtent,
+    required this.fontSize,
+  });
+
+  final List<String> values;
+  final int initialValue;
+  final Function(int) onSelected;
+  final double itemExtent;
+  final double fontSize;
+
+  @override
+  State<_TimeWheel> createState() => _TimeWheelState();
+}
+
+class _TimeWheelState extends State<_TimeWheel> {
+  late int _selectedIndex;
+  late FixedExtentScrollController _scrollController;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedIndex = widget.initialValue;
+    _scrollController = FixedExtentScrollController(initialItem: _selectedIndex);
+  }
+
+  @override
+  void didUpdateWidget(covariant _TimeWheel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialValue != oldWidget.initialValue && widget.initialValue != _selectedIndex) {
+      if (_scrollController.hasClients) {
+        _scrollController.animateToItem(
+          widget.initialValue,
+          duration: const Duration(milliseconds: 400),
+          curve: Curves.easeInOut,
+        );
+      }
+      setState(() {
+        _selectedIndex = widget.initialValue;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListWheelScrollView.useDelegate(
+      controller: _scrollController,
+      itemExtent: widget.itemExtent,
+      perspective: 0.005,
+      diameterRatio: 1.2,
+      physics: const FixedExtentScrollPhysics(),
+      onSelectedItemChanged: (index) {
+        setState(() {
+          _selectedIndex = index;
+        });
+        widget.onSelected(index);
+      },
+      childDelegate: ListWheelChildBuilderDelegate(
+        builder: (context, index) {
+          if (index < 0 || index >= widget.values.length) return null;
+          final isSelected = index == _selectedIndex;
+          final style = TextStyle(
+            fontSize: widget.fontSize,
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+            color: isSelected ? Colors.black : Colors.grey.shade500,
+          );
+          return Center(child: Text(widget.values[index], style: style));
+        },
+        childCount: widget.values.length,
       ),
     );
   }

@@ -196,10 +196,10 @@ class _CancelledSubscriptionDetailsScreenState extends State<CancelledSubscripti
                     ),
 
                     // Subscription Date
-                    _buildDetailRow('Subscription Date', _formatDate(subscription.subscriptionDate), isMainDetail: true),
+                    _buildDetailRow('Subscription Date', _formatDate(subscription.subscriptionDate!), isMainDetail: true),
                     const SizedBox(height: 5),
 
-                    _buildDetailRow('Cancellation Date', _formatDate(subscription.subscriptionRenewalDate), isSubDetail: true),
+                    _buildDetailRow('Cancellation Date', _formatDate(subscription.subscriptionRenewalDate!), isSubDetail: true),
                     const SizedBox(height: 20),
 
                     const Divider(color: Colors.grey),

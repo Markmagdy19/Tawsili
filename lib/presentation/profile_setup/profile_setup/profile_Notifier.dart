@@ -8,13 +8,32 @@ import 'dart:io';
 
 import '../../../domain/models/user.dart';
 import '../../Authentication/Login/auth_service-login.dart';
+// Make sure this import path is correct and points to where addressListProvider is defined
+import '../../privateCar/PrivateCar_subscription/location-provider.dart';
+import '../../privateCar/PrivateCar_subscription/subscribe_plan_Private_car.dart';
 
-// Dio Provider (can be shared across multiple services)
 final dioProvider = Provider<Dio>((ref) {
-  return Dio(BaseOptions(
-    connectTimeout: const Duration(seconds: 30),
-    receiveTimeout: const Duration(seconds: 30),
+  final dio = Dio(BaseOptions(
+    connectTimeout: const Duration(seconds: 10),
+    receiveTimeout: const Duration(seconds: 10),
+    headers: {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+    },
   ));
+
+  dio.interceptors.add(
+    PrettyDioLogger(
+      requestHeader: true,
+      requestBody: true,
+      responseBody: true,
+      responseHeader: false,
+      error: true,
+      compact: false,
+    ),
+  );
+
+  return dio;
 });
 
 // UpdateApiService: Handles all API calls related to profile updates
@@ -67,10 +86,10 @@ class UpdateApiService {
 
     try {
       FormData formData = FormData.fromMap({
-        'first_name': firstName, // Changed from 'firstName' to 'first_name'
-        'last_name': lastName,   // Changed from 'lastName' to 'last_name'
+        'first_name': firstName,
+        'last_name': lastName,
         'email': email,
-        'phone': phone,          // Changed from 'phoneNumber' to 'phone'
+        'phone': phone,
         if (address != null && address.isNotEmpty) 'address': address,
         if (defaultPaymentMethod != null) 'defaultPaymentMethod': defaultPaymentMethod,
         if (gender != null && gender.isNotEmpty) 'gender': gender,
@@ -129,13 +148,49 @@ class UpdateApiService {
       throw 'An unexpected error occurred: $e';
     }
   }
+
+  // NEW: Method to update a specific address
+  Future<Response> updateAddress({
+    required String addressId,
+    String? label,
+    required String address,
+    required double latitude,
+    required double longitude,
+  }) async {
+    final token = await _getToken();
+    if (token == null) throw Exception('Authentication token not found.');
+
+    try {
+      _dio.options.headers['Authorization'] = 'Bearer $token';
+      final response = await _dio.put(
+        '${Constants.baseUrl1}/client/addresses/$addressId',
+        data: {
+          if (label != null) 'label': label,
+          'address': address,
+          'latitude': latitude,
+          'longitude': longitude,
+        },
+      );
+      return response;
+    } on DioException catch (e) {
+      debugPrint('Dio error in UpdateApiService (updateAddress): $e');
+      debugPrint('Response data: ${e.response?.data}');
+      if (e.response != null && e.response!.data != null && e.response!.data is Map && e.response!.data.containsKey('message')) {
+        throw e.response!.data['message'];
+      }
+      throw 'Failed to update address: ${e.message}';
+    } catch (e) {
+      debugPrint('General error in UpdateApiService (updateAddress): $e');
+      throw 'An unexpected error occurred: $e';
+    }
+  }
 }
 
-// ProfileUpdateState: Represents the state of a profile update operation
+
 class ProfileUpdateState {
   final bool isLoading;
   final String? errorMessage;
-  final String? successMessage; // This field is now correctly defined
+  final String? successMessage;
   final bool isSuccess;
   final int? statusCode;
   final String? statusMessage;
@@ -172,12 +227,11 @@ class ProfileUpdateState {
   }
 }
 
-
-
 class ProfileUpdateNotifier extends StateNotifier<ProfileUpdateState> {
   final UpdateApiService _updateApiService;
+  final Ref _ref;
 
-  ProfileUpdateNotifier(this._updateApiService) : super(ProfileUpdateState());
+  ProfileUpdateNotifier(this._updateApiService, this._ref) : super(ProfileUpdateState());
 
   Future<void> updateProfile({
     required String firstName,
@@ -192,7 +246,6 @@ class ProfileUpdateNotifier extends StateNotifier<ProfileUpdateState> {
     String? preferredLanguage,
     double? addressLat,
     double? addressLng,
-
   }) async {
     try {
       state = state.copyWith(isLoading: true, errorMessage: null, isSuccess: false, successMessage: null);
@@ -218,6 +271,10 @@ class ProfileUpdateNotifier extends StateNotifier<ProfileUpdateState> {
         statusMessage: response.statusMessage,
         responseData: response.data,
       );
+
+      if (address != null && address.isNotEmpty) {
+        _ref.invalidate(addressListProvider);
+      }
     } on DioException catch (e) {
       debugPrint('Dio error in ProfileUpdateNotifier: $e');
       debugPrint('Response data: ${e.response?.data}');
@@ -256,6 +313,8 @@ class ProfileUpdateNotifier extends StateNotifier<ProfileUpdateState> {
         statusMessage: response.statusMessage,
         responseData: response.data,
       );
+      // Invalidate the address list provider upon successful deletion
+      _ref.invalidate(addressListProvider);
     } on DioException catch (e) {
       debugPrint('Dio error in ProfileUpdateNotifier: $e');
       debugPrint('Response data: ${e.response?.data}');
@@ -281,7 +340,6 @@ class ProfileUpdateNotifier extends StateNotifier<ProfileUpdateState> {
     }
   }
 
-
   void resetState() {
     state = ProfileUpdateState();
   }
@@ -289,23 +347,18 @@ class ProfileUpdateNotifier extends StateNotifier<ProfileUpdateState> {
 
 // Riverpod Provider for UpdateApiService
 final updateApiServiceProvider = Provider<UpdateApiService>((ref) {
-  return UpdateApiService(ref.read(dioProviderr));
+  return UpdateApiService(ref.read(dioProvider));
 });
 
 // Riverpod Provider for ProfileUpdateNotifier
 final profileUpdateNotifierProvider = StateNotifierProvider<ProfileUpdateNotifier, ProfileUpdateState>((ref) {
   final updateApiService = ref.watch(updateApiServiceProvider);
-  return ProfileUpdateNotifier(updateApiService);
+  return ProfileUpdateNotifier(updateApiService, ref);
 });
 
-
-
-
+// ... The rest of your file (UserApiService, etc.) remains the same ...
 
 ////////////////////////////////////////////////////////////////
-
-
-
 
 class UserApiService {
   final Dio _dio;
@@ -332,14 +385,14 @@ class UserApiService {
     required String preferredLanguage,
   }) async {
     try {
-      final String? token = await _authService.getToken(); // Assuming you have a method to get the token
+      final String? token = await _authService.getToken();
       if (token == null) {
         throw Exception('Authentication token not found. Please log in again.');
       }
 
       FormData formData = FormData.fromMap({
         'enable_notifications': enableNotifications ? 1 : 0,
-        'preferred_lang': preferredLanguage, // Changed from 'preferred_language' to 'preferred_lang'
+        'preferred_lang': preferredLanguage,
       });
 
       if (profilePicture != null) {
@@ -361,7 +414,6 @@ class UserApiService {
       );
 
       if (response.statusCode == 200) {
-        // Assuming your API returns the updated user object
         return User.fromJson(response.data);
       } else {
         throw Exception('Failed to complete profile: ${response.statusCode} ${response.statusMessage}');
@@ -373,40 +425,49 @@ class UserApiService {
   }
 }
 
-final dioProviderr = Provider<Dio>((ref) {
-  final dio = Dio(BaseOptions(
-    connectTimeout: const Duration(seconds: 10),
-    receiveTimeout: const Duration(seconds: 10),
-    headers: {
-      'Content-Type': 'application/json',
-      'Accept': 'application/json',
-    },
-  ));
-
-  dio.interceptors.add(
-    PrettyDioLogger(
-      requestHeader: true,
-      requestBody: true,
-      responseBody: true,
-      responseHeader: false,
-      error: true,
-      compact: false,
-    ),
-  );
-
-  return dio;
-});
-
 final userApiServiceProvider = Provider<UserApiService>((ref) {
-  final dio = ref.read(dioProviderr);
+  final dio = ref.read(dioProvider);
   final authService = ref.read(authServiceProvider);
   return UserApiService(dio, authService);
 });
 
-// final userProfileProvider = FutureProvider<User>((ref) async {
-//   final userApiService = ref.read(userApiServiceProvider);
-//   return userApiService.fetchUserProfile();
-// }
-//
-//
-// );
+
+// NEW: Notifier specifically for editing a single address
+class EditAddressNotifier extends StateNotifier<AsyncValue<void>> {
+  final Ref _ref;
+  final UpdateApiService _apiService;
+
+  EditAddressNotifier(this._ref, this._apiService) : super(const AsyncData(null));
+
+  Future<void> updateAddress({
+    required String addressId,
+    required String newAddress,
+    required double newLat,
+    required double newLng,
+  }) async {
+    state = const AsyncLoading();
+    try {
+      await _apiService.updateAddress(
+        addressId: addressId,
+        address: newAddress,
+        latitude: newLat,
+        longitude: newLng,
+      );
+
+      // On success, invalidate the address list to force a refetch.
+      // This is the key to refreshing the UI on the previous screen.
+      _ref.invalidate(addressListProvider);
+
+      state = const AsyncData(null); // Set state back to idle/success
+    } catch (e, stack) {
+      state = AsyncError(e, stack);
+    }
+  }
+}
+
+// NEW: Provider for the new EditAddressNotifier
+final editAddressNotifierProvider =
+StateNotifierProvider<EditAddressNotifier, AsyncValue<void>>((ref) {
+  final apiService = ref.watch(updateApiServiceProvider);
+  return EditAddressNotifier(ref, apiService);
+});

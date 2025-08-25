@@ -105,12 +105,14 @@ final locationProvider = StateNotifierProvider<LocationNotifier, LocationState>(
 
 class Address {
   final int id;
+  final String? label;
   final String address;
   final double latitude;
   final double longitude;
 
   Address({
     required this.id,
+    this.label,
     required this.address,
     required this.latitude,
     required this.longitude,
@@ -129,6 +131,7 @@ class Address {
 
     return Address(
       id: json['id'],
+      label: json['label'],
       address: json['address'],
       latitude: parseValue(json['latitude']),
       longitude: parseValue(json['longitude']),

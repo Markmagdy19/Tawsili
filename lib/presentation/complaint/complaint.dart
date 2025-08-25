@@ -233,6 +233,7 @@ class _ComplaintSupportScreenState extends ConsumerState<ComplaintSupportScreen>
 
   Future<void> _initiateChatIfNeeded() async {
     if (_socketUrl == null || _socketChannel == null) {
+
       print('WebSocket not connected. Attempting to initiate chat...');
       try {
         final Map<String, String> chatData = await _messageService.initiateChat(_userName);
@@ -296,12 +297,12 @@ class _ComplaintSupportScreenState extends ConsumerState<ComplaintSupportScreen>
     try {
       await _initiateChatIfNeeded();
     } catch (e) {
-      return; // Exit if chat initiation failed
+      return;
     }
 
     final tempMessage = Message(
       text: text,
-      time: 'Sending...', // Placeholder time
+      time: 'Sending...',
       isSender: true,
       senderName: _userName,
     );

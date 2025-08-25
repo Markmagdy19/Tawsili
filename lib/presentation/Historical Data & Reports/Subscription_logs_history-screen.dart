@@ -1,6 +1,7 @@
 // Ride_logs_history_screen.dart
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart'; // Import Riverpod
 import 'package:tawsilii/presentation/Historical%20Data%20&%20Reports/subscription-details.dart';
 import '../resources/color_manager.dart';
 import '../resources/routes_manager.dart';
@@ -8,14 +9,16 @@ import 'dart:developer' as developer;
 
 import 'API_service-subscriptions.dart';
 
-class SubscriptionLogsHistoryScreen extends StatefulWidget {
+// Change from StatelessWidget to ConsumerStatefulWidget to use Riverpod
+class SubscriptionLogsHistoryScreen extends ConsumerStatefulWidget {
   const SubscriptionLogsHistoryScreen({super.key});
 
   @override
-  State<SubscriptionLogsHistoryScreen> createState() => _SubscriptionLogsHistoryScreenState();
+  ConsumerState<SubscriptionLogsHistoryScreen> createState() => _SubscriptionLogsHistoryScreenState();
 }
 
-class _SubscriptionLogsHistoryScreenState extends State<SubscriptionLogsHistoryScreen> {
+// Change State to ConsumerState
+class _SubscriptionLogsHistoryScreenState extends ConsumerState<SubscriptionLogsHistoryScreen> {
   late Future<List<subscriptionHistorie>> _rideLogsFuture; // Future to hold the API call result
 
   DateTime? _filterFromDate;
@@ -31,12 +34,17 @@ class _SubscriptionLogsHistoryScreenState extends State<SubscriptionLogsHistoryS
   }
 
   void _fetchSubscriptionLogs() {
+    // Get the SubscriptionApi instance from the provider using ref.read
+    final subscriptionApi = ref.read(subscriptionApiProvider);
+
     setState(() {
-      _rideLogsFuture = SubscriptionApi().getRideLogs(
+      // Correct the method name from getRideLogs to getSubscriptionLogs
+      _rideLogsFuture = subscriptionApi.getSubscriptionLogs(
         dateFrom: _filterFromDate,
         dateTo: _filterToDate,
         period: _filterPeriod,
-        serviceType: _filterServiceType,
+        // The API service does not support filtering by serviceType, so it's commented out
+        // serviceType: _filterServiceType,
       );
     });
   }
@@ -151,19 +159,20 @@ class _SubscriptionLogsHistoryScreenState extends State<SubscriptionLogsHistoryS
     );
   }
 
+  // Subscription_logs_history-screen.dart
+// ... other code
+
   Widget _buildRideLogItem(
       BuildContext context, {
-        required subscriptionHistorie log, // Receive the entire RideLog object
+        required subscriptionHistorie log,
       }) {
     Color statusColor = log.isCompleted ? ColorManager.blue : ColorManager.red;
     IconData statusIcon = log.isCompleted ? Icons.check_circle : Icons.cancel;
     Color containerColor = log.isCompleted ? ColorManager.BlueNotification : ColorManager.grey;
 
-    return InkWell( // Wrap the container with InkWell for tap detection
+    return InkWell(
       onTap: () {
-        // Navigate to the RideDetailsScreen when the item is tapped
         Navigator.push(
-
           context,
           MaterialPageRoute(
             builder: (context) => SubscriptionDetailsScreen(subscriptionLog: log),
@@ -184,7 +193,7 @@ class _SubscriptionLogsHistoryScreenState extends State<SubscriptionLogsHistoryS
             ),
           ],
         ),
-        height: 153, // Set container height to 153
+        height: 153,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -220,31 +229,28 @@ class _SubscriptionLogsHistoryScreenState extends State<SubscriptionLogsHistoryS
             const SizedBox(height: 8.0),
             Row(
               children: [
-                Expanded(
-                  child: Row(
-                    children: [
-                      Text(
-                        'Date_Time'.tr(),
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Colors.black,
-                          fontFamily: 'Poppins',
-                        ),
-                      ),
-                      const Spacer(), // Replaced SizedBox with Spacer
-                      Text(
-                        '${log.date} ${log.time}',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          fontFamily: 'Poppins',
-                          color: Colors.black87,
-                        ),
-                        overflow: TextOverflow.ellipsis, // Added ellipsis for potential overflow
-                      ),
-                    ],
+                Text(
+                  'Date_Time'.tr(),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Colors.black,
+                    fontFamily: 'Poppins',
+                  ),
+                ),
+                const Spacer(),
+                Expanded( // Wrap the Text widget with Expanded
+                  child: Text(
+                    '${log.date} ${log.time}',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      fontFamily: 'Poppins',
+                      color: Colors.black87,
+                    ),
+                    textAlign: TextAlign.right, // Align text to the right
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 8.0), // Added SizedBox for vertical spacing
+            const SizedBox(height: 8.0),
             Row(
               children: [
                 Expanded(

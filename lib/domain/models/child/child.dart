@@ -5,13 +5,15 @@ part 'child.g.dart';
 @JsonSerializable()
 class Child {
   final String? name;
+  @JsonKey(name: 'school_name')
   final String? schoolName;
+  @JsonKey(name: 'profile_picture')
   final String? profilePicture;
 
   Child({
     this.name,
-     this.schoolName,
-     this.profilePicture,
+    this.schoolName,
+    this.profilePicture,
   });
 
   factory Child.fromJson(Map<String, dynamic> json) =>

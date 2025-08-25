@@ -1,15 +1,28 @@
 import 'package:dio/dio.dart';
 import 'package:intl/intl.dart';
-import 'package:shared_preferences/shared_preferences.dart'; // Import SharedPreferences
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../app/constants.dart';
-import 'package:pretty_dio_logger/pretty_dio_logger.dart'; // Added PrettyDioLogger import
+import 'package:pretty_dio_logger/pretty_dio_logger.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/material.dart';
+
+import '../resources/language/language_notifier.dart';
+
+// Create a Riverpod provider for the API service
+final subscriptionApiProvider = Provider<SubscriptionApi>((ref) {
+  return SubscriptionApi(ref);
+});
+
+// API_service-subscriptions.dart
+// ... (existing imports and classes)
 
 class subscriptionHistorie {
   final String planId;
-  final String date;
-  final String time; // This is essentially pickUpTime
-  final String pickupLocation;
+  final String serviceType;
   final String status;
+  final String date;
+  final String time;
+  final String pickupLocation;
   final bool isCompleted;
   final String? dropOffLocation;
   final String? pickUpTime;
@@ -20,17 +33,16 @@ class subscriptionHistorie {
   final String? carDetails;
   final String? driverNotes;
   final String? complaints;
-  final String? renewalDate; // Added renewalDate
-  final List<String>? selectedDays; // Added selectedDays
-  final double? paidAmount; // Added paidAmount
+  final String? renewalDate;
+  final List<String>? selectedDays;
+  final double? paidAmount;
 
   subscriptionHistorie({
+    required this.serviceType,
     required this.planId,
     required this.date,
     required this.time,
     required this.pickupLocation,
-    required this.status,
-    required this.isCompleted,
     this.dropOffLocation,
     this.pickUpTime,
     this.dropOffTime,
@@ -40,137 +52,80 @@ class subscriptionHistorie {
     this.carDetails,
     this.driverNotes,
     this.complaints,
-    this.renewalDate, // Included in constructor
-    this.selectedDays, // Included in constructor
-    this.paidAmount,   // Included in constructor
+    this.renewalDate,
+    this.selectedDays,
+    this.paidAmount,
+    required this.status,
+    this.isCompleted = false,
   });
 
   factory subscriptionHistorie.fromJson(Map<String, dynamic> json) {
-    // Parse date and time from 'subscription_date'
-    DateTime subscriptionDateTime = DateTime.parse(json['subscription_date']);
-    String formattedDate = DateFormat('MMMM d, yyyy').format(subscriptionDateTime); // e.g., June 11, 2025
-    String formattedTime = DateFormat('h:mm a').format(subscriptionDateTime); // e.g., 8:30 AM
+    String serviceType = json['service_type'];
+    String pickupLocation;
+    String time;
+    String? dropOffLocation;
+    String? pickUpTime;
+    String? dropOffTime;
+    List<String>? selectedDays;
 
-    String? renewalDateFormatted;
-    if (json['renewal_date'] != null) {
-      try {
-        DateTime renewalDateTime = DateTime.parse(json['renewal_date']);
-        renewalDateFormatted = DateFormat('MMMM d, yyyy').format(renewalDateTime);
-      } catch (e) {
-        // Handle parsing error if renewal_date is not in expected format
-        renewalDateFormatted = null;
-      }
-    }
-
-    String pickupLoc = 'N/A';
-    String? dropOffLoc;
-    if (json['addresses'] != null && json['addresses'] is List) {
-      if (json['addresses'].isNotEmpty) {
-        pickupLoc = json['addresses'][0]['address'] ?? 'N/A';
-      }
-      if (json['addresses'].length > 1) {
-        dropOffLoc = json['addresses'][1]['address'] ?? null;
-      }
-    }
-
-    String logStatus = 'Pending'; // Default
-    bool logIsCompleted = false; // Default
-
-    if (json.containsKey('status')) {
-      logStatus = json['status'] ?? 'Unknown';
-      logIsCompleted = (logStatus.toLowerCase() == 'completed' || logStatus.toLowerCase() == 'finished'); // More robust check
-    }
-    // If API provides a direct 'is_completed' field, prioritize it
-    if (json.containsKey('is_completed') && json['is_completed'] is bool) {
-      logIsCompleted = json['is_completed'];
-    }
-
-    // Extract Driver Details
-    String? driverName;
-    String? driverPictureUrl;
-    if (json['driver'] != null && json['driver'] is Map) {
-      driverName = json['driver']['name'] as String?;
-      driverPictureUrl = json['driver']['profile_picture_url'] as String?;
-    }
-
-    // Extract Car Details
-    String? carPlate;
-    String? carDetails;
-    if (json['car'] != null && json['car'] is Map) {
-      carPlate = json['car']['plate_number'] as String?;
-      String? make = json['car']['make'] as String?;
-      String? model = json['car']['model'] as String?;
-      String? color = json['car']['color'] as String?;
-      carDetails = [color, make, model].whereType<String>().join(' ');
-      if (carDetails.trim().isEmpty) carDetails = null;
-    }
-
-    // Extract other optional fields
-    String? driverNotes = json['driver_notes'] as String?;
-    String? complaints = json['user_complaints'] as String?; // Assuming this field name
-
-    // Drop-off time could be a separate field in JSON
-    String? apiDropOffTime = json['dropoff_date_time'] != null
-        ? DateFormat('h:mm a').format(DateTime.parse(json['dropoff_date_time']))
-        : null;
-
-    // Extract selected days
-    List<String>? selectedDaysList;
-    if (json['selected_days'] != null && json['selected_days'] is List) {
-      selectedDaysList = List<String>.from(json['selected_days']);
-    }
-
-    // Extract paid amount
-    double? paidAmountValue;
-    if (json['paid_amount'] != null) {
-      if (json['paid_amount'] is num) {
-        paidAmountValue = json['paid_amount'].toDouble();
-      } else if (json['paid_amount'] is String) {
-        paidAmountValue = double.tryParse(json['paid_amount']);
-      }
+    if (serviceType == 'university') {
+      pickupLocation = json['departure_route']['points'][0]['address'];
+      time = json['departure_route']['schedule'].values.first;
+      dropOffLocation = json['return_route']?['points']?[0]['address'];
+      pickUpTime = json['departure_route']?['schedule']?.values.first;
+      dropOffTime = json['return_route']?['schedule']?.values.first;
+      selectedDays = (json['departure_route']?['schedule'] as Map?)?.keys.toList().cast<String>();
+    } else { // 'car' service type
+      pickupLocation = json['addresses'][0]['address'];
+      time = json['time'][0]['time'];
+      dropOffLocation = json['addresses']?[1]['address'];
+      pickUpTime = json['time']?[0]['time'];
+      dropOffTime = json['time']?[1]['time'];
+      selectedDays = (json['weekdays'] as List?)?.cast<String>();
     }
 
     return subscriptionHistorie(
-      planId: 'P.C. Plan # ID ${json['code'] ?? 'N/A'}', // Construct planId from 'code'
-      date: formattedDate,
-      time: formattedTime, // This is pickup time as per previous logic
-      pickupLocation: pickupLoc,
-      status: logStatus,
-      isCompleted: logIsCompleted,
-      dropOffLocation: dropOffLoc,
-      pickUpTime: formattedTime, // Using the same formattedTime as 'time'
-      dropOffTime: apiDropOffTime, // Assuming a 'dropoff_date_time' field
-      driverName: driverName,
-      driverPictureUrl: driverPictureUrl,
-      carPlate: carPlate,
-      carDetails: carDetails,
-      driverNotes: driverNotes,
-      complaints: complaints,
-      renewalDate: renewalDateFormatted, // Assign parsed renewal date
-      selectedDays: selectedDaysList,   // Assign parsed selected days
-      paidAmount: paidAmountValue,     // Assign parsed paid amount
+      planId: json['code'] as String,
+      serviceType: serviceType,
+      status: json['status'] as String,
+      date: json['subscription_date'] as String,
+      time: time,
+      pickupLocation: pickupLocation,
+      isCompleted: false, // You might want to derive this from the status
+      dropOffLocation: dropOffLocation,
+      pickUpTime: pickUpTime,
+      dropOffTime: dropOffTime,
+      renewalDate: json['subscription_renewal_date'] as String?,
+      selectedDays: selectedDays,
+      paidAmount: (json['total'] as num?)?.toDouble(),
+      // The rest of the nullable fields are not available in the provided log, so they will be null.
+      driverName: null,
+      driverPictureUrl: null,
+      carPlate: null,
+      carDetails: null,
+      driverNotes: null,
+      complaints: null,
     );
   }
 }
 
-
-///////////////////////////////////////////////////////////
-
-
-
+// Renamed from 'SubscriptionApi' to 'SubscriptionApi' and no longer a widget
 class SubscriptionApi {
-  // Initialize Dio instance with BaseOptions for headers and redirect handling
-  final Dio _dio = Dio(
-    BaseOptions(
-      followRedirects: true,
-      maxRedirects: 5,
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      },
-    ),
-  )
-    ..interceptors.add(PrettyDioLogger( // Pretty Dio Logger added here
+  final Ref _ref;
+  late final Dio _dio;
+  static const String _tokenKey = 'client_token';
+
+  SubscriptionApi(this._ref) {
+    _dio = Dio(
+      BaseOptions(
+        followRedirects: true,
+        maxRedirects: 5,
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+      ),
+    )..interceptors.add(PrettyDioLogger(
       requestHeader: true,
       requestBody: true,
       responseBody: true,
@@ -179,30 +134,18 @@ class SubscriptionApi {
       compact: true,
       maxWidth: 90,
     ));
+  }
 
-  static const String _tokenKey = 'client_token'; // Key for the client token
-
-  // Helper method to retrieve the token
   Future<String?> _getToken() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(_tokenKey);
   }
 
-  // A simple mapping from service type string to ID (YOU NEED TO VERIFY THESE IDs WITH YOUR BACKEND)
-  final Map<String, int> _serviceTypeToIdMap = {
-    'Private Car': 1, // Example ID
-    'University Bus': 2, // Example ID
-    'School Bus': 3, // Example ID
-    // Add other service types as needed
-  };
-
-  Future<List<subscriptionHistorie>> getRideLogs({
+  Future<List<subscriptionHistorie>> getSubscriptionLogs({
     DateTime? dateFrom,
     DateTime? dateTo,
-    String? serviceType,
     String? period,
   }) async {
-    // Prepare query parameters
     Map<String, dynamic> queryParams = {};
 
     if (period != null) {
@@ -224,7 +167,6 @@ class SubscriptionApi {
       dateTo = endDate;
     }
 
-    // Add date range parameters if provided
     if (dateFrom != null) {
       queryParams['date_from'] = DateFormat('yyyy-MM-dd').format(dateFrom);
     }
@@ -232,9 +174,7 @@ class SubscriptionApi {
       queryParams['date_to'] = DateFormat('yyyy-MM-dd').format(dateTo);
     }
 
-    if (serviceType != null && _serviceTypeToIdMap.containsKey(serviceType)) {
-      queryParams['service_type_id'] = _serviceTypeToIdMap[serviceType];
-    }
+    queryParams['page'] = 1;
 
     final token = await _getToken();
     if (token == null || token.isEmpty) {
@@ -242,45 +182,39 @@ class SubscriptionApi {
     }
 
     try {
-      // The Dio library automatically appends the queryParameters to the URL.
-      // So, you should remove the hardcoded query parameters from the URL string.
+      // Get the current locale from the provider
+      final locale = _ref.read(localeProvider);
+      final languageCode = locale.languageCode;
+
       final response = await _dio.get(
         '${Constants.baseUrl1}/client/subscriptions/history',
         queryParameters: queryParams,
         options: Options(
           headers: {
             'Authorization': 'Bearer $token',
+            'Accept-Language': languageCode, // Set the language header
           },
         ),
       );
 
       if (response.statusCode == 200) {
         final Map<String, dynamic> responseBody = response.data;
-
-        if (responseBody.containsKey('data') &&
-            responseBody['data'].containsKey('subscriptions')) {
-          final List<
-              dynamic> subscriptionsData = responseBody['data']['subscriptions'];
-          return subscriptionsData.map((json) =>
-              subscriptionHistorie.fromJson(json)).toList();
+        if (responseBody.containsKey('data') && responseBody['data'].containsKey('subscriptions')) {
+          final List<dynamic> subscriptionsData = responseBody['data']['subscriptions'];
+          return subscriptionsData.map((json) => subscriptionHistorie.fromJson(json)).toList();
         } else {
-          throw Exception(
-              'API response structure is unexpected: Missing "data" or "subscriptions" key.');
+          throw Exception('API response structure is unexpected: Missing "data" or "subscriptions" key.');
         }
       } else {
-        throw Exception('Failed to load ride logs: ${response.statusCode}');
+        throw Exception('Failed to load subscriptions: ${response.statusCode}');
       }
     } on DioException catch (e) {
       if (e.response != null) {
-        print('Dio error: ${e.response?.statusCode} - ${e.response
-            ?.statusMessage}');
         throw Exception('Server error: ${e.response?.statusMessage}');
       } else {
-        print('Dio error: ${e.message}');
         throw Exception('Network error: ${e.message}');
       }
     } catch (e) {
-      print('An unexpected error occurred: $e');
       throw Exception('An unexpected error occurred: $e');
     }
   }

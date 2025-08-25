@@ -129,8 +129,9 @@ class _FinalConfirmationContentState extends State<FinalConfirmationContent> {
                 ),
                 _buildSubscriptionDetailsSection(
                   subscription.code,
-                  _formatDate(subscription.subscriptionDate),
-                  _formatDate(subscription.subscriptionRenewalDate),
+                  // Corrected code to handle null dates
+                  subscription.subscriptionDate != null ? _formatDate(subscription.subscriptionDate!) : 'N/A',
+                  subscription.subscriptionRenewalDate != null ? _formatDate(subscription.subscriptionRenewalDate!) : 'N/A',
                 ),
 
                 const Divider(
@@ -470,9 +471,9 @@ class _FinalConfirmationContentState extends State<FinalConfirmationContent> {
           const Spacer(), // This pushes the next widget to the end
           Text(
             value, // The time value is pushed to the right
-            style: const TextStyle(
+            style:  TextStyle(
               fontSize: 14,
-              color: Colors.black,
+              color: ColorManager.black,
               fontWeight: FontWeight.normal,
             ),
           ),

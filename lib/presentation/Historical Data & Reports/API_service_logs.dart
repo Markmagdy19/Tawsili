@@ -3,11 +3,23 @@ import 'package:intl/intl.dart';
 import '../../app/constants.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../resources/language/language_notifier.dart';
+
+// The provider for the API service instance
+final rideLogsApiProvider = Provider<RideLogsApi>((ref) {
+  // Pass the ref to the API class to allow it to read other providers
+  return RideLogsApi(ref);
+});
 
 class RideLog {
   final String planId;
   final String date;
   final String time;
+  final String rawDate;
+  final String serviceType;
+  final String? routeName;
   final String pickupLocation;
   final String status;
   final bool isCompleted;
@@ -22,9 +34,12 @@ class RideLog {
   final String? complaints;
 
   RideLog({
+    this.routeName,
+    required this.serviceType,
     required this.planId,
     required this.date,
     required this.time,
+    required this.rawDate,
     required this.pickupLocation,
     required this.status,
     required this.isCompleted,
@@ -71,10 +86,13 @@ class RideLog {
     }
 
     return RideLog(
-      planId: 'P.C. Plan # ID ${json['subscription_code'] ?? 'N/A'}',
+      routeName: json['route_name'] ?? 'N/A',
+      planId: '${json['subscription_code'] ?? 'N/A'}',
       date: formattedDate,
       time: formattedTime,
+      rawDate: json['ride_date'],
       pickupLocation: pickupLoc,
+      serviceType: json['service_type'] ?? 'N/A',
       status: logStatus,
       isCompleted: logIsCompleted,
       dropOffLocation: dropOffLoc,
@@ -90,26 +108,10 @@ class RideLog {
   }
 }
 
+// This class handles the API calls and is no longer a widget.
 class RideLogsApi {
-  final Dio _dio = Dio(
-    BaseOptions(
-      followRedirects: true,
-      maxRedirects: 5,
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        'Accept-Language': 'en'
-      },
-    ),
-  )..interceptors.add(PrettyDioLogger(
-    requestHeader: true,
-    requestBody: true,
-    responseBody: true,
-    responseHeader: false,
-    error: true,
-    compact: true,
-    maxWidth: 90,
-  ));
+  final Ref _ref;
+  late final Dio _dio;
   static const String _tokenKey = 'client_token';
 
   final Map<String, int> _serviceTypeToIdMap = {
@@ -117,6 +119,33 @@ class RideLogsApi {
     'University Bus': 2,
     'School Bus': 3,
   };
+
+  // Constructor now takes a Ref to read providers
+  RideLogsApi(this._ref) {
+    _dio = Dio(
+      BaseOptions(
+        followRedirects: true,
+        maxRedirects: 5,
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+      ),
+    )..interceptors.add(PrettyDioLogger(
+      requestHeader: true,
+      requestBody: true,
+      responseBody: true,
+      responseHeader: false,
+      error: true,
+      compact: true,
+      maxWidth: 90,
+    ));
+  }
+
+  Future<String?> _getToken() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_tokenKey);
+  }
 
   Future<List<RideLog>> getRideLogs({
     DateTime? dateFrom,
@@ -156,15 +185,7 @@ class RideLogsApi {
       queryParams['service_type_id'] = _serviceTypeToIdMap[serviceType];
     }
 
-    // Always add the page parameter
     queryParams['page'] = 1;
-
-
-    Future<String?> _getToken() async {
-      final prefs = await SharedPreferences.getInstance();
-      return prefs.getString(_tokenKey);
-    }
-
 
     final token = await _getToken();
     if (token == null || token.isEmpty) {
@@ -172,6 +193,9 @@ class RideLogsApi {
     }
 
     try {
+      // Get the current locale from the provider using the injected Ref
+      final locale = _ref.read(localeProvider);
+      final languageCode = locale.languageCode;
 
       final response = await _dio.get(
         '${Constants.baseUrl1}/client/subscriptions/rides/history',
@@ -179,12 +203,10 @@ class RideLogsApi {
         options: Options(
           headers: {
             'Authorization': 'Bearer $token',
-            'Accept-Language': 'en'
+            'Accept-Language': languageCode,
           },
         ),
-
       );
-
 
       if (response.statusCode == 200) {
         final Map<String, dynamic> responseBody = response.data;
@@ -199,38 +221,31 @@ class RideLogsApi {
       }
     } on DioException catch (e) {
       if (e.response != null) {
-        print('Dio error: ${e.response?.statusCode} - ${e.response?.statusMessage}');
         throw Exception('Server error: ${e.response?.statusMessage}');
       } else {
-        print('Dio error: ${e.message}');
         throw Exception('Network error: ${e.message}');
       }
     } catch (e) {
-      print('An unexpected error occurred: $e');
       throw Exception('An unexpected error occurred: $e');
     }
   }
 
-
   Future<RideLog> getRideDetails(String rideId) async {
-    Future<String?> getToken() async {
-      final prefs = await SharedPreferences.getInstance();
-      return prefs.getString(_tokenKey);
-    }
-
-    final token = await getToken();
+    final token = await _getToken();
     if (token == null || token.isEmpty) {
       throw Exception('Authentication token not found. Please log in.');
     }
 
     try {
+      final locale = _ref.read(localeProvider);
+      final languageCode = locale.languageCode;
+
       final response = await _dio.get(
         '${Constants.baseUrl1}/client/subscriptions/ride/$rideId?service_type=car',
         options: Options(
           headers: {
             'Authorization': 'Bearer $token',
-            'Accept-Language': 'en'
-
+            'Accept-Language': languageCode,
           },
         ),
       );
@@ -247,14 +262,11 @@ class RideLogsApi {
       }
     } on DioException catch (e) {
       if (e.response != null) {
-        print('Dio error: ${e.response?.statusCode} - ${e.response?.statusMessage}');
         throw Exception('Server error: ${e.response?.statusMessage}');
       } else {
-        print('Dio error: ${e.message}');
         throw Exception('Network error: ${e.message}');
       }
     } catch (e) {
-      print('An unexpected error occurred: $e');
       throw Exception('An unexpected error occurred: $e');
     }
   }

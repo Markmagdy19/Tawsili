@@ -82,13 +82,14 @@ class SchoolBusTrackingScreen extends ConsumerWidget {
     // Extract data from the subscription map
     final childFullName = subscription['child']['name'] ?? 'N/A';
     final subscriptionId = subscription['code'] ?? 'N/A';
+    final List<dynamic> upcomingRides = subscription['rides'] ?? [];
 
     return InkWell(
       onTap: () {
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => SchoolBusTrackingSubscription(subscription: subscription),
+            builder: (context) => SchoolBusTrackingSubscription(subscription: subscription,),
           ),
         );
       },

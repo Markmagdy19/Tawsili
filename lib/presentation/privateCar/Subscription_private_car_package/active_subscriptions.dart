@@ -42,25 +42,25 @@ class _ActivePrivateCarSubscriptionState
     super.initState();
     _apiService = ApiServices(Dio());
     _fetchUpcomingRides();
-    _fetchAvailableTimes();
+    // _fetchAvailableTimes();
   }
 
-  Future<void> _fetchAvailableTimes() async {
-    try {
-      final times = await _apiService
-          .fetchPrivRideDetails(widget.subscriptionCode);
-      if (mounted) {
-        setState(() {
-          _availableTimes = times;
-          if (times.isNotEmpty) {
-            _selectedRescheduleTime = times.first;
-          }
-        });
-      }
-    } catch (e) {
-      debugPrint('Error fetching available times: $e');
-    }
-  }
+  // Future<void> _fetchAvailableTimes() async {
+  //   try {
+  //     final times = await _apiService
+  //         .fetchPrivRideDetails(widget.subscriptionCode);
+  //     if (mounted) {
+  //       setState(() {
+  //         _availableTimes = times;
+  //         if (times.isNotEmpty) {
+  //           _selectedRescheduleTime = times.first;
+  //         }
+  //       });
+  //     }
+  //   } catch (e) {
+  //     debugPrint('Error fetching available times: $e');
+  //   }
+  // }
 
   Future<void> _fetchUpcomingRides() async {
     setState(() {

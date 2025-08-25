@@ -1,20 +1,22 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:pretty_dio_logger/pretty_dio_logger.dart'; // Import PrettyDioLogger
+import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 
 import '../../app/constants.dart';
 import '../../domain/models/school_bus_subscription/subscription.dart';
+import '../resources/language/language_notifier.dart';
 
 final dioProvider = Provider((ref) => Dio(
   BaseOptions(
     baseUrl: Constants.baseUrl1,
     followRedirects: true,
     maxRedirects: 5,
-    connectTimeout: const Duration(seconds: 30), // Set connect timeout to 30 seconds
-    receiveTimeout: const Duration(seconds: 30), // Set receive timeout to 30 seconds
-    sendTimeout: const Duration(seconds: 30),    // Set send timeout to 30 seconds
+    connectTimeout: const Duration(seconds: 30),
+    receiveTimeout: const Duration(seconds: 30),
+    sendTimeout: const Duration(seconds: 30),
     headers: {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
@@ -32,7 +34,7 @@ final dioProvider = Provider((ref) => Dio(
 
 final subscriptionCodeProvider =
 StateNotifierProvider<SubscriptionCodeNotifier, SubscriptionCodeState>(
-      (ref) => SubscriptionCodeNotifier(ref.read(dioProvider)),
+      (ref) => SubscriptionCodeNotifier(ref.read(dioProvider), ref),
 );
 
 class SubscriptionCodeState {
@@ -69,16 +71,16 @@ class SubscriptionCodeState {
 
 class SubscriptionCodeNotifier extends StateNotifier<SubscriptionCodeState> {
   final Dio _dio;
+  final Ref _ref;
 
-  static const String _tokenKey = 'client_token'; // Key for the client token
+  static const String _tokenKey = 'client_token';
 
-  // Helper method to retrieve the token
   Future<String?> _getToken() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(_tokenKey);
   }
 
-  SubscriptionCodeNotifier(this._dio) : super(SubscriptionCodeState());
+  SubscriptionCodeNotifier(this._dio, this._ref) : super(SubscriptionCodeState());
 
   Future<void> submitCode(String code) async {
     state = state.copyWith(isLoading: true, error: null, responseMessage: null);
@@ -93,6 +95,9 @@ class SubscriptionCodeNotifier extends StateNotifier<SubscriptionCodeState> {
       return;
     }
 
+    final currentLocale = _ref.read(localeProvider);
+    final languageCode = currentLocale.languageCode;
+
     try {
       final response = await _dio.post(
         "${Constants.baseUrl1}/client/subscriptions/school/submit",
@@ -100,6 +105,7 @@ class SubscriptionCodeNotifier extends StateNotifier<SubscriptionCodeState> {
         options: Options(
           headers: {
             'Authorization': 'Bearer $token',
+            'Accept-Language': languageCode,
           },
         ),
       );
@@ -132,7 +138,7 @@ class SubscriptionCodeNotifier extends StateNotifier<SubscriptionCodeState> {
           subscriptionDetails: null,
         );
       }
-    } on DioError catch (e) {
+    } on DioException catch (e) {
       String errorMessage = "An error occurred. Please try again.";
       if (e.response != null) {
         errorMessage = e.response?.data['message'] ??
@@ -157,11 +163,59 @@ class SubscriptionCodeNotifier extends StateNotifier<SubscriptionCodeState> {
       );
     }
   }
+  ///////////////////////////////////////////////////////////////////////////////////
 
 
-////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 
+
+  Future<Subscription> fetchSubscriptionDetails(String schoolID) async {
+    final token = await _getToken();
+    if (token == null || token.isEmpty) {
+      throw Exception('Authentication token not found. Please log in.');
+    }
+
+    final currentLocale = _ref.read(localeProvider);
+    final languageCode = currentLocale.languageCode;
+
+    try {
+      final response = await _dio.get(
+        '${Constants.baseUrl1}/client/subscriptions/school/$schoolID',
+        options: Options(
+          headers: {'Authorization': 'Bearer $token', 'Accept-language': languageCode},
+        ),
+      );
+
+      if (response.statusCode == 200) {
+        final jsonResponse = response.data;
+        if (jsonResponse['data'] != null) {
+          return Subscription.fromJson(jsonResponse['data']);
+        } else {
+          throw Exception('Subscription data is null.');
+        }
+      } else {
+        throw Exception(
+            'Failed to load subscription details: ${response.statusCode}');
+      }
+    } catch (e) {
+      throw Exception('Failed to load subscription details: $e');
+    }
+  }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+//////////////////////////////////////////////////////////////////////////////////////////
   Future<bool> verifySubscriptionCode(String code) async {
     final token = await _getToken();
     if (token == null || token.isEmpty) {
@@ -172,6 +226,9 @@ class SubscriptionCodeNotifier extends StateNotifier<SubscriptionCodeState> {
       return false;
     }
 
+    final currentLocale = _ref.read(localeProvider);
+    final languageCode = currentLocale.languageCode;
+
     try {
       final response = await _dio.post(
         '${Constants.baseUrl1}/client/subscriptions/school/submit',
@@ -179,6 +236,7 @@ class SubscriptionCodeNotifier extends StateNotifier<SubscriptionCodeState> {
         options: Options(
           headers: {
             'Authorization': 'Bearer $token',
+            'Accept-Language': languageCode,
           },
         ),
       );
@@ -202,7 +260,7 @@ class SubscriptionCodeNotifier extends StateNotifier<SubscriptionCodeState> {
         );
         return false;
       }
-    } on DioError catch (e) {
+    } on DioException catch (e) {
       String errorMessage = "Network or server error.";
       if (e.response != null) {
         errorMessage = e.response?.data['message'] ??
@@ -227,9 +285,6 @@ class SubscriptionCodeNotifier extends StateNotifier<SubscriptionCodeState> {
       return false;
     }
   }
-
-
-  ///////////////////////////////////////////////////////
 
 
   Future<void> onSubmit(String userCode, BuildContext context,
@@ -263,8 +318,6 @@ class SubscriptionCodeNotifier extends StateNotifier<SubscriptionCodeState> {
   }
 
 
-///////////////////////////////////////////////////////////////////////////////
-
   final String _activeSubscriptionsEndpoint = '${Constants.baseUrl1}/client/subscriptions/school';
 
 
@@ -274,12 +327,16 @@ class SubscriptionCodeNotifier extends StateNotifier<SubscriptionCodeState> {
       throw Exception('Authentication token not found. Please log in.');
     }
 
+    final currentLocale = _ref.read(localeProvider);
+    final languageCode = currentLocale.languageCode;
+
     try {
       final response = await _dio.get(
         _activeSubscriptionsEndpoint,
         options: Options(
           headers: {
             'Authorization': 'Bearer $token',
+            'Accept-Language': languageCode,
           },
         ),
       );
@@ -294,13 +351,110 @@ class SubscriptionCodeNotifier extends StateNotifier<SubscriptionCodeState> {
         );
       }
     } on DioException catch (e) {
-      // Handle errors
       rethrow;
     }
   }
-//////////////////////////////////////////////////////////////////
+
+  // New method to handle ride cancellation
+  Future<void> cancelSchoolBusRide(int rideId) async {
+    state = state.copyWith(isLoading: true, error: null);
+    final token = await _getToken();
+    if (token == null || token.isEmpty) {
+      state = state.copyWith(
+        isLoading: false,
+        error: 'Authentication token not found. Please log in.',
+      );
+      return;
+    }
+    final currentLocale = _ref.read(localeProvider);
+    final languageCode = currentLocale.languageCode;
+    try {
+      final response = await _dio.post(
+        '${Constants.baseUrl1}/client/cancel-ride/$rideId',
+        options: Options(
+          headers: {
+            'Authorization': 'Bearer $token',
+            'Accept-Language': languageCode,
+          },
+        ),
+      );
+      if (response.statusCode == 200) {
+        state = state.copyWith(isLoading: false, isSuccess: true);
+      } else {
+        state = state.copyWith(
+          isLoading: false,
+          isSuccess: false,
+          error: response.data['message'] ?? 'Failed to cancel the ride.',
+        );
+      }
+    } on DioException catch (e) {
+      state = state.copyWith(
+        isLoading: false,
+        isSuccess: false,
+        error: e.response?.data['message'] ?? 'Network error.',
+      );
+    } catch (e) {
+      state = state.copyWith(
+        isLoading: false,
+        isSuccess: false,
+        error: 'An unexpected error occurred.',
+      );
+    }
+  }
+
+  ////////////////////////////////////////////////////////////
+
+
+  Future<List<Map<String, dynamic>>> fetchUpcomingRides(
+      String subscriptionId) async {
+    final token = await _getToken();
+    if (token == null || token.isEmpty) {
+      throw Exception('Authentication token not found. Please log in.');
+    }
+
+    final now = DateTime.now();
+    final formattedDate = DateFormat('yyyy-MM-dd HH:mm:ss').format(now);
+    final String upcomingRidesEndpoint =
+        '${Constants.baseUrl1}/client/subscriptions/school/rides/$subscriptionId/upcoming?current_date=$formattedDate';
+
+    try {
+      final response = await _dio.get(
+        upcomingRidesEndpoint,
+        options: Options(
+          headers: {'Authorization': 'Bearer $token'},
+        ),
+      );
+
+      if (response.statusCode == 200) {
+        final Map<String, dynamic> responseData = response.data;
+        // Check for a success status and presence of data
+        if (responseData['status'] == true && responseData['data'] != null) {
+          final List<dynamic>? rides = responseData['data']['upcoming_rides'];
+          if (rides != null && rides.isNotEmpty) {
+            return List<Map<String, dynamic>>.from(rides);
+          }
+        }
+        // Return an empty list if status is false or no rides are found
+        return [];
+      } else {
+        throw DioException(
+          requestOptions: response.requestOptions,
+          response: response,
+          message: 'API error: ${response.statusCode}',
+        );
+      }
+    } on DioException catch (e) {
+      print(
+          'DioError: Server responded with status ${e.response?.statusCode} and data: ${e.response?.data}');
+      return []; // Return an empty list on error
+    } catch (e) {
+      print('An unexpected error occurred: $e');
+      return []; // Return an empty list for any other exception
+    }
+  }
+
+
+
+
 
 }
-
-
-

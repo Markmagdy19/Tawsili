@@ -1,51 +1,38 @@
+// Subscription_school_bus.dart
+
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../Home/Api_service.dart';
-import '../Home/Home_screen.dart';
+import '../Home/Home_screen.dart'; // Assuming you might need PickDropOption
 import '../complaint/complaint.dart';
 import '../resources/color_manager.dart';
 
-
-
-class SchoolBusTrackingSubscription extends StatelessWidget {
+class SchoolBusTrackingSubscription extends StatefulWidget {
   final Map<String, dynamic> subscription;
 
+  const SchoolBusTrackingSubscription({super.key, required this.subscription});
+
+  @override
+  State<SchoolBusTrackingSubscription> createState() =>
+      _SchoolBusTrackingSubscriptionState();
+}
+
+class _SchoolBusTrackingSubscriptionState
+    extends State<SchoolBusTrackingSubscription> {
   final ApiService _apiService = ApiService();
+  late Future<List<Map<String, dynamic>>> _upcomingRidesFuture;
 
-
-   SchoolBusTrackingSubscription({super.key, required this.subscription});
-
-  String _findAddressById(List<dynamic> points, int addressId) {
-    try {
-      final point = points.firstWhere((p) => p['id'] == addressId);
-      return point['address'] ?? 'Address not found';
-    } catch (e) {
-      return 'Address not found';
-    }
+  @override
+  void initState() {
+    super.initState();
+    _upcomingRidesFuture = _apiService
+        .fetchUpcomingRides(widget.subscription['id'].toString());
   }
-
-  String _formatTime(String timeString) {
-    try {
-      final dateTime = DateTime.parse(timeString);
-      return DateFormat('h:mm a').format(dateTime);
-    } catch (e) {
-      return 'Invalid Time';
-    }
-  }
-
 
   @override
   Widget build(BuildContext context) {
-    final List<dynamic> points = subscription['points'] ?? [
-      {'id': 1, 'address': 'Loctation#1 Lorem ipsum dolor sit amet..'},
-      {'id': 2, 'address': 'Loctation#2 Lorem ipsum dolor sit amet..'},
-    ];
-    final List<dynamic> times = subscription['time'] ?? [
-      {'address_id': 1, 'time': '2025-08-16T06:45:00Z'},
-      {'address_id': 2, 'time': '2025-08-16T15:30:00Z'},
-    ];
-
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -53,9 +40,7 @@ class SchoolBusTrackingSubscription extends StatelessWidget {
         backgroundColor: Colors.white,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.black),
-          onPressed: () {
-            Navigator.of(context).pop();
-          },
+          onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
           'School Bus Tracking',
@@ -67,611 +52,273 @@ class SchoolBusTrackingSubscription extends StatelessWidget {
         ),
         centerTitle: false,
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildUpcomingPickupCard(
-                times.isNotEmpty ? _formatTime(times[0]['time']) : 'N/A'),
-            const SizedBox(height: 20),
-            const Divider(
-              height: 23,
-              thickness: 1,
-              indent: 20,
-              endIndent: 20,
-              color: ColorManager.divider,
-            ),
-            _buildDestinationSection(points),
-            const Divider(
-              height: 35,
-              thickness: 1,
-              indent: 20,
-              endIndent: 20,
-              color: ColorManager.divider,
-            ),
-            _buildScheduledRideSection(times, points),
-            const SizedBox(height: 20),
-            const Divider(
-              height: 35,
-              thickness: 1,
-              indent: 20,
-              endIndent: 20,
-              color: ColorManager.divider,
-            ),
-            _buildActionButtons(context),
-            const Divider(
-              height: 35,
-              thickness: 1,
-              indent: 20,
-              endIndent: 20,
-              color: ColorManager.divider,
-            ),            _buildComplaintSection(context),
-          ],
-        ),
+      // MODIFIED: Use FutureBuilder to handle the asynchronous API call.
+      body: FutureBuilder<List<Map<String, dynamic>>>(
+        future: _upcomingRidesFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return Center(child: Text('Error: ${snapshot.error}'));
+          }
+          if (!snapshot.hasData || snapshot.data!.isEmpty) {
+            return const Center(child: Text('No upcoming rides found.'));
+          }
+
+          final upcomingRides = snapshot.data!;
+
+          // MODIFIED: Use ListView.separated to build a list of ride cards.
+          return ListView.separated(
+            padding: const EdgeInsets.all(20.0),
+            itemCount: upcomingRides.length,
+            itemBuilder: (context, index) {
+              final ride = upcomingRides[index];
+              // Each ride gets its own dedicated card widget.
+              return _RideCard(ride: ride);
+            },
+            separatorBuilder: (context, index) => const SizedBox(height: 20),
+          );
+        },
       ),
     );
   }
+}
 
-  Widget _buildUpcomingPickupCard(String pickupTime) {
+// NEW WIDGET: A dedicated widget to display the details of a single ride.
+// This makes the code cleaner and reusable.
+class _RideCard extends StatelessWidget {
+  final Map<String, dynamic> ride;
+  final ApiService _apiService = ApiService();
+
+  _RideCard({required this.ride});
+
+  String _formatTime(String? timeString) {
+    if (timeString == null) return 'N/A';
+    try {
+      final parsableString = timeString.replaceFirst(' ', 'T');
+      final dateTime = DateTime.parse(parsableString);
+      return DateFormat('h:mm a').format(dateTime);
+    } catch (e) {
+      debugPrint("Error parsing time: $e");
+      return 'Invalid Time';
+    }
+  }
+
+  String _formatDate(String? dateString) {
+    if (dateString == null) return 'N/A';
+    try {
+      final dateTime = DateTime.parse(dateString);
+      return DateFormat('EEEE, MMMM d').format(dateTime); // e.g., Monday, August 25
+    } catch (e) {
+      return 'Invalid Date';
+    }
+  }
+
+
+  @override
+  Widget build(BuildContext context) {
+    // Extracting data for clarity
+    final pickUpAddress = ride['pick_up']?['address'] ?? 'Unknown';
+    final dropOffAddress = ride['drop_off']?['address'] ?? 'Unknown';
+    final pickupTime = _formatTime(ride['pick_up_time']);
+    final dropOffTime = _formatTime(ride['drop_off_time']);
+    final rideDate = _formatDate(ride['ride_date']);
+    final rideDirection = (ride['direction'] as String?)?.replaceAll('_', ' ').toUpperCase() ?? 'RIDE';
+
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      padding: const EdgeInsets.all(16),
+
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Image.asset(
-            'assets/images/png/smallBus.png',
-            width: 30,
-            height: 30,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              'Upcoming Pick-up',
-              style: GoogleFonts.poppins(
-                color: Colors.blue,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          Text(
-            pickupTime,
-            style: GoogleFonts.poppins(
-              color: Colors.blue,
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
+          // Text(
+          //   rideDate,
+          //   style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.bold),
+          // ),
+          const SizedBox(height: 8),
+          _buildUpcomingPickupCard(pickupTime, rideDirection),
+          const _CustomDivider(),
+          _buildDestinationSection(pickUpAddress, dropOffAddress),
+          const _CustomDivider(),
+          _buildScheduledRideSection(pickupTime, dropOffTime),
+          const _CustomDivider(),
+          _buildActionButtons(context, ride['id'].toString()),
+          const _CustomDivider(),
+          _buildComplaintSection(context),
+
+          const SizedBox(height: 20,),
+
+          const _CustomDivider(),
+
+
+
         ],
       ),
     );
   }
 
-  Widget _buildDestinationSection(List<dynamic> points) {
+  // --- Helper build methods for the card ---
+
+  Widget _buildUpcomingPickupCard(String pickupTime, String direction) {
+    return Row(
+      children: [
+        Image.asset('assets/images/png/smallBus.png', width: 30, height: 30),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: 'Upcoming'.tr(),
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: ColorManager.blue,
+                  ),
+                ),
+                TextSpan(
+                  text: 'Pick_Up'.tr(),
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.normal,
+                    color: ColorManager.blue,
+                  ),
+                ),
+              ],
+            ),
+            overflow: TextOverflow.ellipsis,
+          ),
+
+        ),
+        Text(
+          pickupTime,
+          style: GoogleFonts.poppins(
+            color: ColorManager.blue,
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDestinationSection(String from, String to) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           'Destination',
-          style: GoogleFonts.poppins(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: Colors.black87,
-          ),
+          style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.bold),
         ),
-        const SizedBox(height: 15),
-        ...points.asMap().entries.map((entry) {
-          final index = entry.key;
-          final point = entry.value;
-          return _buildLocationItem(
-            point['address'] ?? 'Address not found',
-            index == 0,
-            index == points.length - 1,
-          );
-        }).toList(),
+        const SizedBox(height: 8),
+        _buildLocationItem(from, isFirst: true),
+        _buildLocationItem(to, isLast: true),
       ],
     );
   }
 
-  Widget _buildLocationItem(String address, bool isFirst, bool isLast) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8.0),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 20,
-            child: Column(
-              children: [
-                Icon(
-                  Icons.circle_outlined,
-                  color: ColorManager.black,
-                  size: 10,
-                ),
-                if (!isLast)
-                  CustomPaint(
+  Widget _buildLocationItem(String address, {bool isFirst = false, bool isLast = false}) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 20,
+          height: 50,
+          child: Column(
+            children: [
+              Icon(Icons.circle_outlined, color: ColorManager.black, size: 10),
+              if (!isLast)
+                Expanded(
+                  child: CustomPaint(
                     painter: DashedLinePainter(),
-                    child: const SizedBox(
-                      width: 2,
-                      height: 40,
-                    ),
+                    child: const SizedBox(width: 2),
                   ),
-              ],
-            ),
+                ),
+            ],
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              address,
-              style: GoogleFonts.poppins(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            address,
+            style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
-  Widget _buildScheduledRideSection(List<dynamic> times, List<dynamic> points) {
+  Widget _buildScheduledRideSection(String pickupTime, String dropoffTime) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           'Scheduled Ride',
-          style: GoogleFonts.poppins(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: Colors.black87,
-          ),
+          style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.bold),
         ),
-        const SizedBox(height: 15),
-        ...times.asMap().entries.map((entry) {
-          final index = entry.key;
-          final time = entry.value;
-          final scheduledTime = _formatTime(time['time']);
-
-          String label;
-          if (index == 0) {
-            label = 'Pick-Up Time';
-          } else if (index == 1) {
-            label = 'Drop-Off Time';
-          } else {
-            label = 'Scheduled Time';
-          }
-
-          return _buildScheduledTimeItem(label, scheduledTime);
-        }).toList(),
+        const SizedBox(height: 8),
+        _buildScheduledTimeItem('Pick-Up Time', pickupTime),
+        _buildScheduledTimeItem('Drop-Off Time', dropoffTime),
       ],
     );
   }
 
   Widget _buildScheduledTimeItem(String label, String time) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8.0),
+      padding: const EdgeInsets.symmetric(vertical: 4.0),
       child: Row(
         children: [
           Icon(
-            label == 'Pick-Up Time' ? Icons.circle_outlined : Icons.circle,
+            label.contains('Pick-Up') ? Icons.circle_outlined : Icons.circle,
             size: 10,
             color: Colors.black,
           ),
           const SizedBox(width: 10.0),
-          Text(
-            label,
-            style: GoogleFonts.poppins(
-              fontSize: 15.0,
-              color: Colors.black,
-            ),
-          ),
+          Text(label, style: GoogleFonts.poppins(fontSize: 15.0)),
           const Spacer(),
-          Text(
-            time,
-            style: GoogleFonts.poppins(
-              fontWeight: FontWeight.bold,
-            ),
-          )
+          Text(time, style: GoogleFonts.poppins(fontWeight: FontWeight.bold)),
         ],
       ),
     );
   }
 
-  Widget _buildActionButtons(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(left:50.0),
-      child: Center(
-        child: Row(
-          children: [
-            Center(
-              child: Expanded(
-                child: SizedBox(
-                  width:126,
-                  height: 50,
-                  child: ElevatedButton(
-                    onPressed: () {
-
-                      _showPickDropBottomSheet(context);
-
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.black87,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(15),
-                      ),
-                    ),
-                    child: Text('Manage', style: GoogleFonts.poppins()),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 15),
-            Center(
-              child: Expanded(
-                child: SizedBox(
-                  width:126,
-                  height: 50,
-                  child: OutlinedButton(
-                    onPressed: () {
-                      _showCancelRideBottomSheet(context);
-                    },
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      foregroundColor: Colors.black,
-                      side: const BorderSide(color: Colors.black26),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    child: Text('Cancel', style: GoogleFonts.poppins()),
-                  ),
-                ),
-              ),
-            ),
-          ],
+  Widget _buildActionButtons(BuildContext context, String rideId) {
+    return Center(
+      child: SizedBox(
+        width: 126,
+        height: 50,
+        child: OutlinedButton(
+          onPressed: () => _showCancelRideBottomSheet(context, rideId),
+          style: OutlinedButton.styleFrom(
+            backgroundColor: ColorManager.black,
+            foregroundColor: Colors.white,
+            side: const BorderSide(color: Colors.black26),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+          child: Text('Cancel', style: GoogleFonts.poppins()),
         ),
       ),
     );
   }
-
-
-
-
-
-
-
-  void _showCancelRideBottomSheet(
-      BuildContext context, {
-        bool isSchoolBus = false,
-      }) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (BuildContext context) {
-        return StatefulBuilder(
-          builder: (BuildContext context, StateSetter modalSetState) {
-            return DraggableScrollableSheet(
-              initialChildSize: 0.4,
-              minChildSize: 0.2,
-              maxChildSize: 0.6,
-              expand: false,
-              builder: (_, scrollController) {
-                return Container(
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.vertical(
-                      top: Radius.circular(25.0),
-                    ),
-                  ),
-                  child: Column(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 10.0),
-                        child: Container(
-                          width: 60,
-                          height: 5,
-                          decoration: BoxDecoration(
-                            color: Colors.black,
-                            borderRadius: BorderRadius.circular(5),
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        child: ListView(
-                          controller: scrollController,
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.all(20.0),
-                              child: Column(
-                                children: [
-                                  const SizedBox(height: 35),
-                                  Image.asset(
-                                    'assets/images/png/cancel.png',
-                                    width: 35,
-                                    height: 24,
-                                  ),
-                                  const SizedBox(height: 10),
-                                  const Text(
-                                    'Are you sure you wish to cancel your',
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w600,
-                                      color: Colors.red,
-                                    ),
-                                    textAlign: TextAlign.center,
-                                  ),
-                                  Text(
-                                    isSchoolBus
-                                        ? 'child Upcoming pick-up'
-                                        : 'Upcoming Ride?',
-                                    style: const TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w600,
-                                      color: Colors.red,
-                                    ),
-                                    textAlign: TextAlign.center,
-                                  ),
-                                  const SizedBox(height: 30),
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      ElevatedButton(
-                                        onPressed: () {
-                                          debugPrint(
-                                            'User confirmed cancellation.',
-                                          );
-                                          _showCancelRideBottomSheetConfirmation(
-                                            context,
-                                            isSchoolBus: isSchoolBus,
-                                          );
-                                        },
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: Colors.black87,
-                                          foregroundColor: Colors.white,
-                                          minimumSize: const Size(60, 50),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              10,
-                                            ),
-                                          ),
-                                        ),
-                                        child: const Text(
-                                          'Yes',
-                                          style: TextStyle(fontSize: 16),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 20),
-                                      OutlinedButton(
-                                        onPressed: () {
-                                          debugPrint(
-                                            'User cancelled cancellation.',
-                                          );
-                                          Navigator.pop(context);
-                                        },
-                                        style: OutlinedButton.styleFrom(
-                                          side: const BorderSide(
-                                            color: Colors.black,
-                                          ),
-                                          foregroundColor: Colors.black,
-                                          minimumSize: const Size(60, 50),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              10,
-                                            ),
-                                          ),
-                                        ),
-                                        child: const Text(
-                                          'No',
-                                          style: TextStyle(fontSize: 16),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            );
-          },
-        );
-      },
-    );
-  }
-
-
-
-
-  void _showCancelRideBottomSheetConfirmation(
-      BuildContext context, {
-        required bool isSchoolBus,
-      }) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (BuildContext context) {
-        return StatefulBuilder(
-          builder: (BuildContext context, StateSetter modalSetState) {
-            return DraggableScrollableSheet(
-              initialChildSize: 0.4,
-              minChildSize: 0.2,
-              maxChildSize: 0.6,
-              expand: false,
-              builder: (_, scrollController) {
-                return Container(
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.vertical(
-                      top: Radius.circular(25.0),
-                    ),
-                  ),
-                  child: Column(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 10.0),
-                        child: Container(
-                          width: 60,
-                          height: 5,
-                          decoration: BoxDecoration(
-                            color: Colors.black,
-                            borderRadius: BorderRadius.circular(5),
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        child: ListView(
-                          controller: scrollController,
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.all(20.0),
-                              child: Column(
-                                children: [
-                                  const SizedBox(height: 35),
-                                  Image.asset(
-                                    'assets/images/png/cancel.png',
-                                    width: 35,
-                                    height: 24,
-                                  ),
-                                  const SizedBox(height: 10),
-                                  Text(
-                                    isSchoolBus
-                                        ? 'child Upcoming Pick-up is now \n Cancelled!'
-                                        : 'Your Upcoming Ride is now \n Cancelled!',
-                                    style: const TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w600,
-                                      color: Colors.red,
-                                    ),
-                                    textAlign: TextAlign.center,
-                                  ),
-                                  const SizedBox(height: 30),
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Center(
-                                        child: SizedBox(
-                                          width: 132,
-                                          height: 50,
-                                          child: ElevatedButton(
-                                            onPressed: () async {
-                                              debugPrint(
-                                                'User confirmed cancellation.',
-                                              );
-                                              if (isSchoolBus) {
-                                                try {
-                                                  await _apiService
-                                                      .cancelSchoolBusRide();
-                                                  ScaffoldMessenger.of(
-                                                    context,
-                                                  ).showSnackBar(
-                                                    const SnackBar(
-                                                      content: Text(
-                                                        'School bus ride cancelled successfully!',
-                                                      ),
-                                                    ),
-                                                  );
-                                                } catch (e) {
-                                                  ScaffoldMessenger.of(
-                                                    context,
-                                                  ).showSnackBar(
-                                                    SnackBar(
-                                                      content: Text(
-                                                        'Failed to cancel school bus ride: $e',
-                                                      ),
-                                                    ),
-                                                  );
-                                                }
-                                              }
-                                              Navigator.pop(
-                                                context,
-
-                                              );
-                                            },
-                                            style: ElevatedButton.styleFrom(
-                                              backgroundColor: Colors.black87,
-                                              foregroundColor: Colors.white,
-                                              minimumSize: const Size(60, 50),
-                                              shape: RoundedRectangleBorder(
-                                                borderRadius:
-                                                BorderRadius.circular(10),
-                                              ),
-                                            ),
-                                            child: const Text(
-                                              'Done',
-                                              style: TextStyle(fontSize: 16),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 20),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            );
-          },
-        );
-      },
-    );
-  }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
   Widget _buildComplaintSection(BuildContext context) {
     return InkWell(
       onTap: () {
         Navigator.push(
           context,
-          MaterialPageRoute(
-            builder: (context) => const ComplaintSupportScreen(),
-          ),
+          MaterialPageRoute(builder: (context) => const ComplaintSupportScreen()),
         );
       },
       child: Row(
         children: [
-          Image.asset('assets/images/png/file-dislike.png')   ,
+          Image.asset('assets/images/png/file-dislike.png'),
           const SizedBox(width: 15),
           Expanded(
             child: Text(
               'Submit a Complaint',
-              style: GoogleFonts.poppins(
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-              ),
+              style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.w500),
             ),
           ),
           const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.black54),
@@ -680,231 +327,145 @@ class SchoolBusTrackingSubscription extends StatelessWidget {
     );
   }
 
-
-
-
-
-
-
-  void _showPickDropBottomSheet(BuildContext context) {
-    PickDropOption? _selectedOption = PickDropOption.allNotAttending;
-    bool _isSubmitted = false;
-    const String _dummyChildId = 'child123';
-
-    showModalBottomSheet<void>(
+  // MODIFIED: Pass rideId to the bottom sheets to enable dynamic cancellation.
+  void _showCancelRideBottomSheet(BuildContext context, String rideId) {
+    showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20.0)),
-      ),
+      backgroundColor: Colors.transparent,
       builder: (BuildContext context) {
-        return StatefulBuilder(
-          builder: (BuildContext context, StateSetter setModalState) {
-            return Container(
-              padding: const EdgeInsets.all(20.0),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 5,
-                      margin: const EdgeInsets.only(bottom: 10),
-                      decoration: BoxDecoration(
-                        color: Colors.grey[300],
-                        borderRadius: BorderRadius.circular(2.5),
-                      ),
-                    ),
-                  ),
-                  RadioListTile<PickDropOption>(
-                    title: Text(
-                      "Child not attending Today's Pick-Up",
-                      style: TextStyle(
-                        color:
-                        _selectedOption == PickDropOption.pickUpNotAttending
-                            ? Colors.blue
-                            : Colors.black,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    value: PickDropOption.pickUpNotAttending,
-                    groupValue: _selectedOption,
-                    onChanged:
-                    _isSubmitted
-                        ? null
-                        : (PickDropOption? value) {
-                      setModalState(() {
-                        _selectedOption = value;
-                      });
-                    },
-                    activeColor: Colors.blue,
-                    controlAffinity: ListTileControlAffinity.trailing,
-                  ),
-                  RadioListTile<PickDropOption>(
-                    title: Text(
-                      "Child not attending Today's Drop-Off",
-                      style: TextStyle(
-                        color:
-                        _selectedOption ==
-                            PickDropOption.dropOffNotAttending
-                            ? Colors.blue
-                            : Colors.black,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    value: PickDropOption.dropOffNotAttending,
-                    groupValue: _selectedOption,
-                    onChanged:
-                    _isSubmitted
-                        ? null
-                        : (PickDropOption? value) {
-                      setModalState(() {
-                        _selectedOption = value;
-                      });
-                    },
-                    activeColor: Colors.blue,
-                    controlAffinity: ListTileControlAffinity.trailing,
-                  ),
-                  const SizedBox(height: 40),
-                  Center(
-                    child: SizedBox(
-                      width: 157,
-                      height: 50,
-                      child: ElevatedButton(
-                        onPressed:
-                        _isSubmitted
-                            ? null
-                            : () async {
-                          setModalState(() {
-                            _isSubmitted = true;
-                          });
-                          print('Submitted option: $_selectedOption');
-
-                          String absenceType = '';
-                          switch (_selectedOption) {
-                            case PickDropOption.allNotAttending:
-                              absenceType = 'all';
-                              break;
-                            case PickDropOption.pickUpNotAttending:
-                              absenceType = 'pickup';
-                              break;
-                            case PickDropOption.dropOffNotAttending:
-                              absenceType = 'dropoff';
-                              break;
-                            default:
-                              break;
-                          }
-
-                          if (absenceType.isNotEmpty) {
-                            try {
-                              final response = await _apiService
-                                  .recordChildAbsence(
-                                absenceType,
-                                _dummyChildId,
-                              );
-                              if (response['status'] == true) {
-                                ScaffoldMessenger.of(
-                                  context,
-                                ).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      response['message'] ??
-                                          'Absence recorded successfully!',
-                                    ),
-                                  ),
-                                );
-                              } else {
-                                ScaffoldMessenger.of(
-                                  context,
-                                ).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      response['message'] ??
-                                          'Failed to record absence.',
-                                    ),
-                                  ),
-                                );
-                              }
-                            } catch (e) {
-                              ScaffoldMessenger.of(
-                                context,
-                              ).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    'Error recording absence: $e',
-                                  ),
-                                ),
-                              );
-                            }
-                          }
-
-                          Future.delayed(
-                            const Duration(seconds: 2),
-                                () {
-                              Navigator.pop(context);
-                            },
-                          );
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor:
-                          _isSubmitted
-                              ? Colors.grey
-                              : ColorManager.darkGray,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 15),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(17),
-                          ),
-                        ),
-                        child: const Text(
-                          'Submit',
-                          style: TextStyle(fontSize: 16),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Visibility(
-                    visible: _isSubmitted,
-                    child: const Padding(
-                      padding: EdgeInsets.only(top: 10.0),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.check, color: Colors.blue, size: 20),
-                          SizedBox(width: 8),
-                          Flexible(
-                            child: Text(
-                              'Your child\'s attendance has been submitted.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: Colors.blue,
-                                fontSize: 14,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  SizedBox(height: _isSubmitted ? 10 : 30),
-                ],
-              ),
-            );
+        return _CancelRideSheet(
+          onConfirm: () {
+            Navigator.pop(context); // Close the first sheet
+            _showCancelRideConfirmationSheet(context, rideId);
           },
         );
       },
     );
   }
 
+  void _showCancelRideConfirmationSheet(BuildContext context, String rideId) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (BuildContext context) {
+        return _CancelRideConfirmationSheet(
+          onDone: () async {
+            try {
+              await _apiService.cancelSchoolBusRide(rideId);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('School bus ride cancelled successfully!')),
+              );
+              // Optionally, you might want to refresh the list of rides here.
+            } catch (e) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Failed to cancel ride: $e')),
+              );
+            }
+            Navigator.pop(context); // Close the confirmation sheet
+          },
+        );
+      },
+    );
+  }
+}
+
+// --- Helper widgets for Bottom Sheets and Dividers ---
+// These are extracted to keep the main widget clean.
+
+class _CancelRideSheet extends StatelessWidget {
+  final VoidCallback onConfirm;
+  const _CancelRideSheet({required this.onConfirm});
+
+  @override
+  Widget build(BuildContext context) {
+    return DraggableScrollableSheet(
+      initialChildSize: 0.4, minChildSize: 0.2, maxChildSize: 0.6, expand: false,
+      builder: (_, scrollController) => Container(
+        padding: const EdgeInsets.all(20),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(25.0)),
+        ),
+        child: Column(
+          children: [
+            // Handle
+            Container(width: 60, height: 5, decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(5))),
+            const Spacer(),
+            Image.asset('assets/images/png/cancel.png', width: 35, height: 24),
+            const SizedBox(height: 10),
+            const Text('Are you sure you wish to cancel your\nchild\'s upcoming pick-up?', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.red), textAlign: TextAlign.center),
+            const SizedBox(height: 30),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                ElevatedButton(
+                  onPressed: onConfirm,
+                  style: ElevatedButton.styleFrom(backgroundColor: Colors.black87, foregroundColor: Colors.white, minimumSize: const Size(120, 50), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+                  child: const Text('Yes, Cancel', style: TextStyle(fontSize: 16)),
+                ),
+                const SizedBox(width: 20),
+                OutlinedButton(
+                  onPressed: () => Navigator.pop(context),
+                  style: OutlinedButton.styleFrom(side: const BorderSide(color: Colors.black), foregroundColor: Colors.black, minimumSize: const Size(120, 50), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+                  child: const Text('No', style: TextStyle(fontSize: 16)),
+                ),
+              ],
+            ),
+            const Spacer(),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 
+class _CancelRideConfirmationSheet extends StatelessWidget {
+  final VoidCallback onDone;
+
+  const _CancelRideConfirmationSheet({required this.onDone});
+
+  @override
+  Widget build(BuildContext context) {
+    return DraggableScrollableSheet(
+      initialChildSize: 0.4, minChildSize: 0.2, maxChildSize: 0.6, expand: false,
+      builder: (_, scrollController) => Container(
+        padding: const EdgeInsets.all(20),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(25.0)),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Image.asset('assets/images/png/cancel.png', width: 35, height: 24),
+            const SizedBox(height: 10),
+            const Text('Child\'s Upcoming Pick-up is now\nCancelled!', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.red), textAlign: TextAlign.center),
+            const SizedBox(height: 30),
+            ElevatedButton(
+              onPressed: onDone,
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.black87, foregroundColor: Colors.white, minimumSize: const Size(132, 50), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+              child: const Text('Done', style: TextStyle(fontSize: 16)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 
-
-
+class _CustomDivider extends StatelessWidget {
+  const _CustomDivider();
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.symmetric(vertical: 12.0),
+      child: Divider(height: 1, thickness: 1, color: ColorManager.divider),
+    );
+  }
 }
 
 class DashedLinePainter extends CustomPainter {
@@ -912,10 +473,8 @@ class DashedLinePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
       ..color = Colors.black
-      ..strokeWidth = 2
-      ..strokeCap = StrokeCap.round;
-
-    double dashHeight = 5, dashSpace = 3, startY = 0;
+      ..strokeWidth = 1;
+    double dashHeight = 4, dashSpace = 2, startY = 0;
     while (startY < size.height) {
       canvas.drawLine(Offset(0, startY), Offset(0, startY + dashHeight), paint);
       startY += dashHeight + dashSpace;
@@ -923,7 +482,5 @@ class DashedLinePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(CustomPainter oldDelegate) {
-    return false;
-  }
+  bool shouldRepaint(CustomPainter oldDelegate) => false;
 }

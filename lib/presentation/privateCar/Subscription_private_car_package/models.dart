@@ -33,8 +33,9 @@ class SubscriptionData {
 class Subscription {
   final int id;
   final String code;
-  final String subscriptionDate;
-  final String subscriptionRenewalDate;
+  // MODIFIED: Changed from String to String? to allow null values
+  final String? subscriptionDate;
+  final String? subscriptionRenewalDate;
   final List<Address> addresses;
   final List<String> weekdays;
   final List<TimeEntry> time;
@@ -58,16 +59,13 @@ class Subscription {
   });
 
   factory Subscription.fromJson(Map<String, dynamic> json) {
-    // Directly access the 'addresses' list from the JSON.
     final List<dynamic> addressesJson = json['addresses'] as List<dynamic>;
     List<Address> addresses = addressesJson.map((i) =>
         Address.fromJson(i as Map<String, dynamic>)).toList();
 
-    // Directly access the 'weekdays' list from the JSON.
     final List<dynamic> weekdaysJson = json['weekdays'] as List<dynamic>;
     List<String> weekdays = weekdaysJson.map((i) => i as String).toList();
 
-    // Directly access the 'time' list from the JSON.
     final List<dynamic> timeJson = json['time'] as List<dynamic>;
     List<TimeEntry> timeEntries = timeJson.map((i) =>
         TimeEntry.fromJson(i as Map<String, dynamic>)).toList();
@@ -75,8 +73,10 @@ class Subscription {
     return Subscription(
       id: json['id'] as int,
       code: json['code'] as String,
-      subscriptionDate: json['subscription_date'] as String,
-      subscriptionRenewalDate: json['subscription_renewal_date'] as String,
+      // MODIFIED: Cast to String? to handle null from API
+      subscriptionDate: json['subscription_date'] as String?,
+      // MODIFIED: Cast to String? to handle null from API
+      subscriptionRenewalDate: json['subscription_renewal_date'] as String?,
       addresses: addresses,
       weekdays: weekdays,
       time: timeEntries,

@@ -41,7 +41,6 @@ final dioProvider = Provider<Dio>((ref) {
   // Add the custom language interceptor.
   dio.interceptors.add(LanguageInterceptor(ref));
 
-  // Add the pretty logger for debugging API calls.
   dio.interceptors.add(PrettyDioLogger(
     requestHeader: true,
     requestBody: true,
@@ -90,47 +89,26 @@ class ApiServices {
     final now = DateTime.now();
     final formattedDate = DateFormat('yyyy-MM-dd HH:mm:ss').format(now);
     final String upcomingRidesEndpoint =
-        '${Constants.baseUrl1}/client/subscriptions/car/rides/$id/upcoming?current_date=$formattedDate';
+        '${Constants
+        .baseUrl1}/client/subscriptions/car/rides/$id/upcoming?current_date=$formattedDate';
 
-    try {
-      final response = await _dio.get(
-        upcomingRidesEndpoint,
-        options: Options(
-          headers: {
-            'Authorization': 'Bearer $token',
-          },
-        ),
-      );
+    final response = await _dio.get(
+      upcomingRidesEndpoint,
+      options: Options(
+        headers: {
+          'Authorization': 'Bearer $token',
+        },
+      ),
+    );
 
-      if (response.statusCode == 200) {
-        final Map<String, dynamic> responseData = response.data;
-
-        if (responseData['status'] == true && responseData['data'] != null) {
-          final List<dynamic>? rides = responseData['data']['upcoming_rides'];
-          if (rides != null && rides.isNotEmpty) {
-            return List<Map<String, dynamic>>.from(rides);
-          }
-        }
-        return [];
-      } else {
-        throw DioException(
-          requestOptions: response.requestOptions,
-          response: response,
-          message: 'API error: ${response.statusCode}',
-        );
+    final Map<String, dynamic> responseData = response.data;
+    if (responseData['status'] == true && responseData['data'] != null) {
+      final List<dynamic>? rides = responseData['data']['upcoming_rides'];
+      if (rides != null && rides.isNotEmpty) {
+        return List<Map<String, dynamic>>.from(rides);
       }
-    } on DioException catch (e) {
-      if (e.response != null) {
-        print(
-            'DioError: Server responded with status ${e.response?.statusCode} and data: ${e.response?.data}');
-      } else {
-        print('DioError: Network or request error: ${e.message}');
-      }
-      return [];
-    } catch (e) {
-      print('An unexpected error occurred: $e');
-      return [];
     }
+    return [];
   }
 
   //////////////////////////////////////////////////////////

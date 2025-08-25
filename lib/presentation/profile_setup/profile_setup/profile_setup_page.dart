@@ -48,8 +48,6 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
   }
 
   void _onAddressChanged() {
-
-
     setState(() {});
   }
 
@@ -63,14 +61,8 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
     _addressLng = locationState.selectedPickUpLng;
   }
 
-
-
-
-
-
-
   Widget _buildAddressList(List<Address> addresses, LocationNotifier locationNotifier) {
-    final profileUpdateNotifier = ref.read(profileUpdateNotifierProvider.notifier);
+     final profileUpdateNotifier = ref.read(profileUpdateNotifierProvider.notifier);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -100,18 +92,23 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                     child: IconButton(
                       iconSize: 22,
                       padding: EdgeInsets.zero,
-                      onPressed: () {
-                        Navigator.push(
+                      onPressed: ()async {
+                        await Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (context) => SearchLocationToEditScreen(addressId: address.id.toString()),
+                            builder: (context) => SearchLocationToEditScreen(addressId: address.id.toString(),
+
+                            ),
                           ),
+
                         );
+                        ref.refresh(addressListProvider);  // i want to call this after the update
+
+
                       },
                       icon: const Icon(Icons.edit),
                     ),
                   ),
-
                   SizedBox(height: 4,),
                   SizedBox(
                     height: 26,
@@ -134,7 +131,8 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                                   child: const Text('Delete'),
                                   onPressed: () {
                                     profileUpdateNotifier.deleteAddress(addressId: address.id.toString());
-                                    // Navigator.of(context).pop();
+
+                                    Navigator.of(context).pop();
                                   },
                                 ),
                               ],
@@ -169,10 +167,6 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
     );
   }
 
-
-
-
-
   Widget _buildAddressField() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16.0),
@@ -194,7 +188,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.location_on_outlined, color: Colors.black,size: 20),
+            icon: const Icon(Icons.location_on_outlined, color: Colors.black, size: 20),
             onPressed: () async {
               ref.read(locationProvider.notifier).setCurrentLocationTypeBeingSet(LocationType.pickUp);
               await Navigator.push(
@@ -229,10 +223,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(current.successMessage!)),
         );
-        // Invalidate address list on any successful address operation
-        if (current.successMessage!.toLowerCase().contains('address')) {
-          ref.invalidate(addressListProvider);
-        }
+        // The address list invalidation is now handled inside the notifier.
         print('Operation Success: ${current.successMessage}');
         profileUpdateNotifier.resetState();
       } else if (current.errorMessage != null) {
@@ -393,7 +384,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                     Text(
+                    Text(
                       "Address".tr(),
                       style: TextStyle(
                         fontSize: 18,
@@ -418,22 +409,18 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                   addressesAsyncValue.when(
                     data: (addresses) {
                       final currentQuery = _addressController.text;
-
-
                       List<Address> filteredAddresses = addresses.where((address) {
                         final bool matchesQuery = currentQuery.isEmpty ||
                             address.address.toLowerCase().contains(currentQuery.toLowerCase());
                         return matchesQuery;
                       }).toList();
-
                       return _buildAddressList(filteredAddresses, locationNotifier);
-
                     },
                     loading: () => const Center(child: CircularProgressIndicator()),
                     error: (err, stack) => Text('Error loading addresses: ${err.toString()}'),
                   ),
                 ] else
-                   Text(
+                  Text(
                     "Add_an_address".tr(),
                     style: TextStyle(
                       color: Colors.grey,
@@ -442,7 +429,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                   ),
                 const Divider(height: 30, thickness: 1, indent: 20, endIndent: 20),
                 const SizedBox(height: 32),
-                 Text(
+                Text(
                   "Default_Payment_Method".tr(),
                   style: TextStyle(
                     fontSize: 18,
@@ -484,7 +471,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                       ),
                       child: profileUpdateState.isLoading
                           ? const CircularProgressIndicator(color: Colors.white)
-                          :  Text(
+                          : Text(
                         "Save_My_Info".tr(),
                         style: TextStyle(
                           fontSize: 18,
