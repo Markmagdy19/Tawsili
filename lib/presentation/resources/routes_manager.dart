@@ -75,7 +75,7 @@ class Routes {
 
 
 class RouteGenerator {
-  static Route<dynamic> getRoute(RouteSettings settings) {
+  static Route<dynamic>? getRoute(RouteSettings settings) {
     switch (settings.name) {
       case Routes.OTP:
         final phoneNumber = settings.arguments as String;
@@ -264,7 +264,7 @@ class RouteGenerator {
         return MaterialPageRoute(builder: (_) => SettingsScreen());
 
       default:
-        return unDefinedRoute();
+        return null;
     }}
 
   static Route<dynamic> unDefinedRoute() {

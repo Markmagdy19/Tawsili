@@ -1,13 +1,12 @@
-// otp_page.dart
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart'; // Import flutter_riverpod
 import '../../resources/color_manager.dart';
-import '../../resources/strings_manager.dart';
 import '../../resources/values_manager.dart';
 import '../Login/auth_service-login.dart';
 import 'otp_service.dart';
+
 
 class OTPPage extends ConsumerStatefulWidget { // Change to ConsumerStatefulWidget
   final String phoneNumber;

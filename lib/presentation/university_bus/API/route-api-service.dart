@@ -1,8 +1,12 @@
-// route-api-service.dart
 import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../app/constants.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
+import '../../resources/language/language_notifier.dart';
+
+
+
 
 class Point {
   final int id;
@@ -133,6 +137,8 @@ class RoutesApiResponse {
 }
 
 class RouteApiService {
+  final Ref _ref;
+
   final Dio _dio = Dio(
     BaseOptions(
       followRedirects: true,
@@ -152,7 +158,7 @@ class RouteApiService {
     maxWidth: 90,
   ));
 
-  RouteApiService() {
+  RouteApiService(this._ref) {
     _dio.options.baseUrl = Constants.baseUrl1;
   }
 
@@ -169,6 +175,9 @@ class RouteApiService {
     required List<String> days,
   }) async {
     try {
+      final locale = _ref.read(localeProvider);
+      final languageCode = locale.languageCode;
+
       final clientToken = await _getClientToken();
 
       if (clientToken == null) {
@@ -180,6 +189,8 @@ class RouteApiService {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
         'X-Requested-With': 'XMLHttpRequest',
+        'Accept-Language': languageCode,
+
       };
 
       final Map<String, dynamic> queryParameters = {
@@ -214,3 +225,6 @@ class RouteApiService {
     }
   }
 }
+final routeApiServiceProvider = Provider<RouteApiService>((ref) {
+  return RouteApiService(ref);
+});

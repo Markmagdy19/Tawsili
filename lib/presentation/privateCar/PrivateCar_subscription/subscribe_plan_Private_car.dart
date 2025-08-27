@@ -223,7 +223,7 @@ class _SubscriptionPlanPrivateCarContentState
             _buildSetYourFixedTime(isSmallScreen, subscriptionPlanState, subscriptionPlanNotifier),
             const Divider(height: 23, thickness: 1, color: ColorManager.divider),
             _buildNoteSection(isSmallScreen),
-            const Divider(height: 23, thickness: 1, color: ColorManager.divider),
+            // const Divider(height: 23, thickness: 1, color: ColorManager.divider),
             if (_areAllFieldsValid()) _buildNextButton(isSmallScreen),
             SizedBox(height: isSmallScreen ? 15 : 20),
           ],
@@ -395,46 +395,92 @@ class _SubscriptionPlanPrivateCarContentState
 
   Widget _buildPickYourDaysSelection(bool isSmallScreen, SubscriptionPlanState state, SubscriptionPlanNotifier notifier) {
     final List<String> days = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('Pick_Your_Days'.tr(), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87)),
-        const SizedBox(height: 13),
+        const SizedBox(height: 16),
+
+        // The main container holding the day bubbles.
         Container(
-          height: 50,
-          decoration: BoxDecoration(color: ColorManager.BlueNotification, borderRadius: BorderRadius.circular(25)),
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: days.map((day) {
-                final isSelected = state.selectedDaysOfWeek.contains(day);
-                return GestureDetector(
-                  onTap: () {
-                    notifier.toggleDay(day);
-                    _validateInputs();
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: isSelected ? Colors.white : Colors.transparent,
-                      borderRadius: BorderRadius.circular(25),
-                      boxShadow: isSelected ? [BoxShadow(color: Colors.blue.shade100, blurRadius: 4, offset: const Offset(0, 2))] : null,
-                    ),
-                    child: Text(day, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.black)),
+          height: 60, // Increased height for better padding.
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 8), // Padding inside the container.
+          decoration: BoxDecoration(
+            color: const Color(0x1A4285F4),            // A very rounded border to create the "pill" shape.
+            borderRadius: BorderRadius.circular(30),
+          ),
+          child: Row(
+            // Distribute the day bubbles evenly across the container.
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: days.map((day) {
+              // Check if the current day is selected from the provider state.
+              final isSelected = state.selectedDaysOfWeek.contains(day);
+
+              // Use GestureDetector to make each day tappable.
+              return GestureDetector(
+                onTap: () {
+                  // Use the existing notifier to toggle the day and validate inputs.
+                  notifier.toggleDay(day);
+                  _validateInputs();
+                },
+                child: Container(
+                  // Using a fixed size for a perfect circle.
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    // The shape is a circle.
+                    shape: BoxShape.circle,
+                    // If selected, the color is white; otherwise, it's transparent.
+                    color: isSelected ? Colors.white : Colors.transparent,
+                    // Add a more defined shadow when selected to lift it off the background.
+                    boxShadow: isSelected
+                        ? [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.1),
+                        blurRadius: 4,
+                        offset: const Offset(0, 2),
+                      )
+                    ]
+                        : null,
                   ),
-                );
-              }).toList(),
-            ),
+                  // Center the text inside the circle.
+                  child: Center(
+                    child: Text(
+                      day,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        // Make unselected text gray for better contrast.
+                        color: isSelected ? Colors.black : Colors.grey[600],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
           ),
         ),
       ],
     );
   }
-
-  Widget _buildSetYourFixedTime(bool isSmallScreen, SubscriptionPlanState state, SubscriptionPlanNotifier notifier) {
+  Widget _buildSetYourFixedTime(
+      bool isSmallScreen, SubscriptionPlanState state, SubscriptionPlanNotifier notifier) {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Text(
+          'Set Your Fixed Time'.tr(),
+          style: const TextStyle(
+              fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87),
+        ),
+        const SizedBox(height: 15),
+
+        // 1. Add the Toggle Buttons
+        _buildTimeToggleButtons(),
+        const SizedBox(height: 15),
+
+        // 2. Conditionally show the active time picker
         if (_showPickUpTimePicker)
           _buildInlineTimePicker(
             key: const ValueKey('pickup_picker'),
@@ -456,10 +502,13 @@ class _SubscriptionPlanPrivateCarContentState
             isSmallScreen: isSmallScreen,
           ),
         const SizedBox(height: 15),
+
+        // 3. Add the time summary widget
         _buildTimeSummary(state, context),
       ],
     );
   }
+
 
   Widget _buildTimeSummary(SubscriptionPlanState state, BuildContext context) {
     bool isTimeSet(TimeOfDay time) => !(time.hour == 0 && time.minute == 0);
@@ -476,7 +525,7 @@ class _SubscriptionPlanPrivateCarContentState
           }),
           child: Row(
             children: [
-              const Icon(Icons.circle_outlined, size: 8, color: Colors.black),
+              Icon(_showPickUpTimePicker ? Icons.circle : Icons.circle_outlined, size: 12, color: Colors.black),
               const SizedBox(width: 12),
               Text('Pick-Up Time', style: _showPickUpTimePicker ? activeStyle : inactiveStyle),
               const Spacer(),
@@ -489,7 +538,7 @@ class _SubscriptionPlanPrivateCarContentState
         ),
         const Padding(
           padding: EdgeInsets.symmetric(vertical: 8.0),
-          child: Divider(indent: 20, height: 1, thickness: 0.5),
+          child: Divider(indent: 24, height: 1, thickness: 0.5),
         ),
         InkWell(
           onTap: () => setState(() {
@@ -498,7 +547,7 @@ class _SubscriptionPlanPrivateCarContentState
           }),
           child: Row(
             children: [
-              const Icon(Icons.circle, size: 8, color: Colors.black),
+              Icon(_showDropOffTimePicker ? Icons.circle : Icons.circle_outlined, size: 12, color: Colors.black),
               const SizedBox(width: 12),
               Text('Drop-Off Time', style: _showDropOffTimePicker ? activeStyle : inactiveStyle),
               const Spacer(),
@@ -513,6 +562,101 @@ class _SubscriptionPlanPrivateCarContentState
     );
   }
 
+
+
+
+
+  Widget _buildTimeToggleButtons() {
+    return Row(
+      children: [
+        Expanded(
+          child: _buildToggleButton(
+            label: 'Pick-Up Time'.tr(),
+            isSelected: _showPickUpTimePicker,
+            onTap: () {
+              setState(() {
+                _showPickUpTimePicker = true;
+                _showDropOffTimePicker = false;
+              });
+            },
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: _buildToggleButton(
+            label: 'Drop-Off Time'.tr(),
+            isSelected: _showDropOffTimePicker,
+            onTap: () {
+              setState(() {
+                _showPickUpTimePicker = false;
+                _showDropOffTimePicker = true;
+              });
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildToggleButton({
+    required String label,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: 50,
+        decoration: isSelected
+            ? BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [Color(0xFFFFFFFF), Color(0xAD4285F4)],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            stops: [0.0, 2],
+          ),
+          borderRadius: BorderRadius.circular(15.0),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.blue.withOpacity(0.8),
+              blurRadius: 0,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        )
+            : BoxDecoration(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(15.0),
+          border: Border.all(color: Colors.grey),
+        ),
+        child: Center(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              color: Colors.black,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
   Widget _buildInlineTimePicker({
     required Key key,
     required TimeOfDay initialTime,
@@ -520,67 +664,84 @@ class _SubscriptionPlanPrivateCarContentState
     required bool isSmallScreen,
   }) {
     final double itemExtent = isSmallScreen ? 40 : 50;
-    final double fontSize = 18;
+    final double fontSize = 16;
     TimeOfDay tempTime = initialTime;
 
     return Container(
       key: key,
-      height: itemExtent * 3,
-      padding: const EdgeInsets.symmetric(horizontal: 16.0),
-
-      child: Row(
+      height: itemExtent * 3, // Sets the total height for 3 visible items
+      child: Stack(
+        alignment: Alignment.center, // This centers the decoration vertically
         children: [
-          Expanded(
-            flex: 2,
-            child: _TimeWheel(
-              values: List.generate(12, (i) => (i + 1).toString().padLeft(2, '0')),
-              initialValue: initialTime.hourOfPeriod - 1,
-              onSelected: (index) {
-                int selectedHour = index + 1;
-                tempTime = TimeOfDay(
-                  hour: tempTime.period == DayPeriod.am ? (selectedHour == 12 ? 0 : selectedHour) : (selectedHour == 12 ? 12 : selectedHour + 12),
-                  minute: tempTime.minute,
-                );
-                onTimeChanged(tempTime);
-              },
-              itemExtent: itemExtent,
-              fontSize: fontSize,
+          // 1. Decoration Layer (Bottom of the Stack)
+          // This container is the blue highlight box.
+          Container(
+            height: itemExtent, // It's exactly the height of one item
+            decoration: BoxDecoration(
+              color: const Color(0x1A4285F4),              borderRadius: BorderRadius.circular(15.0),
             ),
           ),
-          Expanded(
-            flex: 2,
-            child: _TimeWheel(
-              values: List.generate(60, (i) => i.toString().padLeft(2, '0')),
-              initialValue: initialTime.minute,
-              onSelected: (index) {
-                tempTime = TimeOfDay(hour: tempTime.hour, minute: index);
-                onTimeChanged(tempTime);
-              },
-              itemExtent: itemExtent,
-              fontSize: fontSize,
-            ),
-          ),
-          Expanded(
-            flex: 3,
-            child: _TimeWheel(
-              values: const ['AM', 'PM'],
-              initialValue: initialTime.period == DayPeriod.am ? 0 : 1,
-              onSelected: (index) {
-                int newHour = tempTime.hour;
-                if (index == 0 && tempTime.hour >= 12) newHour -= 12;
-                if (index == 1 && tempTime.hour < 12) newHour += 12;
-                tempTime = TimeOfDay(hour: newHour, minute: tempTime.minute);
-                onTimeChanged(tempTime);
-              },
-              itemExtent: itemExtent,
-              fontSize: fontSize,
-            ),
-          ),
-          const Expanded(
-            flex: 2,
-            child: Align(
-              alignment: Alignment.center,
-              child: Icon(Icons.check, color: Colors.blue, size: 24),
+
+          // 2. Time Wheels Layer (Top of the Stack)
+          // This Row contains the scrollable time wheels.
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16.0),
+            child: Row(
+              children: [
+                Expanded(
+                  flex: 2,
+                  child: _TimeWheel(
+                    values: List.generate(12, (i) => (i + 1).toString().padLeft(2, '0')),
+                    initialValue: initialTime.hourOfPeriod - 1,
+                    onSelected: (index) {
+                      int selectedHour = index + 1;
+                      tempTime = TimeOfDay(
+                        hour: tempTime.period == DayPeriod.am ? (selectedHour == 12 ? 0 : selectedHour) : (selectedHour == 12 ? 12 : selectedHour + 12),
+                        minute: tempTime.minute,
+                      );
+                      onTimeChanged(tempTime);
+                    },
+                    itemExtent: itemExtent,
+                    fontSize: fontSize,
+                  ),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: _TimeWheel(
+                    values: List.generate(60, (i) => i.toString().padLeft(2, '0')),
+                    initialValue: initialTime.minute,
+                    onSelected: (index) {
+                      tempTime = TimeOfDay(hour: tempTime.hour, minute: index);
+                      onTimeChanged(tempTime);
+                    },
+                    itemExtent: itemExtent,
+                    fontSize: fontSize,
+                  ),
+                ),
+                Expanded(
+                  flex: 3,
+                  child: _TimeWheel(
+                    values: const ['AM', 'PM'],
+                    initialValue: initialTime.period == DayPeriod.am ? 0 : 1,
+                    onSelected: (index) {
+                      int newHour = tempTime.hour;
+                      if (index == 0 && tempTime.hour >= 12) newHour -= 12;
+                      if (index == 1 && tempTime.hour < 12) newHour += 12;
+                      tempTime = TimeOfDay(hour: newHour, minute: tempTime.minute);
+                      onTimeChanged(tempTime);
+                    },
+                    itemExtent: itemExtent,
+                    fontSize: fontSize,
+                  ),
+                ),
+                const Expanded(
+                  flex: 2,
+                  child: Align(
+                    alignment: Alignment.center,
+                    child: Icon(Icons.check, color: Colors.blue, size: 24),
+                  ),
+                ),
+              ],
             ),
           ),
         ],

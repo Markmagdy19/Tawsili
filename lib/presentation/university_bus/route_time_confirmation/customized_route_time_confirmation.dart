@@ -187,13 +187,14 @@ class _CustomizedRouteTimeConfirmationContentState extends State<CustomizedRoute
     required String pickUpPoint,
     required List<String> departureTimes,
     required bool isSmallScreen,
-    required String formattedDays, // New: to display selected days
+    required String formattedDays,
   }) {
     return Center(
       child: Card(
-        elevation: 2,
+        elevation: 8,
+        shadowColor: ColorManager.blue.withOpacity(0.5),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        color: Colors.white,
+        color: ColorManager.lightBlue1,
         child: SizedBox(
           width: isSmallScreen ? MediaQuery.of(context).size.width * 0.9 : 572,
           child: Padding(
@@ -204,14 +205,14 @@ class _CustomizedRouteTimeConfirmationContentState extends State<CustomizedRoute
               children: [
                 Row(
                   children: [
-                    Image.asset('assets/images/png/route.png',color: ColorManager.black, width: 24, height: 24,),
+                    Image.asset('assets/images/png/route.png', color: ColorManager.blue, width: 24, height: 24),
                     const SizedBox(width: 8),
                     Text(
                       'Route $routeNumber',
                       style: TextStyle(
                           fontSize: isSmallScreen ? 16 : 18,
                           fontWeight: FontWeight.bold,
-                          color: ColorManager.darkGray),
+                          color: ColorManager.blue),
                     ),
                     const Spacer(),
                     Icon(Icons.check_circle, color: ColorManager.blue, size: 24),
@@ -233,17 +234,16 @@ class _CustomizedRouteTimeConfirmationContentState extends State<CustomizedRoute
                   ),
                 ),
                 const SizedBox(height: 10),
-
                 Text(
                   'Days: $formattedDays',
-                  style: TextStyle(fontSize: isSmallScreen ? 13 : 14, color: ColorManager.darkGray),
+                  style: TextStyle(fontSize: isSmallScreen ? 13 : 14, color: ColorManager.darkGray, fontWeight: FontWeight.bold),
                 ),
+                // CORRECTED: Changed text to "Pick-Up Point"
                 Text(
-                  'Pick-up: $pickUpPoint',
-                  style: TextStyle(fontSize: isSmallScreen ? 13 : 14, color: ColorManager.darkGray),
+                  'Pick-Up Point: $pickUpPoint',
+                  style: TextStyle(fontSize: isSmallScreen ? 13 : 14, color: ColorManager.darkGray, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 15),
-
                 Text(
                   'Customize Times per chosen Days',
                   style: TextStyle(
@@ -255,11 +255,10 @@ class _CustomizedRouteTimeConfirmationContentState extends State<CustomizedRoute
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-
-                    for (var day in widget.selectedDaysPerWeek) // Iterate directly over the List<String>
+                    for (var day in widget.selectedDaysPerWeek)
                       _buildDaySection(
                         routeNumber: routeNumber,
-                        day: day, // 'day' is now directly the string
+                        day: day,
                         departureTimes: departureTimes,
                         isSmallScreen: isSmallScreen,
                       ),
@@ -279,7 +278,6 @@ class _CustomizedRouteTimeConfirmationContentState extends State<CustomizedRoute
     required List<String> departureTimes,
     required bool isSmallScreen,
   }) {
-    // Ensure the inner map for the route exists for this day
     if (!_selectedDepartureTimes.containsKey(routeNumber)) {
       _selectedDepartureTimes[routeNumber] = {};
     }
@@ -312,6 +310,7 @@ class _CustomizedRouteTimeConfirmationContentState extends State<CustomizedRoute
               _areAllFieldsValid(); // Re-evaluate validity
             });
           },
+          isEnabled: true,
         ),
         const SizedBox(height: 15),
       ],
@@ -321,37 +320,47 @@ class _CustomizedRouteTimeConfirmationContentState extends State<CustomizedRoute
   Widget _buildTimeButtons({
     required List<String> times,
     required bool isSmallScreen,
-    String? selectedTime,
+    required String? selectedTime,
     required ValueChanged<String> onTimeSelected,
+    required bool isEnabled,
   }) {
-    return Wrap(
-      spacing: 8.0,
-      runSpacing: 8.0,
-      children: times.map((time) {
-        final isSelected = time == selectedTime;
-
-        return GestureDetector(
-          onTap: () => onTimeSelected(time),
-          child: Container(
-            padding: EdgeInsets.symmetric(
-                horizontal: isSmallScreen ? 10 : 12, vertical: isSmallScreen ? 6 : 8),
-            decoration: BoxDecoration(
-              border: Border.all(
-                  color: ColorManager.blue),
-              borderRadius: BorderRadius.circular(8),
-              color: isSelected ? ColorManager.blue : Colors.transparent,
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: times.map((time) {
+          final isSelected = time == selectedTime;
+          return Padding(
+            padding: const EdgeInsets.only(right: 8.0),
+            child: SizedBox(
+              height: 38,
+              child: OutlinedButton(
+                onPressed: isEnabled ? () => onTimeSelected(time) : null,
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: isSelected ? ColorManager.blue : Colors.transparent, //
+                  side: BorderSide(
+                    color: ColorManager.blue,
+                    width: 1.5,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                child: Text(
+                  time,
+                  style: TextStyle(
+                    fontSize: isSmallScreen ? 14 : 16,
+                    color: isSelected ? Colors.white : ColorManager.blue,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
             ),
-            child: Text(
-              time,
-              style: TextStyle(
-                  fontSize: isSmallScreen ? 12 : 14,
-                  color: isSelected ? Colors.white : ColorManager.blue),
-            ),
-          ),
-        );
-      }).toList(),
+          );
+        }).toList(),
+      ),
     );
   }
+
 
   @override
   Widget build(BuildContext context) {
@@ -371,16 +380,15 @@ class _CustomizedRouteTimeConfirmationContentState extends State<CustomizedRoute
               endIndent: 20,
               color: ColorManager.divider,
             ),
-            // Conditionally build the route card only if a route is selected
             if (_selectedRoute != null)
               _buildRouteCard(
                 routeNumber: _selectedRoute!,
-                pickUpPoint: widget.pickUpAddress, // Use the passed pickUpAddress
+                pickUpPoint: widget.pickUpAddress,
                 departureTimes: ['8:00 AM', '9:00 AM', '10:00 AM', '11:00 AM', '12:00 PM', '1:00 PM'],
                 isSmallScreen: isSmallScreen,
-                formattedDays: _formattedDays, // Pass formatted days
+                formattedDays: _formattedDays,
               ),
-            _buildNextButton(isSmallScreen), // Always show the button, but it will be disabled if not valid
+            _buildNextButton(isSmallScreen),
             SizedBox(height: isSmallScreen ? 15 : 20),
           ],
         ),
@@ -388,6 +396,7 @@ class _CustomizedRouteTimeConfirmationContentState extends State<CustomizedRoute
     );
   }
 
+  // CORRECTED: Added fontWeight to match the characteristics of the docx file.
   Widget _buildPickUpDropOffAddresses() {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4.0),
@@ -410,7 +419,6 @@ class _CustomizedRouteTimeConfirmationContentState extends State<CustomizedRoute
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Pick-Up Section
                 Text(
                   'Pick-Up:',
                   style: TextStyle(
@@ -422,11 +430,9 @@ class _CustomizedRouteTimeConfirmationContentState extends State<CustomizedRoute
                 const SizedBox(height: 4),
                 Text(
                   widget.pickUpAddress,
-                  style: TextStyle(fontSize: 13, color: ColorManager.black),
+                  style: TextStyle(fontSize: 13, color: ColorManager.black, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 16),
-
-                // Drop-Off Section
                 Text(
                   'Drop-off:',
                   style: TextStyle(
@@ -438,7 +444,7 @@ class _CustomizedRouteTimeConfirmationContentState extends State<CustomizedRoute
                 const SizedBox(height: 4),
                 Text(
                   widget.dropOffAddress,
-                  style: TextStyle(fontSize: 13, color: ColorManager.black),
+                  style: TextStyle(fontSize: 13, color: ColorManager.black, fontWeight: FontWeight.w700),
                 ),
               ],
             ),

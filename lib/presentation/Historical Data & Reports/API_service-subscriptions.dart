@@ -4,17 +4,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../app/constants.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter/material.dart';
-
 import '../resources/language/language_notifier.dart';
 
-// Create a Riverpod provider for the API service
+
 final subscriptionApiProvider = Provider<SubscriptionApi>((ref) {
   return SubscriptionApi(ref);
 });
 
-// API_service-subscriptions.dart
-// ... (existing imports and classes)
+
 
 class subscriptionHistorie {
   final String planId;
@@ -75,7 +72,8 @@ class subscriptionHistorie {
       pickUpTime = json['departure_route']?['schedule']?.values.first;
       dropOffTime = json['return_route']?['schedule']?.values.first;
       selectedDays = (json['departure_route']?['schedule'] as Map?)?.keys.toList().cast<String>();
-    } else { // 'car' service type
+    }
+    else {
       pickupLocation = json['addresses'][0]['address'];
       time = json['time'][0]['time'];
       dropOffLocation = json['addresses']?[1]['address'];
@@ -91,14 +89,14 @@ class subscriptionHistorie {
       date: json['subscription_date'] as String,
       time: time,
       pickupLocation: pickupLocation,
-      isCompleted: false, // You might want to derive this from the status
+      isCompleted: false,
       dropOffLocation: dropOffLocation,
       pickUpTime: pickUpTime,
       dropOffTime: dropOffTime,
       renewalDate: json['subscription_renewal_date'] as String?,
       selectedDays: selectedDays,
       paidAmount: (json['total'] as num?)?.toDouble(),
-      // The rest of the nullable fields are not available in the provided log, so they will be null.
+
       driverName: null,
       driverPictureUrl: null,
       carPlate: null,
@@ -109,7 +107,7 @@ class subscriptionHistorie {
   }
 }
 
-// Renamed from 'SubscriptionApi' to 'SubscriptionApi' and no longer a widget
+
 class SubscriptionApi {
   final Ref _ref;
   late final Dio _dio;
@@ -182,7 +180,7 @@ class SubscriptionApi {
     }
 
     try {
-      // Get the current locale from the provider
+
       final locale = _ref.read(localeProvider);
       final languageCode = locale.languageCode;
 
@@ -192,7 +190,7 @@ class SubscriptionApi {
         options: Options(
           headers: {
             'Authorization': 'Bearer $token',
-            'Accept-Language': languageCode, // Set the language header
+            'Accept-Language': languageCode,
           },
         ),
       );
