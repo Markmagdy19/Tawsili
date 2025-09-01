@@ -7,15 +7,18 @@ import 'package:tawsilii/presentation/university_bus/route_time_confirmation/rou
 import 'package:tawsilii/presentation/university_bus/subscription_plan_University_Bus.dart';
 import 'package:tawsilii/presentation/university_bus/API/route-api-service.dart';
 
+import '../Historical Data & Reports/Historical_data_screen.dart';
 import '../Home/Home_screen.dart';
+import '../Notifications/Notification_screen.dart';
 import '../base/Navigation_Bottom/navigation_bottom.dart';
+import '../complaint/support/support_screen.dart';
 import '../privateCar/API/API_service.dart';
+import '../profile_setup/profile_setup/profile_side_menu.dart';
 import '../resources/color_manager.dart';
 import 'API/package-API.dart';
 import 'Days&Destination.dart';
 import 'active_university_bus_subscription/models.dart';
 import 'final_confirmation_content_university-bus.dart';
-
 
 
 class UniversityBusServiceScreen extends StatefulWidget {
@@ -64,7 +67,8 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
   final ApiServiceDetails _apiService = ApiServiceDetails();
   final UniversityBusApiService _universityBusApiService = UniversityBusApiService();
 
-  int _selectedIndex = 0;
+  // MODIFICATION: Changed _selectedIndex to _currentIndex and set it to 1
+  int _currentIndex = 0;
 
   final ScrollController _scrollController = ScrollController();
 
@@ -103,10 +107,48 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
     }
   }
 
+
   void _onItemTapped(int index) {
-    setState(() {
-      _selectedIndex = index;
-    });
+
+    if (index == _currentIndex) {
+      return;
+    }
+
+
+    switch (index) {
+      case 0:
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const HomeScreen()),
+        );
+        break;
+      case 1:
+
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const ProfileSideMenu()),
+        );
+        break;
+      case 2:
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const NotificationScreen()),
+        );
+        break;
+      case 3:
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const SupportPage()),
+        );
+        break;
+      case 4:
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const HistoricalDataScreen()),
+        );
+      default:
+      // Handle any other cases or do nothing
+    }
   }
 
   void _onCustomizeRouteTime(int? selectedRoute, String pickUpAddress, List<String> selectedDays){
@@ -585,7 +627,8 @@ class _UniversityBusServiceScreenState extends State<UniversityBusServiceScreen>
 
 
       bottomNavigationBar: _hideUIElements ? null : NavigationBottom(
-        selectedIndex: _selectedIndex,
+        // MODIFICATION: Use _currentIndex here
+        selectedIndex: _currentIndex,
         onItemTapped: _onItemTapped,
       ),
       extendBody: true,

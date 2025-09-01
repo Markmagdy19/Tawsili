@@ -36,8 +36,8 @@ class AppNotification {
   final String body;
   final String time;
   final Color? backgroundColor;
-  final String? imageAsset; // For icons from asset folder
-  final String? iconEmoji;   // --- FIX: Added for emoji icons from API ---
+  final String? imageAsset;
+  final String? iconEmoji;
   final List<String>? actions;
   final String? routeName;
   final NotificationDetailData? nData;
@@ -74,7 +74,7 @@ class AppNotification {
         type = NotificationType.subscriptionExpired;
         bgColor = ColorManager.redNotification;
         break;
-    // ... other cases
+
       default:
         type = NotificationType.unknown;
     }
@@ -145,12 +145,12 @@ class AppNotification {
         if (difference.inDays < 7) return "${difference.inDays}d ago";
         return "${dateTime.day}/${dateTime.month}/${dateTime.year}";
       } catch (e) {
-        return timeString; // Fallback to raw string if parsing fails
+        return timeString;
       }
     }
 
     return AppNotification(
-      // --- FIX: `apiModel.id` is now correctly typed as String, no `toString()` needed ---
+
       notificationId: apiModel.id,
       type: type,
       title: apiModel.title,
@@ -311,14 +311,12 @@ class NotificationCard extends ConsumerWidget {
         if (notification.routeName != null && notification.routeName!.isNotEmpty) {
           Navigator.of(context).pushNamed(notification.routeName!);
         } else {
-          // Navigation logic remains the same
           switch (notification.type) {
             case NotificationType.subscribed:
             case NotificationType.subscriptionExpired:
             case NotificationType.subscriptionCancelled:
               Navigator.of(context).pushNamed(Routes.PrivCardetailsRoute, arguments: notification);
               break;
-          // ... other navigation cases
             default:
               print('No specific navigation defined for this notification type: ${notification.type}');
               break;
@@ -391,10 +389,10 @@ class NotificationCard extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.only(top: 12.0),
                   child: Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: notification.actions!.map((action) {
                       return Padding(
-                        padding: const EdgeInsets.only(left: 8.0),
+                        padding: const EdgeInsets.only(left: 14.0),
                         child: OutlinedButton(
                           onPressed: () => print('$action button pressed for ${notification.title}'),
                           style: OutlinedButton.styleFrom(
@@ -404,7 +402,9 @@ class NotificationCard extends ConsumerWidget {
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                           ),
                           child: Text(action),
+
                         ),
+
                       );
                     }).toList(),
                   ),

@@ -221,7 +221,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             backgroundColor: ColorManager.lightBlueBackground,
             label: 'Google'.tr(),
             icon: Image.asset(ImageAssets.google, height: 20.0),
-            onPressed: () => authService.handleGoogleBtnClick(context),
+            onPressed: () => authService.handleGoogleBtnClick(context,ref),
             textColor: ColorManager.darkGreyBlue,
           ),
         ],

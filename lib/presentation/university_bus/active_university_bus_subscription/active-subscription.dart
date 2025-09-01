@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../resources/color_manager.dart';
@@ -26,27 +25,27 @@ class ActiveUniversityBusSubscription extends StatefulWidget {
 
 class _ActiveUniversityBusSubscriptionState
     extends State<ActiveUniversityBusSubscription> {
-  // State variables to hold a list of rides and manage loading UI.
   List<Map<String, dynamic>> _upcomingRides = [];
   bool _isLoading = true;
+  List<String> _availableTimes = [];
+  bool _isFetchingTimes = false;
+  DateTime? _selectedTime;
+  bool _showRescheduleSuccessMessage = false;
 
   late ApiServicesUniBus _apiService;
-  DateTime _rescheduleTime = DateTime.now();
 
   @override
   void initState() {
     super.initState();
     _apiService = ApiServicesUniBus();
-    _fetchUpcomingRides(); // Initial fetch for ride data
+    _fetchUpcomingRides();
   }
 
-  // Consolidated fetch logic into one function.
   Future<void> _fetchUpcomingRides() async {
     setState(() {
       _isLoading = true;
     });
     try {
-      // Use the new API service method
       final rides = await _apiService.fetchUpcomingRides(widget.subscriptionId);
       if (mounted) {
         setState(() {
@@ -58,30 +57,71 @@ class _ActiveUniversityBusSubscriptionState
       if (mounted) {
         setState(() {
           _isLoading = false;
-          _upcomingRides = []; // Clear rides on error
+          _upcomingRides = [];
         });
       }
       debugPrint('Error fetching upcoming rides: $e');
     }
   }
 
-  // Updated to accept a specific rideId.
+  Future<void> _fetchTimesForReschedule(String routeId) async {
+    setState(() {
+      _isFetchingTimes = true;
+      _availableTimes = [];
+      _selectedTime = null;
+    });
+
+    final String currentDay =
+    DateFormat('EEEE').format(DateTime.now()).toLowerCase();
+    try {
+      final times = await _apiService.fetchAvailableTimes(routeId, currentDay);
+      if (mounted) {
+        setState(() {
+          _availableTimes = times;
+          _isFetchingTimes = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isFetchingTimes = false;
+        });
+      }
+      debugPrint('Error fetching available times: $e');
+    }
+  }
+
   Future<void> _handleRescheduleRequest(String rideId) async {
-    final formattedTime = DateFormat('HH:mm:ss').format(_rescheduleTime);
+    if (_selectedTime == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('Please select a time to reschedule.'),
+            backgroundColor: Colors.orange),
+      );
+      return;
+    }
+
+    final formattedTime = DateFormat('HH:mm:ss').format(_selectedTime!);
 
     try {
-      // Pass the specific rideId to the service
       await _apiService.rescheduleRide(rideId, formattedTime);
+      await _fetchUpcomingRides();
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-              content: Text('Ride rescheduled successfully!'),
-              backgroundColor: Colors.green),
+        setState(() {
+          _showRescheduleSuccessMessage = true;
+        });
+        Future.delayed(
+          const Duration(seconds: 3),
+              () {
+            if (mounted) {
+              setState(() {
+                _showRescheduleSuccessMessage = false;
+              });
+            }
+          },
         );
       }
-      // Refresh the list of rides to show the changes
-      await _fetchUpcomingRides();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -184,20 +224,15 @@ class _ActiveUniversityBusSubscriptionState
               color: ColorManager.divider,
             ),
             const SizedBox(height: 20),
-
-            // Conditionally renders UI based on loading state and ride data.
             _isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : _upcomingRides.isNotEmpty
                 ? Column(
-              // If rides exist, map each one to its own widget
               children: _upcomingRides
                   .map((ride) => _buildUpcomingRideWidget(ride))
                   .toList(),
             )
-            // If no rides are found, show nothing
                 : const SizedBox.shrink(),
-
             Divider(
               height: 35,
               thickness: 1,
@@ -242,9 +277,7 @@ class _ActiveUniversityBusSubscriptionState
     );
   }
 
-  // A helper method to build the UI for a single upcoming ride.
   Widget _buildUpcomingRideWidget(Map<String, dynamic> ride) {
-    // Extract the specific ID and time for this ride
     final String rideId = ride['id'].toString();
     final String scheduledTimeString = ride['scheduled_time'] as String? ?? '';
     String formattedTime = 'N/A';
@@ -309,47 +342,142 @@ class _ActiveUniversityBusSubscriptionState
           ),
         ),
         const SizedBox(height: 16),
-        // ExpansionTile for Rescheduling
         ExpansionTile(
           leading: const Icon(Icons.access_time, color: Colors.black),
           title: const Text('Reschedule Your Upcoming Ride'),
+          onExpansionChanged: (isExpanded) {
+            if (isExpanded) {
+              final routeId = ride['route_id']?.toString();
+              if (routeId != null) {
+                _fetchTimesForReschedule(routeId);
+              } else {
+                debugPrint("route_id not found for this ride");
+              }
+            } else {
+              setState(() {
+                _availableTimes = [];
+                _selectedTime = null;
+                _showRescheduleSuccessMessage = false;
+              });
+            }
+          },
           children: [
-            SizedBox(
-              height: 200,
-              child: CupertinoDatePicker(
-                mode: CupertinoDatePickerMode.time,
-                initialDateTime: _rescheduleTime,
-                onDateTimeChanged: (date) {
-                  setState(() {
-                    _rescheduleTime = date;
-                  });
-                },
-                use24hFormat: false,
-              ),
-            ),
-            const SizedBox(height: 20),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16.0),
-              child: ElevatedButton(
-                // Pass the specific rideId to the handler
-                onPressed: () => _handleRescheduleRequest(rideId),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: ColorManager.buttonDark,
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size(344, 60),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(15),
+              padding: const EdgeInsets.all(20.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 20),
+                  if (_isFetchingTimes)
+                    const Center(child: CircularProgressIndicator())
+                  else if (_availableTimes.isNotEmpty)
+                    Wrap(
+                      spacing: 10.0,
+                      runSpacing: 10.0,
+                      children: _availableTimes.map((timeString) {
+                        final time = DateTime.parse(timeString);
+                        final isSelected = _selectedTime == time;
+                        return SizedBox(
+                          width: 100,
+                          height: 40,
+                          child: ChoiceChip(
+                            label: Text(DateFormat('hh:mm a').format(time)),
+                            selected: isSelected,
+                            selectedColor: ColorManager.blue,
+                            labelStyle: TextStyle(
+                              color: isSelected
+                                  ? Colors.white
+                                  : ColorManager.blue,
+                              fontWeight: FontWeight.bold,
+                            ),
+                            backgroundColor: Colors.white,
+                            side: BorderSide(
+                              color: ColorManager.blue,
+                              width: 1,
+                            ),
+                            onSelected: (bool selected) {
+                              setState(() {
+                                _selectedTime = selected ? time : null;
+                              });
+                            },
+                            showCheckmark: false,
+                          ),
+                        );
+                      }).toList(),
+                    )
+                  else
+                    const Center(
+                      child: Text('No available times for rescheduling.'),
+                    ),
+                  const SizedBox(height: 30),
+                  Center(
+                    child: ElevatedButton(
+                      onPressed: _selectedTime == null
+                          ? null
+                          : () => _handleRescheduleRequest(rideId),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: ColorManager.darkGray,
+                        foregroundColor: Colors.white,
+                        minimumSize: Size(
+                          MediaQuery.of(context).size.width * 0.9,
+                          60,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(15),
+                        ),
+                      ),
+                      child: const Text(
+                        'Request Time Change',
+                        style: TextStyle(fontSize: 16),
+                      ),
+                    ),
                   ),
-                ),
-                child: const Text('Request Time Change',
-                    style: TextStyle(fontSize: 18)),
+                  if (_showRescheduleSuccessMessage)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 20.0),
+                      child: Column(
+                        children: [
+                          const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.check,
+                                color: Colors.blue,
+                                size: 20,
+                              ),
+                              SizedBox(width: 8),
+                              Flexible(
+                                child: Text(
+                                  'Your Adjustment Request was sent to your driver.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                    color: Colors.blue,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 5),
+                          const Text(
+                            'You\'ll be notified with the driver\'s decision shortly!',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Colors.black,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
               ),
             ),
-            const SizedBox(height: 20),
           ],
         ),
         const SizedBox(height: 16),
-        // ExpansionTile for Cancelling
         ExpansionTile(
           leading: const Icon(Icons.remove_circle_outline, color: Colors.black),
           title: const Text('Cancel Your Upcoming Ride'),
@@ -373,7 +501,6 @@ class _ActiveUniversityBusSubscriptionState
                 ElevatedButton(
                   onPressed: () async {
                     try {
-                      // Pass the specific rideId to the cancel service
                       final bool success =
                       await _apiService.cancelUniBusUpcomingRide(rideId);
                       if (mounted && success) {
@@ -384,7 +511,7 @@ class _ActiveUniversityBusSubscriptionState
                             backgroundColor: Colors.green,
                           ),
                         );
-                        _fetchUpcomingRides(); // Refresh the UI
+                        _fetchUpcomingRides();
                       }
                     } catch (e) {
                       if (mounted) {

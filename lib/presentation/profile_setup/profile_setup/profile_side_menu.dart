@@ -147,11 +147,11 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                                   userProfileAsyncValue.when(
                                     data: (user) => CircleAvatar(
                                       radius: 30,
-                                      backgroundImage: user.profilePictureUrl !=
+                                      backgroundImage: user?.profilePictureUrl !=
                                           null &&
-                                          user.profilePictureUrl!.isNotEmpty
+                                          user!.profilePictureUrl!.isNotEmpty
                                           ? NetworkImage(
-                                        user.profilePictureUrl!,
+                                        user!.profilePictureUrl!,
                                       )
                                           : const AssetImage(
                                         'assets/images/png/profile_pic.png',
@@ -179,7 +179,7 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                                           CrossAxisAlignment.start,
                                           children: [
                                             Text(
-                                              '${user.first_name ?? ''} ${user.last_name ?? ''}',
+                                              '${user?.first_name ?? ''} ${user?.last_name ?? ''}',
                                               // Combine first and last name
                                               style: const TextStyle(
                                                 fontSize: 24,
@@ -188,7 +188,7 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                                             ),
                                             const SizedBox(height: 4),
                                             Text(
-                                              user.email ??
+                                              user?.email ??
                                                   'No Email Provided',
                                               style: const TextStyle(
                                                 fontSize: 13,
@@ -197,7 +197,7 @@ class _ProfileSideMenuState extends ConsumerState<ProfileSideMenu> {
                                             ),
                                             const SizedBox(height: 4),
                                             Text(
-                                              user.phone ??
+                                              user?.phone ??
                                                   'No Phone Number Provided',
                                               style: const TextStyle(
                                                 fontSize: 13,

@@ -201,7 +201,7 @@ class SignUpScreenState extends ConsumerState<SignUpScreen> {
             backgroundColor: ColorManager.lightBlueBackground,
             label: 'Google',
             icon: Image.asset(ImageAssets.google, height: 20.0),
-            onPressed: () => AuthService.handleGoogleBtnClick(context),
+            onPressed: () => AuthService.handleGoogleBtnClick(context,ref),
             textColor: ColorManager.darkGreyBlue,
           ),
         ],

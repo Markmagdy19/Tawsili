@@ -119,7 +119,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                               ),
                             ),
                             TextSpan(
-                              text: user.first_name ?? 'there'.tr(),
+                              text: user?.first_name ?? 'there'.tr(),
                             ),
                           ],
                         ),
@@ -168,7 +168,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                     ),
                     SizedBox(height: 20),
                     Text(
-                      user.first_name ?? 'no_name_provided'.tr(),
+                      user?.first_name ?? 'no_name_provided'.tr(),
                       style:  TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.bold,
@@ -177,12 +177,12 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                     ),
                     SizedBox(height: 4),
                     Text(
-                      user.email ?? 'no_email_provided'.tr(),
+                      user?.email ?? 'no_email_provided'.tr(),
                       style: TextStyle(fontSize: 14, color: ColorManager.darkGray),
                     ),
                     SizedBox(height: 4),
                     Text(
-                      user.phone ?? 'no_phone_number_provided'.tr(),
+                      user?.phone ?? 'no_phone_number_provided'.tr(),
                       style: TextStyle(fontSize: 14, color: ColorManager.darkGray),
                     ),
                   ],

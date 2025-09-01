@@ -20,7 +20,8 @@ import '../resources/routes_manager.dart';
 import '../university_bus/university_bus_active_subscription_screen.dart';
 import '../university_bus/university_bus_subscription_screen.dart';
 import 'Api_service.dart';
-import 'card_status_provider.dart';
+import 'card-model.dart';
+
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -41,7 +42,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
 
   Future<void> _refreshData() async {
-
+    ref.refresh(upcomingRidesProvider);
     ref.refresh(userProfileProvider);
   }
 
@@ -64,6 +65,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       const SupportPage(),
       const HistoricalDataScreen(),
     ];
+
 
     return Scaffold(
       backgroundColor: ColorManager.white,
@@ -127,9 +129,21 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
   void initState() {
     super.initState();
     ref.refresh(userProfileProvider.future);
-
-    ref.read(homeCardProvider.notifier).connectWebSocket();
+    ref.read(upcomingRidesProvider.future);
+    // ref.read(homeCardProvider.notifier).connectWebSocket();
   }
+
+  String _formatTime(String? dateTimeString) {
+    if (dateTimeString == null || dateTimeString.isEmpty) return 'N/A';
+    try {
+      final dateTime = DateTime.parse(dateTimeString);
+      return DateFormat('h:mm a').format(dateTime); // e.g., "6:45 AM"
+    } catch (e) {
+      // Handle potential parsing errors
+      return 'Invalid Time';
+    }
+  }
+
 
   void _showRescheduleBottomSheet(BuildContext context) {
     setState(() {
@@ -393,8 +407,6 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
       },
     );
   }
-
-  // MODIFIED: This function is now fixed to resolve the compile error.
   void _showCancelRideBottomSheetConfirmation(
       BuildContext context, {
         required bool isSchoolBus,
@@ -470,17 +482,13 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                                             onPressed: () async {
                                               debugPrint('User confirmed cancellation.');
                                               if (isSchoolBus) {
-                                                // FIX: The original API call caused an error because this screen
-                                                // does not have a specific rideId to provide to the `cancelSchoolBusRide` function.
-                                                // Cancellation for a specific ride should be done from the ride details screen.
-                                                // For now, we just show a confirmation message.
+
                                                 ScaffoldMessenger.of(context).showSnackBar(
                                                   const SnackBar(
                                                     content: Text('Ride cancellation confirmed.'),
                                                   ),
                                                 );
                                               }
-                                              // Pop the two bottom sheets (confirmation and the initial one)
                                               Navigator.pop(context);
                                               Navigator.pop(context);
                                             },
@@ -664,6 +672,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
       },
     );
   }
+
 
   void _showPickDropBottomSheet(BuildContext context) {
     PickDropOption? _selectedOption = PickDropOption.allNotAttending;
@@ -882,9 +891,10 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
     final screenHeight = MediaQuery.of(context).size.height;
+    // MODIFIED: Watch the provider here.
+    final upcomingRidesAsync = ref.watch(upcomingRidesProvider);
 
     return SingleChildScrollView(
-
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: screenWidth * 0.05),
         child: Column(
@@ -910,10 +920,10 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                         Text(
                           'Tawsili_Offers_you_a_list_of_services_for_your_convenience'
                               .tr(),
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
-                            color: const Color(0xFF2C3E50),
+                            color: Color(0xFF2C3E50),
                           ),
                         ),
                         const SizedBox(height: 10),
@@ -943,46 +953,66 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
               ),
             SizedBox(height: screenHeight * 0.02),
 
-            _buildPrivRideStartedSection(),
-            SizedBox(height: screenHeight * 0.01),
-
-            _buildRidePrivSection(),
-            SizedBox(height: screenHeight * 0.01),
-
-            _buildPrivDriverOnWaySection(),
-            SizedBox(height: screenHeight * 0.01),
-
-            _buildRideUniSection(),
-
-            SizedBox(height: screenHeight * 0.01),
-
-            _buildUniDriverOnWaySection(),
-
-            SizedBox(height: screenHeight * 0.01),
-
-            _buildUniRideStartedSection(),
-
-            SizedBox(height: screenHeight * 0.01),
-
-            _buildSchoolBusRideSection(),
-            SizedBox(height: screenHeight * 0.01),
-
-            _buildSchoolBusOnWaySection(),
-
-            SizedBox(height: screenHeight * 0.03),
-
-            _buildSchoolRideStartedSection(),
+            // MODIFIED: This is the core change. We replace all the static
+            // card widgets with a dynamic builder based on the API response.
+            upcomingRidesAsync.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (err, stack) => Center(
+                child: Text('Failed to load rides: $err'),
+              ),
+              data: (rides) {
+                if (rides.isEmpty) {
+                  return Center(
+                    child: Text(
+                      'No_Upcoming_Rides'.tr(),
+                      style: const TextStyle(fontSize: 16, color: Colors.grey),
+                    ),
+                  );
+                }
+                return ListView.separated(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: rides.length,
+                  separatorBuilder: (context, index) =>
+                      SizedBox(height: screenHeight * 0.01),
+                  itemBuilder: (context, index) {
+                    final ride = rides[index];
+                    // This function decides which card to build based on ride status
+                    return _buildRideCard(ride);
+                  },
+                );
+              },
+            ),
 
             SizedBox(height: screenHeight * 0.03),
 
             _buildServicesSection(widget.userProfileAsyncValue),
             SizedBox(height: screenHeight * 0.1),
-
-            SizedBox(height: screenHeight * 0.1),
           ],
         ),
       ),
     );
+  }
+
+
+  Widget _buildRideCard(Ride ride) {
+    switch (ride.status) {
+      case 'on_the_way':
+        return _buildDriverOnWaySection(ride);
+      case 'started':
+        return _buildRideStartedSection(ride);
+      case 'pending':
+      case 'pending_reschedule':
+        return _buildUpcomingRideSection(ride);
+      default:
+      // You can return a default card for other statuses or an empty box
+        return Card(
+          child: ListTile(
+            title: Text('Ride for ${ride.serviceType}'),
+            subtitle: Text('Status: ${ride.status}'),
+          ),
+        );
+    }
   }
 
   Widget _buildHeader(AsyncValue<user_model.User> userProfileAsyncValue) {
@@ -1087,6 +1117,304 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
       ],
     );
   }
+
+
+
+
+  Widget _buildRideStartedSection(Ride ride) {
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _isPrivRideStartedExpanded = !_isPrivRideStartedExpanded;
+        });
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 20.0),
+        decoration: BoxDecoration(
+          color: Colors.blue.shade50,
+          borderRadius: BorderRadius.circular(15.0),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Your_Ride_has_started'.tr(),
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w300,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Estimated_distance_till_drop_off'.tr(),
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: ColorManager.blue,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+                Text(
+                  '25_KM'.tr(), // This might need a value from the API if available
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: ColorManager.blue,
+                  ),
+                ),
+                Icon(
+                  _isPrivRideStartedExpanded
+                      ? Icons.keyboard_arrow_up
+                      : Icons.keyboard_arrow_down,
+                  color: Colors.black,
+                  size: 20,
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            Column(
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.check, color: ColorManager.blue, size: 20),
+                    Expanded(
+                      child: DottedLine(
+                        dashColor: ColorManager.blue,
+                        lineThickness: 2.0,
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: ColorManager.blue, width: 2),
+                      ),
+                      child: Image.asset(
+                        ride.serviceType == 'car'
+                            ? 'assets/images/png/car.png'
+                            : 'assets/images/png/smallBus.png',
+                        width: 30,
+                        height: 30,
+                      ),
+                    ),
+                    Expanded(
+                      child: DottedLine(
+                        dashColor: Colors.grey.shade400,
+                        lineThickness: 2.0,
+                      ),
+                    ),
+                    Icon(Icons.circle, color: ColorManager.blue, size: 12),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Padding(
+                  padding: const EdgeInsets.only(right: 8.0),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Started'.tr(),
+                        style: TextStyle(
+                          color: Colors.grey.shade600,
+                          fontSize: 12,
+                        ),
+                      ),
+                      Text(
+                        'Drop_Off'.tr(),
+                        style: TextStyle(
+                          color: Colors.grey.shade600,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      ride.driver?.name ?? 'Driver Name'.tr(),
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      ride.car?.fullName ?? 'Car Details'.tr(),
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w300,
+                        color: ColorManager.darkGray,
+                      ),
+                    ),
+                  ],
+                ),
+                Text(
+                  ride.car?.plate ?? '',
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black,
+                  ),
+                ),
+              ],
+            ),
+            const Divider(height: 30),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                GestureDetector(
+                  onTap: () {
+                    debugPrint('Track Vehicle tapped');
+                  },
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.location_on_outlined,
+                        color: ColorManager.blue,
+                        size: 24,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Track_Vehicle'.tr(),
+                        style: TextStyle(
+                          color: ColorManager.blue,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          decoration: TextDecoration.underline,
+                          decorationColor: ColorManager.blue,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Row(
+                  children: [
+                    IconButton(
+                      icon: Image.asset(
+                        'assets/images/png/chat.png',
+                        width: 42,
+                        height: 42,
+                        color: ColorManager.blue,
+                      ),
+                      onPressed: () {
+                        debugPrint('Chat tapped');
+                      },
+                    ),
+                    const SizedBox(width: 10),
+                    IconButton(
+                      icon: Image.asset(
+                        'assets/images/png/dial.png',
+                        width: 42,
+                        height: 42,
+                      ),
+                      onPressed: () async {
+                        final Uri launchUri = Uri(
+                          scheme: 'tel',
+                          path: _driverPhoneNumber, // This should come from API if available
+                        );
+                        if (await canLaunchUrl(launchUri)) {
+                          await launchUrl(launchUri);
+                        } else {
+                          debugPrint('Could not launch phone dialer.');
+                        }
+                      },
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            if (_isPrivRideStartedExpanded)
+              Padding(
+                padding: const EdgeInsets.only(top: 10.0),
+                child: Column(
+                  children: [
+                    const Divider(
+                      height: 20,
+                      thickness: 1,
+                      indent: 20,
+                      endIndent: 20,
+                      color: ColorManager.divider,
+                    ),
+                    Text(
+                      'Wish_to_reschedule_or_Cancel_this_upcoming_ride'.tr(),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        ElevatedButton(
+                          onPressed: () {
+                            _showRescheduleBottomSheet(context);
+                          },
+                          style: ElevatedButton.styleFrom(
+                            minimumSize: const Size(126, 45),
+                            backgroundColor: ColorManager.darkGray,
+                            foregroundColor: ColorManager.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(15),
+                            ),
+                          ),
+                          child: Text(
+                            'Reschedule'.tr(),
+                            style: const TextStyle(fontSize: 16),
+                          ),
+                        ),
+                        OutlinedButton(
+                          onPressed: () {
+                            _showCancelRideBottomSheet(context);
+                          },
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(126, 45),
+                            side: const BorderSide(
+                              color: Color(0xFF9E9E9E),
+                            ),
+                            foregroundColor: const Color(0xFF2C3E50),
+                            backgroundColor: ColorManager.transparent,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(15),
+                            ),
+                          ),
+                          child: Text(
+                            'Cancel'.tr(),
+                            style: const TextStyle(fontSize: 16),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+
+
+
+
 
   ////////////////////////////////////////////////////////
 
@@ -1382,6 +1710,549 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
       ),
     );
   }
+
+
+
+
+
+
+  Widget _buildDriverOnWaySection(Ride ride) {
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _isPrivDriverOnWayExpanded = !_isPrivDriverOnWayExpanded;
+        });
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 15.0, vertical: 15.0),
+        decoration: BoxDecoration(
+          color: Colors.blue.shade50,
+          borderRadius: BorderRadius.circular(15.0),
+        ),
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10.0),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Flexible(
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: ride.serviceType == 'car'
+                                ? 'Your_Driver'.tr()
+                                : 'Your_Bus'.tr(),
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w400,
+                              color: ColorManager.blue,
+                            ),
+                          ),
+                          TextSpan(
+                            text: 'on_way'.tr(),
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              color: ColorManager.blue,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      Text(
+                        '4_mins'.tr(), // This should come from WebSocket/API if available
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: ColorManager.blue,
+                        ),
+                      ),
+                      Icon(
+                        _isPrivDriverOnWayExpanded
+                            ? Icons.keyboard_arrow_up
+                            : Icons.keyboard_arrow_down,
+                        color: Colors.black,
+                        size: 20,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 10.0,
+                vertical: 10.0,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // ... Progress bar UI ...
+                  const SizedBox(height: 25),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            ride.driver?.name ?? 'Driver Name'.tr(),
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: ColorManager.darkGray,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            ride.car?.fullName ?? 'Car Details'.tr(),
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w300,
+                              color: ColorManager.darkGray,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Text(
+                        ride.car?.plate ?? '',
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      GestureDetector(
+                        onTap: () {
+                          Navigator.pushNamed(context, Routes.TrackRoute);
+                          debugPrint('Track Vehicle tapped');
+                        },
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.start,
+                          children: [
+                            Image.asset(
+                              'assets/images/png/map-pin.png',
+                              color: ColorManager.blue,
+                              width: 18,
+                              height: 20,
+                            ),
+                            const SizedBox(width: 5),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                border: Border(
+                                  bottom: BorderSide(
+                                    color: ColorManager.blue,
+                                    width: 2,
+                                  ),
+                                ),
+                              ),
+                              child: Text(
+                                'Track_Vehicle'.tr(),
+                                style: TextStyle(
+                                  color: ColorManager.blue,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Row(
+                        children: [
+                          IconButton(
+                            icon: Image.asset(
+                              'assets/images/png/chat.png',
+                              width: 42,
+                              height: 42,
+                              color: ColorManager.blue,
+                            ),
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder:
+                                      (context) => const ChatDriverScreen(),
+                                ),
+                              );
+                            },
+                          ),
+                          const SizedBox(width: 10),
+                          IconButton(
+                            icon: Image.asset(
+                              'assets/images/png/dial.png',
+                              width: 42,
+                              height: 42,
+                            ),
+                            onPressed: () async {
+                              final Uri launchUri = Uri(
+                                scheme: 'tel',
+                                path: _driverPhoneNumber,
+                              );
+                              if (await canLaunchUrl(launchUri)) {
+                                await launchUrl(launchUri);
+                              } else {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Could not launch phone dialer.',
+                                    ),
+                                  ),
+                                );
+                              }
+                            },
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  if (_isPrivDriverOnWayExpanded)
+                  // ... Reschedule/Cancel expanded view
+                    Container(),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+
+
+  // MODIFIED: Merged all "Upcoming" cards into one dynamic widget.
+  Widget _buildUpcomingRideSection(Ride ride) {
+    // Determine icon and title based on service type
+    final bool isCar = ride.serviceType == 'car';
+    final String imagePath = isCar
+        ? 'assets/images/png/car1.png'
+        : 'assets/images/png/smallBus.png';
+    final String titlePrefix = 'Your_Upcoming'.tr();
+    final String titleSuffix = isCar ? 'Ride'.tr() : 'Bus'.tr();
+    final bool isSchoolBus = ride.serviceType == 'school_bus';
+
+
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _isRidePrivSectionExpanded = !_isRidePrivSectionExpanded;
+        });
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 15.0, vertical: 15.0),
+        decoration: BoxDecoration(
+          color: Colors.blue.shade50,
+          borderRadius: BorderRadius.circular(15.0),
+        ),
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10.0),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Flexible(
+                    child: Row(
+                      children: [
+                        Image.asset(imagePath, color: ColorManager.blue),
+                        const SizedBox(width: 10),
+                        Flexible(
+                          child: Text.rich(
+                            TextSpan(
+                              children: [
+                                TextSpan(
+                                  text: titlePrefix,
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    color: ColorManager.blue,
+                                  ),
+                                ),
+                                TextSpan(
+                                  text: ' $titleSuffix',
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.normal,
+                                    color: ColorManager.blue,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      Text(
+                        _formatTime(ride.pickUpTime),
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: ColorManager.blue,
+                        ),
+                      ),
+                      Icon(
+                        _isRidePrivSectionExpanded
+                            ? Icons.keyboard_arrow_up
+                            : Icons.keyboard_arrow_down,
+                        color: Colors.black,
+                        size: 20,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            if (_isRidePrivSectionExpanded)
+              Padding(
+                padding: const EdgeInsets.only(top: 10.0),
+                child: Column(
+                  children: [
+                    const Divider(
+                      height: 20,
+                      thickness: 1,
+                      indent: 20,
+                      endIndent: 20,
+                      color: ColorManager.divider,
+                    ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        // School bus only has a cancel option
+                        if (!isSchoolBus)
+                          ElevatedButton(
+                            onPressed: () {
+                              _showRescheduleBottomSheet(context);
+                            },
+                            style: ElevatedButton.styleFrom(
+                              minimumSize: const Size(126, 45),
+                              backgroundColor: ColorManager.darkGray,
+                              foregroundColor: ColorManager.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(15),
+                              ),
+                            ),
+                            child: Text(
+                              'Reschedule'.tr(),
+                              style: const TextStyle(fontSize: 16),
+                            ),
+                          ),
+                        OutlinedButton(
+                          onPressed: () {
+                            _showCancelRideBottomSheet(context, isSchoolBus: isSchoolBus);
+                          },
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(126, 45),
+                            side: const BorderSide(color: Color(0xFF9E9E9E)),
+                            foregroundColor: const Color(0xFF2C3E50),
+                            backgroundColor: ColorManager.transparent,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(15),
+                            ),
+                          ),
+                          child: Text(
+                            'Cancel'.tr(),
+                            style: const TextStyle(fontSize: 16),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  //
+  // Widget _buildServicesSection(
+  //     AsyncValue<user_model.User> userProfileAsyncValue,
+  //     ) {
+  //   final screenHeight = MediaQuery.of(context).size.height;
+  //
+  //   return SingleChildScrollView(
+  //     child: Column(
+  //       crossAxisAlignment: CrossAxisAlignment.start,
+  //       children: [
+  //         Padding(
+  //           padding: const EdgeInsets.all(10.0),
+  //           child: Text(
+  //             'Services'.tr(),
+  //             style: TextStyle(
+  //               fontSize: 20,
+  //               fontWeight: FontWeight.bold,
+  //               color: ColorManager.darkGray,
+  //             ),
+  //           ),
+  //         ),
+  //         SizedBox(height: screenHeight * 0.015),
+  //         userProfileAsyncValue.when(
+  //           data: (user) {
+  //             final subscriptions = user.subscriptions;
+  //             return Column(
+  //               children: [
+  //                 _buildServiceCard(
+  //                   context,
+  //                   title: 'Private_Car'.tr(),
+  //                   imagePath: 'assets/images/png/privateCar.png',
+  //                   count: subscriptions.privateCar,
+  //                   onTap: () {
+  //                     if (subscriptions.privateCar > 0) {
+  //                       Navigator.push(
+  //                         context,
+  //                         MaterialPageRoute(
+  //                           builder:
+  //                               (context) => const PrivateSubscriptionScreen(),
+  //                         ),
+  //                       );
+  //                     } else {
+  //                       Navigator.push(
+  //                         context,
+  //                         MaterialPageRoute(
+  //                           builder: (context) => const PrivateCarServiceScreen(),
+  //                         ),
+  //                       );
+  //                     }
+  //                   },
+  //                 ),
+  //                 SizedBox(height: screenHeight * 0.015),
+  //                 _buildServiceCard(
+  //                   context,
+  //                   title: 'University_Bus'.tr(),
+  //                   imagePath: 'assets/images/png/universityBus.png',
+  //                   count: subscriptions.universityBus,
+  //                   onTap: () {
+  //                     if (subscriptions.universityBus > 0) {
+  //                       Navigator.push(
+  //                         context,
+  //                         MaterialPageRoute(
+  //                           builder:
+  //                               (context) => const UniversitySubscriptionScreen(),
+  //                         ),
+  //                       );
+  //                     } else {
+  //                       Navigator.push(
+  //                         context,
+  //                         MaterialPageRoute(
+  //                           builder:
+  //                               (context) => const UniversityBusServiceScreen(),
+  //                         ),
+  //                       );
+  //                     }
+  //                   },
+  //                 ),
+  //                 SizedBox(height: screenHeight * 0.015),
+  //                 // if (subscriptions.schoolBus >= 1)
+  //                 _buildServiceCard(
+  //                     context,
+  //                     title: 'School_Bus'.tr(),
+  //                     imagePath: 'assets/images/png/schoolBus.png',
+  //                     count: subscriptions.schoolBus,
+  //                     onTap: () {
+  //
+  //                       Navigator.push(
+  //                         context,
+  //                         MaterialPageRoute(
+  //                           builder: (context) =>SchoolBusTrackingScreen(),
+  //                         ),
+  //                       );
+  //                     }
+  //
+  //                 ),
+  //               ],
+  //             );
+  //           },
+  //           loading: () => const Center(child: CircularProgressIndicator()),
+  //           error: (error, stack) => Center(child: Text('Error: $error')),
+  //         ),
+  //       ],
+  //     ),
+  //   );
+  // }
+// Inside the _buildServiceCard method
+//   Widget _buildServiceCard(
+//       BuildContext context, {
+//         required String title,
+//         required String imagePath,
+//         required int count,
+//         required VoidCallback onTap,
+//       }) {
+//     final screenWidth = MediaQuery.of(context).size.width;
+//
+//     return GestureDetector(
+//       onTap: onTap,
+//       child: Container(
+//         width: double.infinity,
+//         height: 70,
+//         decoration: BoxDecoration(
+//           color: ColorManager.lightBlue1,
+//           borderRadius: BorderRadius.circular(15),
+//         ),
+//         child: Padding(
+//           padding: EdgeInsets.symmetric(horizontal: screenWidth * 0.05),
+//           child: Row(
+//             mainAxisAlignment: MainAxisAlignment.spaceBetween,
+//             children: [
+//
+//               Expanded(
+//                 flex: 7,
+//                 child: Text(
+//                   title,
+//                   style: TextStyle(
+//                     fontSize: 16,
+//                     fontWeight: FontWeight.w500,
+//                     color: ColorManager.darkGray,
+//                     overflow: TextOverflow.ellipsis, // Add this to handle long titles
+//                   ),
+//                 ),
+//               ),
+//               const SizedBox(width: 8),
+//
+//               Expanded(
+//                 flex: 7,
+//                 child: Text(
+//                   '$count  ${'Active_Subscriptions'.tr()}',
+//                   textAlign: TextAlign.right, // Align text to the right
+//                   style: TextStyle(
+//                     fontSize: 16,
+//                     fontWeight: FontWeight.bold,
+//                     color: ColorManager.blue,
+//                   ),
+//                 ),
+//               ),
+//               const SizedBox(width: 8), // Add space before the icon
+//               Icon(
+//                 Icons.arrow_forward_ios,
+//                 color: ColorManager.darkGray,
+//                 size: 20,
+//               ),
+//             ],
+//           ),
+//         ),
+//       ),
+//     );
+//   }
+
+
+
 
   ///////////////////////////////////////////////////////////////
 
@@ -3308,110 +4179,111 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
       ),
     );
   }
-
   Widget _buildServicesSection(
       AsyncValue<user_model.User> userProfileAsyncValue,
       ) {
     final screenHeight = MediaQuery.of(context).size.height;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.all(10.0),
-          child: Text(
-            'Services'.tr(),
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: ColorManager.darkGray,
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(10.0),
+            child: Text(
+              'Services'.tr(),
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: ColorManager.darkGray,
+              ),
             ),
           ),
-        ),
-        SizedBox(height: screenHeight * 0.015),
-        userProfileAsyncValue.when(
-          data: (user) {
-            final subscriptions = user.subscriptions;
-            return Column(
-              children: [
-                _buildServiceCard(
-                  context,
-                  title: 'Private_Car'.tr(),
-                  imagePath: 'assets/images/png/privateCar.png',
-                  count: subscriptions.privateCar,
-                  onTap: () {
-                    if (subscriptions.privateCar > 0) {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder:
-                              (context) => const PrivateSubscriptionScreen(),
-                        ),
-                      );
-                    } else {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const PrivateCarServiceScreen(),
-                        ),
-                      );
-                    }
-                  },
-                ),
-                SizedBox(height: screenHeight * 0.015),
-                _buildServiceCard(
-                  context,
-                  title: 'University_Bus'.tr(),
-                  imagePath: 'assets/images/png/universityBus.png',
-                  count: subscriptions.universityBus,
-                  onTap: () {
-                    if (subscriptions.universityBus > 0) {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder:
-                              (context) => const UniversitySubscriptionScreen(),
-                        ),
-                      );
-                    } else {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder:
-                              (context) => const UniversityBusServiceScreen(),
-                        ),
-                      );
-                    }
-                  },
-                ),
-                SizedBox(height: screenHeight * 0.015),
-                // if (subscriptions.schoolBus >= 1)
-                _buildServiceCard(
+          SizedBox(height: screenHeight * 0.015),
+          userProfileAsyncValue.when(
+            data: (user) {
+              final subscriptions = user.subscriptions;
+              return Column(
+                children: [
+                  _buildServiceCard(
                     context,
-                    title: 'School_Bus'.tr(),
-                    imagePath: 'assets/images/png/schoolBus.png',
-                    count: subscriptions.schoolBus,
+                    title: 'Private_Car'.tr(),
+                    imagePath: 'assets/images/png/privateCar.png',
+                    count: subscriptions.privateCar,
                     onTap: () {
+                      if (subscriptions.privateCar > 0) {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder:
+                                (context) => const PrivateSubscriptionScreen(),
+                          ),
+                        );
+                      } else {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const PrivateCarServiceScreen(),
+                          ),
+                        );
+                      }
+                    },
+                  ),
+                  SizedBox(height: screenHeight * 0.015),
+                  _buildServiceCard(
+                    context,
+                    title: 'University_Bus'.tr(),
+                    imagePath: 'assets/images/png/universityBus.png',
+                    count: subscriptions.universityBus,
+                    onTap: () {
+                      if (subscriptions.universityBus > 0) {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder:
+                                (context) => const UniversitySubscriptionScreen(),
+                          ),
+                        );
+                      } else {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder:
+                                (context) => const UniversityBusServiceScreen(),
+                          ),
+                        );
+                      }
+                    },
+                  ),
+                  SizedBox(height: screenHeight * 0.015),
+                  // if (subscriptions.schoolBus >= 1)
+                  _buildServiceCard(
+                      context,
+                      title: 'School_Bus'.tr(),
+                      imagePath: 'assets/images/png/schoolBus.png',
+                      count: subscriptions.schoolBus,
+                      onTap: () {
 
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) =>SchoolBusTrackingScreen(),
-                        ),
-                      );
-                    }
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) =>SchoolBusTrackingScreen(),
+                          ),
+                        );
+                      }
 
-                ),
-              ],
-            );
-          },
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, stack) => Center(child: Text('Error: $error')),
-        ),
-      ],
+                  ),
+                ],
+              );
+            },
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (error, stack) => Center(child: Text('Error: $error')),
+          ),
+        ],
+      ),
     );
   }
-
+// Inside the _buildServiceCard method
   Widget _buildServiceCard(
       BuildContext context, {
         required String title,
@@ -3435,23 +4307,34 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
-                  color: ColorManager.darkGray,
+
+              Expanded(
+                flex: 7,
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                    color: ColorManager.darkGray,
+                    overflow: TextOverflow.ellipsis, // Add this to handle long titles
+                  ),
                 ),
               ),
-              const Spacer(),
-              Text(
-                '$count  ${'Active_Subscriptions'.tr()}',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: ColorManager.blue,
+              const SizedBox(width: 8),
+
+              Expanded(
+                flex: 7,
+                child: Text(
+                  '$count  ${'Active_Subscriptions'.tr()}',
+                  textAlign: TextAlign.right, // Align text to the right
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: ColorManager.blue,
+                  ),
                 ),
               ),
+              const SizedBox(width: 8), // Add space before the icon
               Icon(
                 Icons.arrow_forward_ios,
                 color: ColorManager.darkGray,

@@ -1,4 +1,3 @@
-// Api_service.dart
 import 'dart:developer';
 import 'package:intl/intl.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
@@ -8,6 +7,8 @@ import '../../app/constants.dart';
 import '../../domain/models/user.dart';
 import '../Authentication/Login/auth_service-login.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'card-model.dart';
 
 
 
@@ -128,16 +129,20 @@ final subscribedPackagesProvider = FutureProvider<int>((ref) async {
   }
 });
 
+
+final upcomingRidesProvider = FutureProvider<List<Ride>>((ref) {
+  final apiService = ref.watch(apiServiceProvider);
+  return apiService.fetchAllUpcomingRides();
+});
+
 final apiServiceProvider = Provider((ref) => ApiService());
-
-
-
 
 class ApiService {
   static const String _apiUrl = '${Constants.baseUrl1}/client/auth/login';
   static const String _cancelSchoolBusRideUrl = '${Constants.baseUrl1}/client/subscriptions/school/rides/3/cancel';
   static const String _recordAbsenceUrl = '${Constants.baseUrl1}/v1/subscription/client/school_bus/1/absent';
   static const String _servicesUrl = '${Constants.baseUrl1}/client/services';
+  static const String _upcomingRidesUrl = '${Constants.baseUrl1}/client/subscriptions/rides/upcoming';
 
   final Dio _dio = Dio(
     BaseOptions(
@@ -212,7 +217,7 @@ class ApiService {
   // }
 
   Future<void> cancelSchoolBusRide(String rideId) async {
-    // MODIFIED: The URL is now built dynamically using the provided rideId.
+
     final String cancelUrl =
         '${Constants.baseUrl1}/client/subscriptions/school/rides/$rideId/cancel';
 
@@ -247,6 +252,38 @@ class ApiService {
       }
     }
   }
+
+
+
+  Future<List<Ride>> fetchAllUpcomingRides() async {
+    final token = await _getToken();
+    if (token == null) {
+      throw Exception('Authentication token not found.');
+    }
+
+    try {
+      final response = await _dio.get(
+        _upcomingRidesUrl,
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+
+      if (response.statusCode == 200 && response.data['status'] == true) {
+        final ridesData = RidesData.fromJson(response.data['data']);
+        return ridesData.rides;
+      } else {
+        log('Failed to fetch upcoming rides: ${response.statusCode}');
+        return []; // Return empty list on failure
+      }
+    } on DioException catch (e) {
+      log('Dio error fetching upcoming rides: ${e.message}');
+      return []; // Return empty list on error
+    } catch (e) {
+      log('Unexpected error fetching upcoming rides: $e');
+      return [];
+    }
+  }
+
+
 
 
   Future<String?> _getToken() async {

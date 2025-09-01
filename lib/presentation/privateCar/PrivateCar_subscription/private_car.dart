@@ -1,9 +1,12 @@
-// private_car.dart
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:tawsilii/presentation/privateCar/PrivateCar_subscription/subscribe_plan_Private_car.dart';
+import '../../Historical Data & Reports/Historical_data_screen.dart';
 import '../../Home/Home_screen.dart';
+import '../../Notifications/Notification_screen.dart';
 import '../../base/Navigation_Bottom/navigation_bottom.dart';
+import '../../complaint/support/support_screen.dart';
+import '../../profile_setup/profile_setup/profile_side_menu.dart';
 import '../../resources/color_manager.dart';
 import 'final_confirmation_content.dart';
 import 'location_confirmation.dart';
@@ -19,6 +22,10 @@ class PrivateCarServiceScreen extends StatefulWidget {
 class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
   bool _isSubscriptionPlanExpanded = false;
   bool _isLocationConfirmationExpanded = false;
+
+  // This is the active index for the bottom navigation bar.
+  int _currentIndex = 1;
+
   bool _isPaymentExpanded = false;
   bool _isFinalConfirmationExpanded = false;
 
@@ -42,7 +49,7 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
   String _pickUpID = '';
   String _dropOffID = '';
 
-  int _selectedIndex = 0;
+  // The _selectedIndex variable was unused, so it's been removed.
   final int _selectedPackageId = 1;
   String _subscriptionId = '';
 
@@ -53,10 +60,46 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
     super.initState();
   }
 
+
   void _onItemTapped(int index) {
-    setState(() {
-      _selectedIndex = index;
-    });
+
+    if (index == _currentIndex) {
+      return;
+    }
+
+    switch (index) {
+      case 0:
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const HomeScreen()),
+        );
+        break;
+      case 1:
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const ProfileSideMenu()),
+        );
+        break;
+      case 2:
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const NotificationScreen()),
+        );
+        break;
+      case 3:
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const SupportPage()),
+        );
+        break;
+      case 4:
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const HistoricalDataScreen()),
+        );
+      default:
+
+    }
   }
 
   // Corrected method signature to accept pickUpID and dropOffID
@@ -157,7 +200,7 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
         ),
         title:  Text(
           'Private_Car_Service'.tr(),
-          style: TextStyle(
+          style: const TextStyle(
             color: Colors.black,
             fontWeight: FontWeight.bold,
             fontSize: 25,
@@ -214,7 +257,7 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text('Please complete the Subscription Plan first.'.tr()),
-                    duration: Duration(seconds: 2),
+                    duration: const Duration(seconds: 2),
                   ),
 
 
@@ -260,7 +303,7 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text('Please complete the Location & schedule confirmation step first.'.tr()),
-                    duration: Duration(seconds: 2),
+                    duration: const Duration(seconds: 2),
                   ),
                 );
               },
@@ -302,7 +345,7 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text('Please complete the Payment step first.'.tr()),
-                        duration: Duration(seconds: 2),
+                        duration: const Duration(seconds: 2),
                       ),
                     );
                   }
@@ -328,7 +371,7 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
         ),
       ),
       bottomNavigationBar: NavigationBottom(
-        selectedIndex: _selectedIndex,
+        selectedIndex: _currentIndex,
         onItemTapped: _onItemTapped,
       ),
       extendBody: true,
@@ -359,7 +402,7 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
               children: [
                 Text(
                   'For_an_easy_booking_process'.tr(),
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w500,
                     color: Colors.black87,
@@ -426,7 +469,7 @@ class _PrivateCarServiceScreenState extends State<PrivateCarServiceScreen> {
                             color: Colors.white,
                           ),
                         )
-                            : Center(
+                            : const Center(
                           child: Icon(
                             Icons.circle,
                             size: 30,

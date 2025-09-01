@@ -5,15 +5,23 @@ import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tawsilii/presentation/complaint/support/support_screen.dart';
+
 import '../../domain/models/Message/Message.dart';
 import '../Authentication/Login/auth_service-login.dart';
+import '../Historical Data & Reports/Historical_data_screen.dart';
+import '../Home/Home_screen.dart';
+import '../Notifications/Notification_screen.dart';
 import '../chat/Bubble_message.dart';
+import '../profile_setup/profile_setup/profile_side_menu.dart';
 import 'api_service.dart';
 import '../base/Navigation_Bottom/navigation_bottom.dart';
 import 'complaint_chat/Api services.dart'; // Correct import for MessageService
 import 'complaint_details/complain_details.dart';
 import 'curves&edges.dart';
 import '../resources/color_manager.dart';
+
+
 
 class ComplaintSupportScreen extends ConsumerStatefulWidget {
   const ComplaintSupportScreen({super.key});
@@ -24,7 +32,7 @@ class ComplaintSupportScreen extends ConsumerStatefulWidget {
 
 class _ComplaintSupportScreenState extends ConsumerState<ComplaintSupportScreen>
     with SingleTickerProviderStateMixin {
-  int _currentIndex = 0;
+  int _currentIndex = 3;
   int _selectedIndex = 0;
 
   final TextEditingController _subscriptionIdController =
@@ -72,7 +80,7 @@ class _ComplaintSupportScreenState extends ConsumerState<ComplaintSupportScreen>
       data: (user) {
         if (mounted) {
           setState(() {
-            _userName = user.first_name ?? "User";
+            _userName = user?.first_name ?? "User";
           });
         }
       },
@@ -348,10 +356,48 @@ class _ComplaintSupportScreenState extends ConsumerState<ComplaintSupportScreen>
     );
   }
 
+
   void _onItemTapped(int index) {
-    setState(() {
-      _currentIndex = index;
-    });
+
+    if (index == _currentIndex) {
+      return;
+    }
+
+
+    switch (index) {
+      case 0:
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const HomeScreen()),
+        );
+        break;
+      case 1:
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const ProfileSideMenu()),
+        );
+        break;
+      case 2:
+      // This is the current screen.
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const NotificationScreen()),
+        );
+        break;
+      case 3:
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const SupportPage()),
+        );
+        break;
+      case 4:
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const HistoricalDataScreen()),
+        );
+      default:
+
+    }
   }
 
   void _onTabTapped(int index) {
@@ -810,7 +856,6 @@ class _ComplaintSupportScreenState extends ConsumerState<ComplaintSupportScreen>
                         textAlign: TextAlign.left,
                       ),
                     ),
-                    // MODIFICATION START: Reverted to file picking functionality
                     GestureDetector(
                       onTap: _pickFiles,
                       child: Image.asset(
@@ -820,7 +865,6 @@ class _ComplaintSupportScreenState extends ConsumerState<ComplaintSupportScreen>
                         color: Colors.black54,
                       ),
                     ),
-                    // MODIFICATION END
                   ],
                 ),
               ),
@@ -832,7 +876,6 @@ class _ComplaintSupportScreenState extends ConsumerState<ComplaintSupportScreen>
                 shape: BoxShape.circle,
               ),
               padding: const EdgeInsets.all(10),
-              // MODIFICATION START: Changed to call _handlePostMessage
               child: GestureDetector(
                 onTap: () => _handlePostMessage(_textController.text),
                 child: Image.asset(
@@ -842,7 +885,6 @@ class _ComplaintSupportScreenState extends ConsumerState<ComplaintSupportScreen>
                   color: Colors.white,
                 ),
               ),
-              // MODIFICATION END
             ),
           ],
         ),

@@ -3,6 +3,8 @@ import 'dart:io';
 import 'dart:developer';
 import 'dart:convert';
 import 'dart:async';
+import 'package:device_info_plus/device_info_plus.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:dio/dio.dart';
@@ -77,6 +79,9 @@ class AuthService {
   Stream<FBAuth.User?> authStateChanges() => _firebaseAuth.authStateChanges();
   String getUserEmail() => _firebaseAuth.currentUser?.email ?? "User";
 
+  // Note: The userExists() and createUser() methods are now legacy
+  // if you fully switch to the /client/auth/social endpoint.
+  // They are kept here for reference or if used elsewhere.
   Future<bool> userExists() async {
     await Future.delayed(const Duration(seconds: 1));
     final user = _firebaseAuth.currentUser;
@@ -188,37 +193,94 @@ class AuthService {
     }
   }
 
-  Future<void> handleGoogleBtnClick(BuildContext context) async {
+
+
+
+  Future<String?> getFcmToken() async {
+    try {
+      final fcmToken = await FirebaseMessaging.instance.getToken();
+      log('FCM Token: $fcmToken');
+      return fcmToken;
+    } catch (e) {
+      log('Error getting FCM token: $e');
+      return null;
+    }
+  }
+
+
+  Future<String?> getDeviceName() async {
+    final deviceInfo = DeviceInfoPlugin();
+    try {
+      if (Platform.isAndroid) {
+        final androidInfo = await deviceInfo.androidInfo;
+        return androidInfo.model; // e.g., "Pixel 7"
+      } else if (Platform.isIOS) {
+        final iosInfo = await deviceInfo.iosInfo;
+        return iosInfo.name; // e.g., "Mark's iPhone"
+      }
+    } catch (e) {
+      log('Error getting device name: $e');
+    }
+    return null;
+  }
+
+
+
+// ## MODIFIED GOOGLE SIGN-IN HANDLER ##
+  Future<void> handleGoogleBtnClick(BuildContext context, WidgetRef ref) async {
     Dialogs.showProgressBar(context);
     try {
+      // Step 1: Sign in with Google to get user credentials and the ID token.
       final FBAuth.UserCredential? userCredential = await _signInWithGoogle(context);
-      Navigator.pop(context);
 
-      if (userCredential != null) {
-        log('User: ${userCredential.user?.uid}');
-        log('User Email: ${userCredential.user?.email}');
+      if (userCredential?.user != null) {
+        final user = userCredential!.user!;
+        log('Google Sign-In Success. User UID: ${user.uid}');
 
-        if (await userExists()) {
-          if (context.mounted) {
-            Navigator.pushReplacement(
-                context, MaterialPageRoute(builder: (_) => HomeScreen()));
-          }
-        } else {
-          await createUser();
-          if (context.mounted) {
-            Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (_) => WelcomeScreen()));
-          }
+
+
+        final displayName = user.displayName ?? '';
+        final names = displayName.split(' ');
+        final firstName = names.isNotEmpty ? names.first : '';
+        final lastName = names.length > 1 ? names.sublist(1).join(' ') : '';
+        final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
+
+        final String SocialToken = googleUser!.id;
+
+        final fcmToken = await getFcmToken();
+        final deviceName = await getDeviceName();
+
+        // Step 4: Call your backend's social login endpoint.
+        final authService = ref.read(authServiceProvider);
+        await authService.signInWithSocial(
+          email: user.email ?? '',
+          firstName: firstName,
+          lastName: lastName,
+          socialToken: SocialToken,
+          socialType: 'google',
+          fcmToken: fcmToken,     // Pass the actual FCM token
+          deviceName: deviceName, // Pass the actual device name
+        );
+
+        // Step 5: If successful, navigate to the home screen.
+        ref.invalidate(userProfileProvider);
+        Navigator.pop(context); // Dismiss the progress bar
+        if (context.mounted) {
+          Navigator.pushReplacement(
+              context, MaterialPageRoute(builder: (_) => HomeScreen()));
         }
+
+      } else {
+        // This case handles when the user cancels the Google Sign-In prompt.
+        Navigator.pop(context); // Dismiss the progress bar
       }
     } catch (error) {
-      log('Error during Google Sign-In: $error');
-      if (context.mounted) {
-        Dialogs.showSnackbar(context, 'Failed to sign in with Google');
-      }
+      log('Error during Google Sign-In flow: $error');
       if(Navigator.of(context).canPop()) {
         Navigator.pop(context);
+      }
+      if (context.mounted) {
+        Dialogs.showSnackbar(context, 'Failed to sign in: ${error.toString().replaceFirst("Exception: ", "")}');
       }
     }
   }
@@ -232,10 +294,7 @@ class AuthService {
 
       final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
       if (googleUser == null) {
-        throw FBAuth.FirebaseAuthException(
-          code: 'ERROR_ABORTED_BY_USER',
-          message: 'Sign in aborted by user',
-        );
+        return null;
       }
 
       final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
@@ -256,7 +315,8 @@ class AuthService {
         }
         Dialogs.showSnackbar(context, errorMessage);
       }
-      return null;
+      // Re-throw the exception so the calling function can handle it
+      throw e;
     }
   }
 
@@ -338,6 +398,74 @@ class AuthService {
     } catch (e) {
       log('❌ Unexpected error: $e');
       throw Exception('An unexpected error occurred');
+    }
+  }
+
+  Future<User> signInWithSocial({
+    required String firstName,
+    required String lastName,
+    required String email,
+    required String socialToken,
+    required String socialType,
+    String? fcmToken,
+    String? deviceName,
+  }) async {
+    try {
+      log('⏳ Attempting social login with type: $socialType');
+      final url = '${Constants.baseUrl1}/client/auth/social';
+
+      final response = await _dio.post(
+        url,
+        data: {
+          'first_name': firstName,
+          'last_name': lastName,
+          'email': email,
+          'social_token': socialToken,
+          'social_type': socialType,
+          'fcm_token': fcmToken,
+          'device_name': deviceName,
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final dynamic responseData = response.data;
+        if (responseData is! Map<String, dynamic>) {
+          log('❌ Invalid server response: Expected a JSON object, but received ${responseData.runtimeType}.');
+          throw Exception('Social login failed: Invalid server response.');
+        }
+
+        // Assuming the social login response is the same structure as the normal login
+        final loginResponse = LoginResponse.fromJson(responseData);
+
+        if (loginResponse.status) {
+          final token = loginResponse.data.user.token;
+          if (token != null && token.isNotEmpty) {
+            await saveToken(token);
+            log('🔑 Social Login: Token received and saved.');
+
+            // Fetch the full user profile from your API using the new token
+            final User user = await fetchUserFromApi(token);
+            log('🎉 Social login successful! User profile fetched.');
+            return user;
+          } else {
+            log('⚠️ No token received in social login response.');
+            throw Exception('Token not found in social login response');
+          }
+        } else {
+          log('❌ Social login API returned status false: ${loginResponse.message}');
+          throw Exception(loginResponse.message);
+        }
+      } else {
+        log('❌ Social login failed - Status code: ${response.statusCode}');
+        throw Exception('Social login failed with status ${response.statusCode}');
+      }
+    } on DioException catch (e) {
+      final errorMessage = e.response?.data['message'] ?? 'Social login failed';
+      log('🚨 DioException during social login: $errorMessage');
+      throw Exception(errorMessage);
+    } catch (e) {
+      log('❌ Unexpected error during social login: $e');
+      throw Exception('An unexpected error occurred during social login');
     }
   }
 
@@ -440,5 +568,3 @@ final userProfileProvider = FutureProvider<User>((ref) async {
 
   return authService.fetchUserFromApi(token);
 });
-
-// The commented out code blocks were removed for brevity.

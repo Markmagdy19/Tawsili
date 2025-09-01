@@ -63,7 +63,7 @@ class SubscriptionCodeScreen extends ConsumerWidget {
                   // Display user name from API here
                   userProfileAsyncValue.when( //
                     data: (user) => TextSpan( //
-                      text: user.first_name ?? 'Mark Magdy', //
+                      text: user?.first_name ?? 'Mark Magdy', //
                       style: TextStyle( //
                         fontSize: 20, // Adjusted font size to match "Welcome,"
                         fontWeight: FontWeight.w300, // Adjusted font weight

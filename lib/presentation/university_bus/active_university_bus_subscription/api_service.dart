@@ -46,6 +46,50 @@ class ApiServicesUniBus {
     return prefs.getString(_tokenKey);
   }
 
+  Future<List<String>> fetchAvailableTimes(String routeId, String day) async {
+    final token = await _getToken();
+    if (token == null || token.isEmpty) {
+      throw Exception('Authentication token not found. Please log in.');
+    }
+
+    final String availableTimesEndpoint =
+        '${Constants.baseUrl1}/client/subscriptions/university/routes/$routeId?days[]=$day';
+
+    try {
+      final response = await _dio.get(
+        availableTimesEndpoint,
+        options: Options(
+          headers: {'Authorization': 'Bearer $token'},
+        ),
+      );
+
+      if (response.statusCode == 200) {
+        final Map<String, dynamic> responseData = response.data;
+        if (responseData['status'] == true && responseData['data'] != null) {
+          final List<dynamic>? times =
+          responseData['data']['route']['schedule'][day];
+          if (times != null && times.isNotEmpty) {
+            return List<String>.from(times);
+          }
+        }
+        return [];
+      } else {
+        throw DioException(
+          requestOptions: response.requestOptions,
+          response: response,
+          message: 'API error: ${response.statusCode}',
+        );
+      }
+    } on DioException catch (e) {
+      print(
+          'DioError: Server responded with status ${e.response?.statusCode} and data: ${e.response?.data}');
+      return [];
+    } catch (e) {
+      print('An unexpected error occurred: $e');
+      return [];
+    }
+  }
+
   // This is now the primary function to get all upcoming rides for a subscription.
   // It returns a list of ride objects (as Maps) to handle multiple rides.
   Future<List<Map<String, dynamic>>> fetchUpcomingRides(

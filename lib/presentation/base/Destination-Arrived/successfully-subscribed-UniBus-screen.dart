@@ -18,55 +18,42 @@ class _SuccessfullySubscribedScreenState extends State<SuccessfullySubscribedScr
   int _selectedIndex = -1;
 
   void _onItemTapped(int index) {
-    setState(() {
-      _selectedIndex = index;
-    });
-    // Add logic here for what happens when an item is tapped
-    // e.g., navigate to a different screen
     switch (index) {
       case 0:
       // Navigate to the Home screen
-        Navigator.push(
+        Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => HomeScreen()),
+          MaterialPageRoute(builder: (context) => const HomeScreen()),
         );
         break;
       case 1:
-      // Navigate to the Search screen
-        Navigator.push(
+      // Navigate to the Profile/Menu screen
+        Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => ProfileSideMenu()),
+          MaterialPageRoute(builder: (context) => const ProfileSideMenu()),
         );
         break;
       case 2:
-      // Navigate to the Search screen
-        Navigator.push(
+      // Navigate to the Notification screen
+        Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => NotificationScreen()),
+          MaterialPageRoute(builder: (context) => const NotificationScreen()),
         );
         break;
-
       case 3:
-      // Navigate to the Search screen
-        Navigator.push(
+      // Navigate to the Support screen
+        Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => SupportPage()),
+          MaterialPageRoute(builder: (context) => const SupportPage()),
         );
         break;
-
       case 4:
-      // Navigate to the Search screen
-        Navigator.push(
+      // Navigate to the History screen
+        Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => HistoricalDataScreen()),
+          MaterialPageRoute(builder: (context) => const HistoricalDataScreen()),
         );
         break;
-
-
-
-
-
-
     }
   }
 
@@ -94,7 +81,7 @@ class _SuccessfullySubscribedScreenState extends State<SuccessfullySubscribedScr
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Container(
+                  SizedBox(
                     width: 100,
                     height: 100,
                     child: Image.asset('assets/images/png/right.png'),

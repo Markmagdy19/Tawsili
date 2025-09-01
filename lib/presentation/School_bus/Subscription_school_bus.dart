@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import 'package:tawsilii/presentation/School_bus/school-bus-subscription-details-screen-byId.dart';
 import '../Home/Api_service.dart';
 import '../Home/Home_screen.dart'; // Assuming you might need PickDropOption
 import '../complaint/complaint.dart';
@@ -31,6 +32,59 @@ class _SchoolBusTrackingSubscriptionState
         .fetchUpcomingRides(widget.subscription['id'].toString());
   }
 
+
+
+  Widget _buildInfoRow({
+    required String iconPath,
+    required Color iconColor,
+    required String darkGrayText,
+    required String blackText,
+    VoidCallback? onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8.0),
+        child: Padding(
+          padding: const EdgeInsets.only(left: 15.0),
+          child: Row(
+            children: [
+              Image.asset(
+                iconPath,
+                width: 40.0,
+                height: 40,
+                color: iconColor,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                darkGrayText,
+                style: TextStyle(
+                  color: ColorManager.black,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(width: 5),
+              Text(
+                blackText,
+                style: TextStyle(
+                  color: ColorManager.black,
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const Spacer(),
+              const Icon(Icons.arrow_forward_ios,
+                  size: 16.0, color: Colors.black),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -52,34 +106,86 @@ class _SchoolBusTrackingSubscriptionState
         ),
         centerTitle: false,
       ),
-      // MODIFIED: Use FutureBuilder to handle the asynchronous API call.
-      body: FutureBuilder<List<Map<String, dynamic>>>(
-        future: _upcomingRidesFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}'));
-          }
-          if (!snapshot.hasData || snapshot.data!.isEmpty) {
-            return const Center(child: Text('No upcoming rides found.'));
-          }
 
-          final upcomingRides = snapshot.data!;
+      body: Column(
+        children: [
+          Expanded(
+            child: FutureBuilder<List<Map<String, dynamic>>>(
+              future: _upcomingRidesFuture,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (snapshot.hasError) {
+                  return Center(child: Text('Error: ${snapshot.error}'));
+                }
+                if (!snapshot.hasData || snapshot.data!.isEmpty) {
+                  return const Center(child: Text('No upcoming rides found.'));
+                }
 
-          // MODIFIED: Use ListView.separated to build a list of ride cards.
-          return ListView.separated(
-            padding: const EdgeInsets.all(20.0),
-            itemCount: upcomingRides.length,
-            itemBuilder: (context, index) {
-              final ride = upcomingRides[index];
-              // Each ride gets its own dedicated card widget.
-              return _RideCard(ride: ride);
-            },
-            separatorBuilder: (context, index) => const SizedBox(height: 20),
-          );
-        },
+                final upcomingRides = snapshot.data!;
+
+                return ListView.separated(
+                  padding: const EdgeInsets.all(20.0),
+                  itemCount: upcomingRides.length,
+                  itemBuilder: (context, index) {
+                    final ride = upcomingRides[index];
+                    // Each ride gets its own dedicated card widget.
+                    return _RideCard(ride: ride);
+                  },
+                  separatorBuilder: (context, index) => const SizedBox(height: 20),
+                );
+              },
+            ),
+          ),
+          _buildInfoRow(
+            iconPath: 'assets/images/png/Shape.png',
+            iconColor: ColorManager.black,
+            darkGrayText: 'Subscription',
+            blackText: 'Details & Receipt',
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => SchoolBusSubscriptionDetailsScreenByID(
+                  schoolId: widget.subscription['id'].toString(),
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 10.0),
+            child: _buildComplaintSection(context),
+
+
+          ),
+
+
+        ],
+      ),
+    );
+  }
+
+  // NEW METHOD: The complaint section is now part of the main state widget.
+  Widget _buildComplaintSection(BuildContext context) {
+    return InkWell(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const ComplaintSupportScreen()),
+        );
+      },
+      child: Row(
+        children: [
+          Image.asset('assets/images/png/file-dislike.png'),
+          const SizedBox(width: 15),
+          Expanded(
+            child: Text(
+              'Submit a Complaint',
+              style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.w500),
+            ),
+          ),
+          const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.black54),
+        ],
       ),
     );
   }
@@ -146,20 +252,14 @@ class _RideCard extends StatelessWidget {
           const _CustomDivider(),
           _buildActionButtons(context, ride['id'].toString()),
           const _CustomDivider(),
-          _buildComplaintSection(context),
-
+          // REMOVED: _buildComplaintSection(context), from here
           const SizedBox(height: 20,),
-
           const _CustomDivider(),
-
-
-
         ],
       ),
     );
   }
 
-  // --- Helper build methods for the card ---
 
   Widget _buildUpcomingPickupCard(String pickupTime, String direction) {
     return Row(
@@ -303,31 +403,6 @@ class _RideCard extends StatelessWidget {
     );
   }
 
-  Widget _buildComplaintSection(BuildContext context) {
-    return InkWell(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => const ComplaintSupportScreen()),
-        );
-      },
-      child: Row(
-        children: [
-          Image.asset('assets/images/png/file-dislike.png'),
-          const SizedBox(width: 15),
-          Expanded(
-            child: Text(
-              'Submit a Complaint',
-              style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.w500),
-            ),
-          ),
-          const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.black54),
-        ],
-      ),
-    );
-  }
-
-  // MODIFIED: Pass rideId to the bottom sheets to enable dynamic cancellation.
   void _showCancelRideBottomSheet(BuildContext context, String rideId) {
     showModalBottomSheet(
       context: context,
@@ -343,6 +418,21 @@ class _RideCard extends StatelessWidget {
       },
     );
   }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
   void _showCancelRideConfirmationSheet(BuildContext context, String rideId) {
     showModalBottomSheet(
@@ -371,8 +461,7 @@ class _RideCard extends StatelessWidget {
   }
 }
 
-// --- Helper widgets for Bottom Sheets and Dividers ---
-// These are extracted to keep the main widget clean.
+
 
 class _CancelRideSheet extends StatelessWidget {
   final VoidCallback onConfirm;

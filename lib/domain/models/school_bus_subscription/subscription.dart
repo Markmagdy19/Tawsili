@@ -6,10 +6,13 @@ import '../child/child.dart';
 import '../route_point/route_point.dart';
 part 'subscription.g.dart';
 
-// 👇 STEP 1: ADD THIS HELPER FUNCTION
 Bus? _busFromJson(dynamic json) {
   if (json is Map<String, dynamic>) {
     return Bus.fromJson(json);
+  }
+  // Add a check for an empty string and return null.
+  if (json is String && json.isEmpty) {
+    return null;
   }
   return null;
 }

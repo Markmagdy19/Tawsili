@@ -63,16 +63,14 @@ class NotificationData {
     );
   }
 }
-
 // The model for a single notification item from the API
 class AppNotificationApiModel {
-  // --- FIX: The ID from the API is a String, not an int. Changed type to String. ---
   final String id;
   final String title;
   final String body;
   final String nType;
   final NotificationDetailData nData;
-  final int isSeen;
+  final bool isSeen;
 
   AppNotificationApiModel({
     required this.id,
@@ -84,15 +82,14 @@ class AppNotificationApiModel {
   });
 
   factory AppNotificationApiModel.fromJson(Map<String, dynamic> json) {
-    // This is the core of the fix. The API sends `id` as a string ("1", "2", etc.).
-    // We now correctly parse it as a String to prevent the cast error.
     return AppNotificationApiModel(
       id: json['id']?.toString() ?? '', // Safely parse the ID as a String.
       title: json['title'] ?? 'No Title',
       body: json['body'] ?? 'No Body',
       nType: json['n_type'] ?? 'unknown',
       nData: NotificationDetailData.fromJson(json['n_data'] ?? {}),
-      isSeen: json['isSeen'] ?? 0,
+      // --- FIX: Correctly parse the isSeen field as a boolean. ---
+      isSeen: json['isSeen'] ?? false,
     );
   }
 }
