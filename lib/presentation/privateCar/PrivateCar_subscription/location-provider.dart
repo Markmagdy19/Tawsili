@@ -3,6 +3,8 @@ import 'package:dio/dio.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../app/constants.dart';
+import '../../resources/language/language_notifier.dart';
+
 
 enum LocationType { pickUp, dropOff }
 
@@ -140,7 +142,11 @@ class Address {
 }
 
 class AddressApiService {
-  final Dio _dio = Dio(
+  final Dio _dio;
+  final Ref _ref;
+
+  AddressApiService(this._ref)
+      : _dio = Dio(
     BaseOptions(
       baseUrl: Constants.baseUrl1,
       followRedirects: true,
@@ -176,6 +182,10 @@ class AddressApiService {
       throw Exception('Authentication token not found. Please log in.');
     }
 
+    // Get the current locale from the provider
+    final locale = _ref.read(localeProvider);
+    final languageCode = locale.languageCode;
+
     try {
       final response = await _dio.get(
         '${Constants.baseUrl1}/client/addresses',
@@ -184,6 +194,7 @@ class AddressApiService {
             'Authorization': 'Bearer $token',
             'Content-Type': 'application/json',
             'Accept': 'application/json',
+            'Accept-Language': languageCode, // Add this line
           },
         ),
       );
@@ -201,7 +212,7 @@ class AddressApiService {
 }
 
 final addressListProvider = FutureProvider<List<Address>>((ref) async {
-  final apiService = AddressApiService();
+  final apiService = AddressApiService(ref);
   return apiService.fetchAddresses();
 });
 
@@ -222,7 +233,11 @@ class Package {
 }
 
 class PackageApiService {
-  final Dio _dio = Dio(
+  final Dio _dio;
+  final Ref _ref;
+
+  PackageApiService(this._ref)
+      : _dio = Dio(
     BaseOptions(
       baseUrl: Constants.baseUrl1,
       followRedirects: true,
@@ -258,6 +273,9 @@ class PackageApiService {
       throw Exception('Authentication token not found. Please log in.');
     }
 
+    final locale = _ref.read(localeProvider);
+    final languageCode = locale.languageCode;
+
     try {
       final response = await _dio.get(
         '${Constants.baseUrl1}/client/subscriptions/car/packages',
@@ -266,6 +284,7 @@ class PackageApiService {
             'Authorization': 'Bearer $token',
             'Content-Type': 'application/json',
             'Accept': 'application/json',
+            'Accept-Language': languageCode,
           },
         ),
       );
@@ -306,6 +325,6 @@ class PackageApiService {
 }
 
 final packageListProvider = FutureProvider<List<Package>>((ref) async {
-  final apiService = PackageApiService();
+  final apiService = PackageApiService(ref);
   return apiService.fetchPackages();
 });

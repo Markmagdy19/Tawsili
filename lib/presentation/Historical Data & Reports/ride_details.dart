@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -28,45 +29,40 @@ class RideDetailsScreen extends StatelessWidget {
         pw.MultiPage(
           build:
               (pw.Context context) => [
-            pw.Text(
-              'Ride Detailed Report',
-              style: pw.TextStyle(fontSize: 24),
-            ),
-            pw.SizedBox(height: 10),
-            pw.Text('Subscription Plan ID: ${rideLog.planId}'),
-            pw.Text('Date of Ride: ${_formatDate(rideLog.date)}'),
-            pw.Text('Pickup Location: ${rideLog.pickupLocation}'),
-            if (rideLog.dropOffLocation != null)
-              pw.Text('Dropoff Location: ${rideLog.dropOffLocation}'),
-            pw.Text(
-              'Pick-Up Time: ${_formatTime(rideLog.pickUpTime ?? 'N/A')}',
-            ),
-            pw.Text(
-              'Drop-Off Time: ${_formatTime(rideLog.dropOffTime ?? 'N/A')}',
-            ),
-            pw.Text('Driver: ${rideLog.driverName ?? 'N/A'}'),
-            pw.Text('Car Plate: ${rideLog.carPlate ?? 'N/A'}'),
-            pw.Text('Car Details: ${rideLog.carDetails ?? 'N/A'}'),
-            pw.SizedBox(height: 10),
-            pw.Text('Driver Notes:'),
-            pw.Text(rideLog.driverNotes ?? 'No notes.'),
-            pw.SizedBox(height: 10),
-            pw.Text('Complaints:'),
-            pw.Text(rideLog.complaints ?? 'No complaints.'),
-          ],
+                pw.Text(
+                  'Ride Detailed Report',
+                  style: pw.TextStyle(fontSize: 24),
+                ),
+                pw.SizedBox(height: 10),
+                pw.Text('Subscription Plan ID: ${rideLog.planId}'),
+                pw.Text('Date of Ride: ${_formatDate(rideLog.date)}'),
+                pw.Text('Pickup Location: ${rideLog.pickupLocation}'),
+                if (rideLog.dropOffLocation != null)
+                  pw.Text('Dropoff Location: ${rideLog.dropOffLocation}'),
+                pw.Text(
+                  'Pick-Up Time: ${_formatTime(rideLog.pickUpTime ?? 'N/A')}',
+                ),
+                pw.Text(
+                  'Drop-Off Time: ${_formatTime(rideLog.dropOffTime ?? 'N/A')}',
+                ),
+                pw.Text('Driver: ${rideLog.driverName ?? 'N/A'}'),
+                pw.Text('Car Plate: ${rideLog.carPlate ?? 'N/A'}'),
+                pw.Text('Car Details: ${rideLog.carDetails ?? 'N/A'}'),
+                pw.SizedBox(height: 10),
+                pw.Text('Driver Notes:'),
+                pw.Text(rideLog.driverNotes ?? 'No notes.'),
+                pw.SizedBox(height: 10),
+                pw.Text('Complaints:'),
+                pw.Text(rideLog.complaints ?? 'No complaints.'),
+              ],
         ),
       );
 
-      // Determine the directory to save the PDF
       Directory? externalDir;
       if (Platform.isAndroid) {
-        externalDir =
-        await getExternalStorageDirectory(); // This is typically the app-specific external storage
-        // For a more public "Downloads" folder, you might need a different approach or a package like `path_provider_android`
-        // or `downloads_path_provider`. For now, getExternalStorageDirectory is safer.
+        externalDir = await getExternalStorageDirectory();
       } else if (Platform.isIOS) {
-        externalDir =
-        await getApplicationDocumentsDirectory(); // On iOS, this is often the recommended place for user-generated content
+        externalDir = await getApplicationDocumentsDirectory();
       }
 
       if (externalDir != null) {
@@ -75,15 +71,11 @@ class RideDetailsScreen extends StatelessWidget {
         final file = File(path);
         await file.writeAsBytes(await pdfDoc.save());
 
-        // Open the PDF automatically after saving
         await OpenFilex.open(file.path);
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('PDF saved to ${file.path}'),
-            // Removed the "Open" action as it's now opened automatically
-          ),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('PDF saved to ${file.path}')));
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -101,7 +93,6 @@ class RideDetailsScreen extends StatelessWidget {
           ),
         ),
       );
-      // Optionally, you can open app settings to allow the user to grant permission
       openAppSettings();
     } else if (status.isPermanentlyDenied) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -115,9 +106,7 @@ class RideDetailsScreen extends StatelessWidget {
     }
   }
 
-  // Helper function to format date strings
   String _formatDate(String dateTimeString) {
-    // Example: "2025-06-01" -> "1st June, 2025"
     try {
       DateTime dateTime = DateTime.parse(dateTimeString);
       String day = dateTime.day.toString();
@@ -169,9 +158,7 @@ class RideDetailsScreen extends StatelessWidget {
     }
   }
 
-  // Helper function to format time strings
   String _formatTime(String timeString) {
-    // Example: "09:00:00" -> "9:00 AM" or "14:30:00" -> "2:30 PM"
     try {
       List<String> parts = timeString.split(':');
       int hour = int.parse(parts[0]);
@@ -210,7 +197,7 @@ class RideDetailsScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Ride Logs History',
+              'Ride_Logs_History'.tr(),
               style: GoogleFonts.poppins(
                 color: ColorManager.darkGray,
                 fontSize: 22, // Adjusted to fit the app bar better
@@ -244,7 +231,7 @@ class RideDetailsScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Your Ride',
+                            'Your_Ride'.tr(),
                             style: TextStyle(
                               color: ColorManager.blue,
                               fontSize: 16,
@@ -252,7 +239,7 @@ class RideDetailsScreen extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            'Detailed Report',
+                            'Detailed_Report'.tr(),
                             style: TextStyle(
                               color: ColorManager.blue,
                               fontSize: 16,
@@ -297,10 +284,6 @@ class RideDetailsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 8),
 
-
-
-
-
               const Divider(
                 height: 23,
                 thickness: 1,
@@ -311,7 +294,7 @@ class RideDetailsScreen extends StatelessWidget {
               const SizedBox(height: 8),
 
               _buildDetailRow(
-                'Subscription Plan ID',
+                'Subscription_Plan_ID'.tr(),
                 rideLog.planId,
                 isMainDetail: true,
               ),
@@ -326,7 +309,7 @@ class RideDetailsScreen extends StatelessWidget {
               const SizedBox(height: 8),
 
               _buildDetailRow(
-                'Date of Ride',
+                'Date_of_Ride'.tr(),
                 _formatDate(rideLog.date),
                 isMainDetail: true,
               ),
@@ -341,8 +324,8 @@ class RideDetailsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 20),
 
-              const Text(
-                'Time & Destination',
+              Text(
+                'Time_Destination'.tr(),
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
@@ -360,8 +343,8 @@ class RideDetailsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 10),
 
-              const Text(
-                'Destination',
+              Text(
+                'Destination'.tr(),
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
@@ -383,7 +366,7 @@ class RideDetailsScreen extends StatelessWidget {
                 ),
               if (rideLog.dropOffLocation != null &&
                   rideLog.dropOffLocation!.isNotEmpty)
-              // _buildLocationPoint(isFirst: false,rideLog.dropOffLocation!),
+                // _buildLocationPoint(isFirst: false,rideLog.dropOffLocation!),
                 const SizedBox(height: 10),
 
               const Divider(
@@ -402,10 +385,10 @@ class RideDetailsScreen extends StatelessWidget {
                     width: 20,
                     height: 20,
                   ),
+
                   const SizedBox(width: 8),
                   Text(
-                    'Route: ${rideLog.routeName ?? 'N/A'}',
-                    // Use proper label and null-check
+                    '${"Route".tr()} ${rideLog.routeName ?? 'N/A'}',
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
@@ -425,15 +408,14 @@ class RideDetailsScreen extends StatelessWidget {
               const SizedBox(height: 10),
 
               _buildDetailRow(
-                'Pick-Up Time',
+                'Pick_Up_Time'.tr(),
                 _formatTime(rideLog.pickUpTime ?? 'N/A'),
                 isMainDetail: false,
               ),
               const SizedBox(height: 10),
 
-              // Drop-Off Time
               _buildDetailRow(
-                'Drop-Off Time',
+                'Drop_Off_Time'.tr(),
                 _formatTime(rideLog.dropOffTime ?? 'N/A'),
                 isMainDetail: false,
               ),
@@ -446,8 +428,9 @@ class RideDetailsScreen extends StatelessWidget {
                 endIndent: 20,
                 color: ColorManager.divider,
               ),
-              const SizedBox(height: 10),              const Text(
-                'Driver & Car details',
+              const SizedBox(height: 10),
+              Text(
+                'Driver_Car_details'.tr(),
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
@@ -468,19 +451,18 @@ class RideDetailsScreen extends StatelessWidget {
                     child: CircleAvatar(
                       radius: 30,
                       backgroundImage:
-                      (rideLog.driverPictureUrl != null &&
-                          rideLog.driverPictureUrl!.isNotEmpty)
-                          ? NetworkImage(rideLog.driverPictureUrl!)
-                          : const AssetImage(
-                        'assets/images/png/profile_pic.png',
-                      )
-                      as ImageProvider, // Use dynamic driver picture
+                          (rideLog.driverPictureUrl != null &&
+                                  rideLog.driverPictureUrl!.isNotEmpty)
+                              ? NetworkImage(rideLog.driverPictureUrl!)
+                              : const AssetImage(
+                                    'assets/images/png/profile_pic.png',
+                                  )
+                                  as ImageProvider, // Use dynamic driver picture
                     ),
                   ),
                   const SizedBox(width: 15.0),
                   Text(
-                    rideLog.driverName ?? 'Mark Magdy',
-                    // Use dynamic driver name
+                    rideLog.driverName ?? 'Unknown Driver',
                     style: GoogleFonts.poppins(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
@@ -494,11 +476,12 @@ class RideDetailsScreen extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Image.asset(
-                    rideLog.serviceType == 'university' || rideLog.serviceType == 'school'
+                    rideLog.serviceType == 'university' ||
+                            rideLog.serviceType == 'school'
                         ? 'assets/images/png/BusKeber.png'
                         : (rideLog.serviceType == 'car'
-                        ? 'assets/images/png/car_model.png'
-                        : 'assets/images/placeholder.png'),
+                            ? 'assets/images/png/car_model.png'
+                            : 'assets/images/placeholder.png'),
                     width: 100,
                     height: 60,
                     fit: BoxFit.contain,
@@ -536,8 +519,9 @@ class RideDetailsScreen extends StatelessWidget {
                 endIndent: 20,
                 color: ColorManager.divider,
               ),
-              const SizedBox(height: 10),              const Text(
-                'Driver Notes',
+              const SizedBox(height: 10),
+              Text(
+                'Driver_Notes'.tr(),
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
@@ -566,9 +550,8 @@ class RideDetailsScreen extends StatelessWidget {
                 color: ColorManager.divider,
               ),
               const SizedBox(height: 10),
-              // Your Complaints Section (dynamic)
-              const Text(
-                'Your Complaints',
+               Text(
+                'Your_Complaints'.tr(),
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
@@ -577,19 +560,18 @@ class RideDetailsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               Text(
-                rideLog.complaints ??
-                    '___',
+                rideLog.complaints ?? '___',
                 style: TextStyle(
                   fontSize: 14,
                   color: ColorManager.grey5,
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              // Only show the "Is there a complaint..." if no complaints exist
+
               if (rideLog.complaints == null ||
                   rideLog.complaints!.isEmpty ||
                   rideLog.complaints! ==
-                      'You\'ve written no complaints on this ride.')
+                      'You_written_no_complaints_on_this_ride'.tr())
                 Padding(
                   padding: const EdgeInsets.only(top: 8.0),
                   child: Text(
@@ -610,7 +592,6 @@ class RideDetailsScreen extends StatelessWidget {
                 color: ColorManager.divider,
               ),
 
-
               const SizedBox(height: 40), // Bottom padding
             ],
           ),
@@ -620,11 +601,11 @@ class RideDetailsScreen extends StatelessWidget {
   }
 
   Widget _buildDetailRow(
-      String label,
-      String value, {
-        bool isMainDetail = false,
-        bool isSubDetail = false,
-      }) {
+    String label,
+    String value, {
+    bool isMainDetail = false,
+    bool isSubDetail = false,
+  }) {
     return Padding(
       padding: EdgeInsets.only(left: isSubDetail ? 10.0 : 0.0),
       // Indent sub-details
@@ -645,7 +626,7 @@ class RideDetailsScreen extends StatelessWidget {
               fontSize: 14,
               fontWeight: isMainDetail ? FontWeight.bold : FontWeight.normal,
               color:
-              isMainDetail ? ColorManager.darkGray : ColorManager.darkGray,
+                  isMainDetail ? ColorManager.darkGray : ColorManager.darkGray,
             ),
           ),
         ],
@@ -654,16 +635,16 @@ class RideDetailsScreen extends StatelessWidget {
   }
 
   Widget _buildLocationPoint(
-      String text, {
-        required bool isFirst,
-        bool hasDropOff = false,
-      }) {
+    String text, {
+    required bool isFirst,
+    bool hasDropOff = false,
+  }) {
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            width: 24, // Adjust based on your icon size
+            width: 24,
             child: Column(
               children: [
                 if (isFirst)
@@ -672,7 +653,6 @@ class RideDetailsScreen extends StatelessWidget {
                     size: 10.0,
                     color: ColorManager.black,
                   ),
-                // Hollow circle for first location
                 if (isFirst && hasDropOff)
                   Expanded(
                     child: SizedBox(
@@ -708,9 +688,9 @@ class DashedLinePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     double dashWidth = 5, dashSpace = 3, startY = 1;
     final paint =
-    Paint()
-      ..color = Colors.black
-      ..strokeWidth = 2;
+        Paint()
+          ..color = Colors.black
+          ..strokeWidth = 2;
     while (startY < size.height + 3) {
       canvas.drawLine(Offset(0, startY), Offset(0, startY + dashWidth), paint);
       startY += dashWidth + dashSpace;

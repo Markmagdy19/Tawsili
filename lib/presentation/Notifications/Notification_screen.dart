@@ -1,4 +1,3 @@
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -6,16 +5,14 @@ import 'dart:async';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:tawsilii/presentation/Notifications/Api-service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../Authentication/Login/auth_service-login.dart';
 import '../resources/color_manager.dart';
 import '../resources/routes_manager.dart';
 import '../../domain/models/Notification/model.dart';
 
+
 final notificationApiServiceProvider = Provider<NotificationApiService>((ref) {
-  final authService = ref.watch(authServiceProvider);
-  return NotificationApiService(authService);
-});
+  // final authService = ref.watch(authServiceProvider);
+  return NotificationApiService(ref);});
 
 enum NotificationType {
   subscribed,
@@ -50,7 +47,7 @@ class AppNotification {
     required this.time,
     this.backgroundColor,
     this.imageAsset,
-    this.iconEmoji, // Added to constructor
+    this.iconEmoji,
     this.actions,
     this.routeName,
     this.nData,
@@ -109,8 +106,9 @@ class AppNotification {
 
     switch (apiModel.nType) {
       case 'subscription':
-        if (apiModel.title.contains("subscribed")) type = NotificationType.subscribed;
-        else if (apiModel.title.contains("Cancelled")) type = NotificationType.subscriptionCancelled;
+        if (apiModel.title.contains("subscribed")) {
+          type = NotificationType.subscribed;
+        } else if (apiModel.title.contains("Cancelled")) type = NotificationType.subscriptionCancelled;
         else type = NotificationType.unknown;
         break;
       case 'message':

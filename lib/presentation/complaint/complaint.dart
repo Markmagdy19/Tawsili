@@ -1,6 +1,7 @@
 // complaint.dart
 
 import 'dart:convert';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:dio/dio.dart';
@@ -270,7 +271,7 @@ class _ComplaintSupportScreenState extends ConsumerState<ComplaintSupportScreen>
     try {
       await _initiateChatIfNeeded();
     } catch (e) {
-      return; // Exit if chat initiation failed
+      return;
     }
 
     setState(() {
@@ -454,38 +455,38 @@ class _ComplaintSupportScreenState extends ConsumerState<ComplaintSupportScreen>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildDropdownFieldWithIcon(
-              'Service Type',
+              'Service_Type'.tr(),
               [
-                'car',
-                'university',
-                'school',
+                'car'.tr(),
+                'university'.tr(),
+                'school'.tr(),
               ],
               _selectedServiceType,
                   (val) {
                 setState(() => _selectedServiceType = val);
                 _checkFormValidity();
               },
-              hintText: 'Select your Service Type',
+              hintText: 'Select_your_Service_Type'.tr(),
               suffixIconPath: "assets/images/png/Group 7.png",
             ),
             const SizedBox(height: 15),
             _buildTextFieldWithLabel(
-              'Subscription ID No.',
+              'Subscription_ID_No'.tr(),
               'T2NJOES#',
               controller: _subscriptionIdController,
               suffixIconPath: "assets/images/png/id.png",
             ),
             const SizedBox(height: 15),
             _buildTextFieldWithLabel(
-              'Subject',
-              'Write your Subject',
+              'Subject'.tr(),
+              'Write_your_Subject'.tr(),
               controller: _subjectController,
             ),
             const SizedBox(height: 15),
             _isLoadingCategories
                 ? const Center(child: CircularProgressIndicator())
                 : _buildDropdownField(
-              'Complain About',
+              'Complain_About'.tr(),
               _complaintCategories
                   .map((category) => category['title'] as String)
                   .toList(),
@@ -494,12 +495,12 @@ class _ComplaintSupportScreenState extends ConsumerState<ComplaintSupportScreen>
                 setState(() => _selectedComplainAbout = val);
                 _checkFormValidity();
               },
-              hintText: 'Select your Complaint About',
+              hintText: 'Select_your_Complaint_About'.tr(),
             ),
             const SizedBox(height: 15),
             _buildTextFieldWithLabel(
-              'Description',
-              'Write your Complaint Description',
+              'Description'.tr(),
+              'Write_your_Complaint_Description'.tr(),
               controller: _descriptionController,
               maxLines: 5,
             ),
@@ -532,8 +533,8 @@ class _ComplaintSupportScreenState extends ConsumerState<ComplaintSupportScreen>
                     strokeWidth: 2,
                   ),
                 )
-                    : const Text(
-                  'Submit My Complaint',
+                    :  Text(
+                  'Submit_My_Complaint'.tr(),
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
@@ -568,8 +569,8 @@ class _ComplaintSupportScreenState extends ConsumerState<ComplaintSupportScreen>
                     color: Colors.blue.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: const Text(
-                    'Today',
+                  child:  Text(
+                    'Today'.tr(),
                     style: TextStyle(color: Colors.black, fontSize: 14),
                   ),
                 ),
@@ -678,7 +679,7 @@ class _ComplaintSupportScreenState extends ConsumerState<ComplaintSupportScreen>
               isExpanded: true,
               value: selectedValue,
               hint: Text(
-                hintText ?? 'Select an option',
+                hintText ?? 'Select_an_option'.tr(),
                 style: const TextStyle(color: Colors.black54),
               ),
               icon: const Icon(
@@ -737,7 +738,7 @@ class _ComplaintSupportScreenState extends ConsumerState<ComplaintSupportScreen>
               isExpanded: true,
               value: selectedValue,
               hint: Text(
-                hintText ?? 'Select an option',
+                hintText ?? 'Select_an_option'.tr(),
                 style: const TextStyle(color: Colors.black54),
               ),
               icon: suffixIconPath != null
@@ -777,8 +778,8 @@ class _ComplaintSupportScreenState extends ConsumerState<ComplaintSupportScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Attachments',
+         Text(
+          'Attachments'.tr(),
           style: TextStyle(
             color: Colors.black87,
             fontWeight: FontWeight.w600,
@@ -804,7 +805,7 @@ class _ComplaintSupportScreenState extends ConsumerState<ComplaintSupportScreen>
                 Expanded(
                   child: Text(
                     _selectedFiles.isEmpty
-                        ? 'Complaint Attachments'
+                        ? 'Complaint_Attachments'.tr()
                         : _selectedFiles.map((f) => f.name).join(', '),
                     style: TextStyle(
                       color: _selectedFiles.isEmpty
@@ -847,9 +848,9 @@ class _ComplaintSupportScreenState extends ConsumerState<ComplaintSupportScreen>
                     Expanded(
                       child: TextField(
                         controller: _textController,
-                        onSubmitted: (text) => _handlePostMessage(text), // Also allow submitting from keyboard
-                        decoration: const InputDecoration(
-                          hintText: 'Type here...',
+                        onSubmitted: (text) => _handlePostMessage(text),
+                        decoration:  InputDecoration(
+                          hintText: 'Type_here'.tr(),
                           border: InputBorder.none,
                         ),
                         style: const TextStyle(color: Colors.black),
@@ -929,8 +930,8 @@ class ComplaintHeaderSection extends StatelessWidget {
                       onPressed: () => Navigator.pop(context),
                     ),
                     const SizedBox(width: 8),
-                    const Text(
-                      'Complaint & Support',
+                     Text(
+                      'Complaint_Support'.tr(),
                       style: TextStyle(
                         color: ColorManager.darkGray,
                         fontSize: 25,
@@ -940,10 +941,10 @@ class ComplaintHeaderSection extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 16),
-                const Padding(
+                 Padding(
                   padding: EdgeInsets.only(left: 20.0),
                   child: Text(
-                    'Help & Support.',
+                    'Help_Support'.tr(),
                     style: TextStyle(color: Colors.black, fontSize: 13),
                   ),
                 ),
@@ -969,7 +970,7 @@ class ComplaintHeaderSection extends StatelessWidget {
                         isSelected: true,
                         onTap: () => onTabTapped(0),
                         iconPath: 'assets/images/png/file-dislike.png',
-                        boldLabel: 'Complaint',
+                        boldLabel: 'Complaint'.tr(),
                         selectedColor: ColorManager.blue,
                       ),
                     )
@@ -979,7 +980,7 @@ class ComplaintHeaderSection extends StatelessWidget {
                         isSelected: false,
                         onTap: () => onTabTapped(0),
                         iconPath: 'assets/images/png/file-dislike.png',
-                        boldLabel: 'Complaint',
+                        boldLabel: 'Complaint'.tr(),
                         selectedColor: ColorManager.blue,
                       ),
                     ),
@@ -992,7 +993,7 @@ class ComplaintHeaderSection extends StatelessWidget {
                         onTap: () => onTabTapped(1),
                         iconPath: 'assets/images/png/headset.png',
                         label: '',
-                        boldLabel: 'Chat',
+                        boldLabel: 'Chat'.tr(),
                         selectedColor: ColorManager.blue,
                       ),
                     )
@@ -1003,7 +1004,7 @@ class ComplaintHeaderSection extends StatelessWidget {
                         onTap: () => onTabTapped(1),
                         iconPath: 'assets/images/png/headset.png',
                         label: '',
-                        boldLabel: 'Chat',
+                        boldLabel: 'Chat'.tr(),
                         selectedColor: ColorManager.blue,
                       ),
                     ),

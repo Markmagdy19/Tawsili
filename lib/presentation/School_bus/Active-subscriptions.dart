@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tawsilii/presentation/School_bus/suscription_code_notifier.dart';
@@ -24,8 +25,8 @@ class SchoolBusTrackingScreen extends ConsumerWidget {
             Navigator.pop(context); // Go back to the previous screen
           },
         ),
-        title: const Text(
-          'School Bus Tracking',
+        title:  Text(
+          'School_Bus_Tracking'.tr(),
           style: TextStyle(
             color: Colors.black,
             fontWeight: FontWeight.bold,
@@ -49,18 +50,17 @@ class SchoolBusTrackingScreen extends ConsumerWidget {
         child: Padding(
           padding: const EdgeInsets.all(16.0),
           child: subscriptionsAsyncValue.when(
-            // Show a loading indicator while fetching data
+
             loading: () => const Center(child: CircularProgressIndicator()),
-            // Show an error message if the fetch fails
+
             error: (error, stack) => Center(child: Text('Error: $error')),
-            // Display the data when it's available
+
             data: (data) {
-              // Extract the list of subscriptions from the response
               final List<dynamic> subscriptionsData = data['data']['subscriptions'];
 
               if (subscriptionsData.isEmpty) {
-                return const Center(
-                    child: Text("No active subscriptions found."));
+                return  Center(
+                    child: Text("No_active_subscriptions_found".tr()));
               }
 
               return ListView.builder(
@@ -79,7 +79,6 @@ class SchoolBusTrackingScreen extends ConsumerWidget {
   }
 
   Widget _buildChildInfoCard(BuildContext context, Map<String, dynamic> subscription) {
-    // Extract data from the subscription map
     final childFullName = subscription['child']['name'] ?? 'N/A';
     final subscriptionId = subscription['code'] ?? 'N/A';
     final List<dynamic> upcomingRides = subscription['rides'] ?? [];
@@ -115,8 +114,8 @@ class SchoolBusTrackingScreen extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 4.0),
-                  const Text(
-                    "Subscription ID Number",
+                   Text(
+                    "Subscription_ID_Number".tr(),
                     style: TextStyle(
                       fontSize: 13,
                       color: Colors.black,

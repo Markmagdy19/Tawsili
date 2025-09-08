@@ -9,7 +9,6 @@ import 'dart:developer' as developer;
 
 import 'API_service-subscriptions.dart';
 
-// Change from StatelessWidget to ConsumerStatefulWidget to use Riverpod
 class SubscriptionLogsHistoryScreen extends ConsumerStatefulWidget {
   const SubscriptionLogsHistoryScreen({super.key});
 
@@ -17,9 +16,8 @@ class SubscriptionLogsHistoryScreen extends ConsumerStatefulWidget {
   ConsumerState<SubscriptionLogsHistoryScreen> createState() => _SubscriptionLogsHistoryScreenState();
 }
 
-// Change State to ConsumerState
 class _SubscriptionLogsHistoryScreenState extends ConsumerState<SubscriptionLogsHistoryScreen> {
-  late Future<List<subscriptionHistorie>> _rideLogsFuture; // Future to hold the API call result
+  late Future<List<subscriptionHistorie>> _rideLogsFuture;
 
   DateTime? _filterFromDate;
   DateTime? _filterToDate;
@@ -30,21 +28,18 @@ class _SubscriptionLogsHistoryScreenState extends ConsumerState<SubscriptionLogs
   @override
   void initState() {
     super.initState();
-    _fetchSubscriptionLogs(); // Initial fetch without filters
+    _fetchSubscriptionLogs();
   }
 
   void _fetchSubscriptionLogs() {
-    // Get the SubscriptionApi instance from the provider using ref.read
     final subscriptionApi = ref.read(subscriptionApiProvider);
 
     setState(() {
-      // Correct the method name from getRideLogs to getSubscriptionLogs
       _rideLogsFuture = subscriptionApi.getSubscriptionLogs(
         dateFrom: _filterFromDate,
         dateTo: _filterToDate,
         period: _filterPeriod,
-        // The API service does not support filtering by serviceType, so it's commented out
-        // serviceType: _filterServiceType,
+
       );
     });
   }
@@ -57,14 +52,14 @@ class _SubscriptionLogsHistoryScreenState extends ConsumerState<SubscriptionLogs
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () {
-            Navigator.pop(context); // Go back to the previous screen
+            Navigator.pop(context);
           },
         ),
         title: Text(
           'Subscription_History'.tr(),
           style: Theme.of(context).textTheme.titleLarge?.copyWith(
             fontWeight: FontWeight.w600,
-            fontFamily: 'Poppins', // Ensure Poppins for app bar title
+            fontFamily: 'Poppins',
           ),
         ),
         centerTitle: false,
@@ -78,7 +73,6 @@ class _SubscriptionLogsHistoryScreenState extends ConsumerState<SubscriptionLogs
               height: 24,
             ),
             onPressed: () async {
-              // Navigate to filter screen and await results
               final Map<String, dynamic>? filterResult =
               await Navigator.pushNamed(context, Routes.filterRoute) as Map<String, dynamic>?;
 
@@ -86,7 +80,6 @@ class _SubscriptionLogsHistoryScreenState extends ConsumerState<SubscriptionLogs
                 developer.log('Filter Result: $filterResult', name: 'SubscriptionLogsHistoryScreen'); // Log the result
 
                 setState(() {
-                  // Update filter parameters based on the result
                   _filterFromDate = filterResult['fromDate'] != null
                       ? DateTime.parse(filterResult['fromDate'])
                       : null;
@@ -96,26 +89,23 @@ class _SubscriptionLogsHistoryScreenState extends ConsumerState<SubscriptionLogs
                   _filterPeriod = filterResult['period'];
                   _filterServiceType = filterResult['serviceType'];
                 });
-                _fetchSubscriptionLogs(); // Re-fetch logs with new filters
+                _fetchSubscriptionLogs();
               }
             },
           ),
         ],
       ),
       body: FutureBuilder<List<subscriptionHistorie>>(
-        future: _rideLogsFuture, // The future we are waiting for
+        future: _rideLogsFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            // Show a loading indicator while fetching data
             return const Center(child: CircularProgressIndicator());
           } else if (snapshot.hasError) {
-            // Show an error message if something went wrong
             developer.log('Error fetching ride logs: ${snapshot.error}', error: snapshot.error, name: 'RideLogsHistoryScreen');
             return Center(child: Text('Error: ${snapshot.error}'));
           } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-            return const Center(child: Text('No Subscription logs found with current filters.'));
+            return  Center(child: Text('No_Subscription_logs_found_with_current_filters'.tr()));
           } else {
-            // Data has been loaded successfully, display the list
             final List<subscriptionHistorie> rideLogs = snapshot.data!;
             return SingleChildScrollView(
               padding: const EdgeInsets.all(16.0),
@@ -129,7 +119,7 @@ class _SubscriptionLogsHistoryScreenState extends ConsumerState<SubscriptionLogs
                   Padding(
                     padding: const EdgeInsets.only(left: 15.0),
                     child: Text(
-                      'All Service Subscriptions',
+                      'All_Service_Subscriptions'.tr(),
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                         fontFamily: 'Poppins',
@@ -137,19 +127,18 @@ class _SubscriptionLogsHistoryScreenState extends ConsumerState<SubscriptionLogs
                     ),
                   ),
                   const SizedBox(height: 16.0),
-                  // List of Ride Log Items
                   ...rideLogs.map((log) => Padding(
                     padding: const EdgeInsets.only(bottom: 12.0),
                     child: Column(
                       children: [
                         _buildRideLogItem(
                           context,
-                          log: log, // Pass the entire log object
+                          log: log,
                         ),
-                        const SizedBox(height: 8.0), // Add SizedBox between containers
+                        const SizedBox(height: 8.0),
                       ],
                     ),
-                  )).toList(),
+                  )),
                 ],
               ),
             );
@@ -159,8 +148,7 @@ class _SubscriptionLogsHistoryScreenState extends ConsumerState<SubscriptionLogs
     );
   }
 
-  // Subscription_logs_history-screen.dart
-// ... other code
+
 
   Widget _buildRideLogItem(
       BuildContext context, {
@@ -237,7 +225,7 @@ class _SubscriptionLogsHistoryScreenState extends ConsumerState<SubscriptionLogs
                   ),
                 ),
                 const Spacer(),
-                Expanded( // Wrap the Text widget with Expanded
+                Expanded(
                   child: Text(
                     '${log.date} ${log.time}',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(

@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/material.dart'; // <-- Add this import for the 'Locale' type
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../app/constants.dart';
@@ -8,7 +9,10 @@ import '../resources/language/language_notifier.dart';
 
 
 final subscriptionApiProvider = Provider<SubscriptionApi>((ref) {
-  return SubscriptionApi(ref);
+  // Watch the locale provider. When it changes, this provider will be re-created.
+  final locale = ref.watch(localeProvider);
+  // Pass the current locale into the SubscriptionApi constructor.
+  return SubscriptionApi(ref, locale);
 });
 
 
@@ -16,6 +20,7 @@ final subscriptionApiProvider = Provider<SubscriptionApi>((ref) {
 class subscriptionHistorie {
   final String planId;
   final String serviceType;
+  final String cancelledAt;
   final String status;
   final String date;
   final String time;
@@ -35,6 +40,7 @@ class subscriptionHistorie {
   final double? paidAmount;
 
   subscriptionHistorie({
+    required this.cancelledAt,
     required this.serviceType,
     required this.planId,
     required this.date,
@@ -83,6 +89,7 @@ class subscriptionHistorie {
     }
 
     return subscriptionHistorie(
+      cancelledAt: json['cancelled_at'] as String,
       planId: json['code'] as String,
       serviceType: serviceType,
       status: json['status'] as String,
@@ -110,10 +117,12 @@ class subscriptionHistorie {
 
 class SubscriptionApi {
   final Ref _ref;
+  final Locale _locale; // <-- Add this field to store the locale
   late final Dio _dio;
   static const String _tokenKey = 'client_token';
 
-  SubscriptionApi(this._ref) {
+  // Modify the constructor to accept the Locale
+  SubscriptionApi(this._ref, this._locale) {
     _dio = Dio(
       BaseOptions(
         followRedirects: true,
@@ -181,8 +190,8 @@ class SubscriptionApi {
 
     try {
 
-      final locale = _ref.read(localeProvider);
-      final languageCode = locale.languageCode;
+      // final locale = _ref.read(localeProvider); // <-- REMOVE THIS LINE
+      final languageCode = _locale.languageCode;   // <-- USE THE STORED LOCALE
 
       final response = await _dio.get(
         '${Constants.baseUrl1}/client/subscriptions/history',
@@ -190,7 +199,7 @@ class SubscriptionApi {
         options: Options(
           headers: {
             'Authorization': 'Bearer $token',
-            'Accept-Language': languageCode,
+            'Accept-Language': languageCode, // <-- This will now be correct
           },
         ),
       );

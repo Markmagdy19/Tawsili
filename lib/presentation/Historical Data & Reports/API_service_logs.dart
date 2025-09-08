@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:dio/dio.dart';
 import 'package:intl/intl.dart';
 import '../../app/constants.dart';
@@ -7,10 +9,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../resources/language/language_notifier.dart';
 
-// The provider for the API service instance
 final rideLogsApiProvider = Provider<RideLogsApi>((ref) {
-  // Pass the ref to the API class to allow it to read other providers
-  return RideLogsApi(ref);
+  final locale = ref.watch(localeProvider);
+
+  return RideLogsApi(ref, locale);
 });
 
 class RideLog {
@@ -108,10 +110,11 @@ class RideLog {
   }
 }
 
-// This class handles the API calls and is no longer a widget.
+
 class RideLogsApi {
   final Ref _ref;
   late final Dio _dio;
+  final Locale _locale;
   static const String _tokenKey = 'client_token';
 
   final Map<String, int> _serviceTypeToIdMap = {
@@ -120,9 +123,7 @@ class RideLogsApi {
     'School Bus': 3,
   };
 
-  // Constructor now takes a Ref to read providers
-  RideLogsApi(this._ref) {
-    _dio = Dio(
+  RideLogsApi(this._ref, this._locale) {    _dio = Dio(
       BaseOptions(
         followRedirects: true,
         maxRedirects: 5,
@@ -193,9 +194,7 @@ class RideLogsApi {
     }
 
     try {
-      // Get the current locale from the provider using the injected Ref
-      final locale = _ref.read(localeProvider);
-      final languageCode = locale.languageCode;
+      final languageCode = _locale.languageCode;
 
       final response = await _dio.get(
         '${Constants.baseUrl1}/client/subscriptions/rides/history',
@@ -237,8 +236,7 @@ class RideLogsApi {
     }
 
     try {
-      final locale = _ref.read(localeProvider);
-      final languageCode = locale.languageCode;
+      final languageCode = _locale.languageCode;
 
       final response = await _dio.get(
         '${Constants.baseUrl1}/client/subscriptions/ride/$rideId?service_type=car',

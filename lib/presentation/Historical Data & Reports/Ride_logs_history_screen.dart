@@ -26,7 +26,7 @@ class _RideLogsHistoryScreenState extends ConsumerState<RideLogsHistoryScreen> {
   @override
   void initState() {
     super.initState();
-    // No longer need to create a new instance; we get it from the provider.
+
     _fetchRideLogs();
   }
 
@@ -102,7 +102,7 @@ class _RideLogsHistoryScreenState extends ConsumerState<RideLogsHistoryScreen> {
             developer.log('Error fetching ride logs: ${snapshot.error}', error: snapshot.error, name: 'RideLogsHistoryScreen');
             return Center(child: Text('Error: ${snapshot.error}'));
           } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-            return const Center(child: Text('No ride logs found with current filters.'));
+            return  Center(child: Text('No_ride_logs_found_with_current_filters'.tr()));
           } else {
             final List<RideLog> rideLogs = snapshot.data!;
             return SingleChildScrollView(
@@ -117,7 +117,7 @@ class _RideLogsHistoryScreenState extends ConsumerState<RideLogsHistoryScreen> {
                   Padding(
                     padding: const EdgeInsets.only(left: 15.0),
                     child: Text(
-                      'All Ride Logs History',
+                      'All_Ride_Logs_History'.tr(),
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                         fontFamily: 'Poppins',
@@ -136,7 +136,7 @@ class _RideLogsHistoryScreenState extends ConsumerState<RideLogsHistoryScreen> {
                         const SizedBox(height: 8.0),
                       ],
                     ),
-                  )).toList(),
+                  )),
                 ],
               ),
             );

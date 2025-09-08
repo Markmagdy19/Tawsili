@@ -1,12 +1,8 @@
-// Subscription_school_bus.dart
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:intl/intl.dart';
 import 'package:tawsilii/presentation/School_bus/school-bus-subscription-details-screen-byId.dart';
 import '../Home/Api_service.dart';
-import '../Home/Home_screen.dart'; // Assuming you might need PickDropOption
 import '../complaint/complaint.dart';
 import '../resources/color_manager.dart';
 
@@ -97,7 +93,7 @@ class _SchoolBusTrackingSubscriptionState
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
-          'School Bus Tracking',
+          'School_Bus_Tracking'.tr(),
           style: GoogleFonts.poppins(
             color: Colors.black,
             fontSize: 25,
@@ -120,7 +116,7 @@ class _SchoolBusTrackingSubscriptionState
                   return Center(child: Text('Error: ${snapshot.error}'));
                 }
                 if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                  return const Center(child: Text('No upcoming rides found.'));
+                  return  Center(child: Text('No_upcoming_rides_found'.tr()));
                 }
 
                 final upcomingRides = snapshot.data!;
@@ -130,7 +126,6 @@ class _SchoolBusTrackingSubscriptionState
                   itemCount: upcomingRides.length,
                   itemBuilder: (context, index) {
                     final ride = upcomingRides[index];
-                    // Each ride gets its own dedicated card widget.
                     return _RideCard(ride: ride);
                   },
                   separatorBuilder: (context, index) => const SizedBox(height: 20),
@@ -141,8 +136,8 @@ class _SchoolBusTrackingSubscriptionState
           _buildInfoRow(
             iconPath: 'assets/images/png/Shape.png',
             iconColor: ColorManager.black,
-            darkGrayText: 'Subscription',
-            blackText: 'Details & Receipt',
+            darkGrayText: 'Subscription'.tr(),
+            blackText: 'Details_Receipt'.tr(),
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute(
@@ -165,7 +160,6 @@ class _SchoolBusTrackingSubscriptionState
     );
   }
 
-  // NEW METHOD: The complaint section is now part of the main state widget.
   Widget _buildComplaintSection(BuildContext context) {
     return InkWell(
       onTap: () {
@@ -180,7 +174,7 @@ class _SchoolBusTrackingSubscriptionState
           const SizedBox(width: 15),
           Expanded(
             child: Text(
-              'Submit a Complaint',
+              'Submit_a_Complaint'.tr(),
               style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.w500),
             ),
           ),
@@ -191,8 +185,7 @@ class _SchoolBusTrackingSubscriptionState
   }
 }
 
-// NEW WIDGET: A dedicated widget to display the details of a single ride.
-// This makes the code cleaner and reusable.
+
 class _RideCard extends StatelessWidget {
   final Map<String, dynamic> ride;
   final ApiService _apiService = ApiService();
@@ -224,7 +217,6 @@ class _RideCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Extracting data for clarity
     final pickUpAddress = ride['pick_up']?['address'] ?? 'Unknown';
     final dropOffAddress = ride['drop_off']?['address'] ?? 'Unknown';
     final pickupTime = _formatTime(ride['pick_up_time']);
@@ -251,10 +243,9 @@ class _RideCard extends StatelessWidget {
           _buildScheduledRideSection(pickupTime, dropOffTime),
           const _CustomDivider(),
           _buildActionButtons(context, ride['id'].toString()),
-          const _CustomDivider(),
-          // REMOVED: _buildComplaintSection(context), from here
           const SizedBox(height: 20,),
           const _CustomDivider(),
+          // REMOVED: _buildComplaintSection(context), from here
         ],
       ),
     );
@@ -309,7 +300,7 @@ class _RideCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Destination',
+          'Destination'.tr(),
           style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
@@ -355,12 +346,12 @@ class _RideCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Scheduled Ride',
+          'Scheduled_Ride'.tr(),
           style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
-        _buildScheduledTimeItem('Pick-Up Time', pickupTime),
-        _buildScheduledTimeItem('Drop-Off Time', dropoffTime),
+        _buildScheduledTimeItem('Pick_Up_Time'.tr(), pickupTime),
+        _buildScheduledTimeItem('Drop_Off_Time'.tr(), dropoffTime),
       ],
     );
   }
@@ -371,7 +362,7 @@ class _RideCard extends StatelessWidget {
       child: Row(
         children: [
           Icon(
-            label.contains('Pick-Up') ? Icons.circle_outlined : Icons.circle,
+            label.contains('Pick_Up'.tr()) ? Icons.circle_outlined : Icons.circle,
             size: 10,
             color: Colors.black,
           ),
@@ -397,7 +388,7 @@ class _RideCard extends StatelessWidget {
             side: const BorderSide(color: Colors.black26),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
-          child: Text('Cancel', style: GoogleFonts.poppins()),
+          child: Text('Cancel'.tr(), style: GoogleFonts.poppins()),
         ),
       ),
     );

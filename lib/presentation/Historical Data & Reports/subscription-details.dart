@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:tawsilii/presentation/resources/color_manager.dart';
@@ -6,15 +7,14 @@ import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:open_filex/open_filex.dart';
+import '../privateCar/cancel-private-car-subscription/cancel subscription_screen.dart';
+import '../university_bus/cancel-subscription/cancel subscription_screen.dart';
 import 'API_service-subscriptions.dart';
 
 class SubscriptionDetailsScreen extends StatelessWidget {
   final subscriptionHistorie subscriptionLog;
 
-  const SubscriptionDetailsScreen({
-    super.key,
-    required this.subscriptionLog,
-  }); // Require it in the constructor
+  const SubscriptionDetailsScreen({super.key, required this.subscriptionLog});
 
   Future<void> _generateAndSavePdf(BuildContext context) async {
     final pdfDoc = pw.Document();
@@ -85,16 +85,11 @@ class SubscriptionDetailsScreen extends StatelessWidget {
         ),
       );
 
-      // Determine the directory to save the PDF
       Directory? externalDir;
       if (Platform.isAndroid) {
-        externalDir =
-            await getExternalStorageDirectory(); // This is typically the app-specific external storage
-        // For a more public "Downloads" folder, you might need a different approach or a package like `path_provider_android`
-        // or `downloads_path_provider`. For now, getExternalStorageDirectory is safer.
+        externalDir = await getExternalStorageDirectory();
       } else if (Platform.isIOS) {
-        externalDir =
-            await getApplicationDocumentsDirectory(); // On iOS, this is often the recommended place for user-generated content
+        externalDir = await getApplicationDocumentsDirectory();
       }
 
       if (externalDir != null) {
@@ -103,15 +98,11 @@ class SubscriptionDetailsScreen extends StatelessWidget {
         final file = File(path);
         await file.writeAsBytes(await pdfDoc.save());
 
-        // Open the PDF automatically after saving
         await OpenFilex.open(file.path);
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('PDF saved to ${file.path}'),
-            // Removed the "Open" action as it's now opened automatically
-          ),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('PDF saved to ${file.path}')));
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -129,7 +120,7 @@ class SubscriptionDetailsScreen extends StatelessWidget {
           ),
         ),
       );
-      // Optionally, you can open app settings to allow the user to grant permission
+
       openAppSettings();
     } else if (status.isPermanentlyDenied) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -143,9 +134,7 @@ class SubscriptionDetailsScreen extends StatelessWidget {
     }
   }
 
-  // Helper function to format date strings
   String _formatDate(String dateTimeString) {
-    // Example: "2025-06-01" -> "1st June, 2025"
     try {
       DateTime dateTime = DateTime.parse(dateTimeString);
       String day = dateTime.day.toString();
@@ -165,7 +154,6 @@ class SubscriptionDetailsScreen extends StatelessWidget {
     }
   }
 
-  // Helper function to get month name
   String _getMonthName(int month) {
     switch (month) {
       case 1:
@@ -197,9 +185,7 @@ class SubscriptionDetailsScreen extends StatelessWidget {
     }
   }
 
-  // Helper function to format time strings
   String _formatTime(String timeString) {
-    // Example: "09:00:00" -> "9:00 AM" or "14:30:00" -> "2:30 PM"
     try {
       List<String> parts = timeString.split(':');
       int hour = int.parse(parts[0]);
@@ -207,19 +193,22 @@ class SubscriptionDetailsScreen extends StatelessWidget {
 
       String period = hour < 12 ? 'AM' : 'PM';
       if (hour == 0)
-        hour = 12; // 12 AM
+        hour = 12;
       else if (hour > 12)
-        hour -= 12; // Convert to 12-hour format
+        hour -= 12;
 
       String minuteStr = minute.toString().padLeft(2, '0');
       return '$hour:$minuteStr $period';
     } catch (e) {
-      return timeString; // Return original if parsing fails
+      return timeString;
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final bool isCancelled = subscriptionLog.status == 'cancelled';
+    final Color statusColor = isCancelled ? Colors.red : ColorManager.black;
+
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -251,31 +240,30 @@ class SubscriptionDetailsScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Your Subscription Details & Receipt Section
               Row(
                 children: [
                   Image.asset(
                     'assets/images/png/Shape.png',
                     width: 25.6,
                     height: 33,
-                    color: ColorManager.black,
+                    color: statusColor,
                   ),
                   const SizedBox(width: 10),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Your Subscription',
+                        'Your_Subscription'.tr(),
                         style: TextStyle(
-                          color: ColorManager.black,
+                          color: statusColor,
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                       Text(
-                        'Details & Receipt',
+                        'Details_Receipt'.tr(),
                         style: TextStyle(
-                          color: ColorManager.black,
+                          color: statusColor,
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                         ),
@@ -298,15 +286,13 @@ class SubscriptionDetailsScreen extends StatelessWidget {
               const SizedBox(height: 5),
 
               Text(
-                'Monthly Package',
+                'Monthly_Package'.tr(),
                 style: TextStyle(
                   color: ColorManager.grey5,
                   fontSize: 13,
                   fontWeight: FontWeight.w300,
                 ),
               ),
-
-
 
               const Divider(
                 height: 23,
@@ -317,7 +303,7 @@ class SubscriptionDetailsScreen extends StatelessWidget {
               ),
 
               _buildDetailRow(
-                'Subscription ID No.',
+                'Subscription_ID_No'.tr(),
                 subscriptionLog.planId,
                 isMainDetail: true,
               ),
@@ -330,7 +316,7 @@ class SubscriptionDetailsScreen extends StatelessWidget {
                 color: ColorManager.divider,
               ),
               _buildDetailRow(
-                'Subscription Date',
+                'Subscription_Date'.tr(),
                 _formatDate(subscriptionLog.date),
                 isMainDetail: true,
               ),
@@ -359,7 +345,7 @@ class SubscriptionDetailsScreen extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Renewal Date',
+                    'Renewal_Date'.tr(),
                     style: TextStyle(
                       fontSize: 16,
                       color: ColorManager.darkGray,
@@ -367,7 +353,6 @@ class SubscriptionDetailsScreen extends StatelessWidget {
                   ),
                   Text(
                     _formatDate(subscriptionLog.renewalDate ?? 'N/A'),
-                    // Use renewalDate
                     style: TextStyle(
                       fontSize: 14,
                       color: ColorManager.darkGray,
@@ -375,12 +360,41 @@ class SubscriptionDetailsScreen extends StatelessWidget {
                   ),
                 ],
               ),
+
+              if (subscriptionLog.status == 'cancelled' &&
+                  subscriptionLog.cancelledAt != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 5.0),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Cancellation_Date'.tr(),
+                        // Make sure to add this to your localization files
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: ColorManager.darkGray,
+                        ),
+                      ),
+                      Text(
+                        _formatDate(subscriptionLog.cancelledAt!),
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Colors.red,
+                          // Optionally make the date red for emphasis
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
               const SizedBox(height: 20),
               const Divider(color: Colors.grey),
               const SizedBox(height: 20),
 
-              const Text(
-                'Subscription Plan Details',
+              Text(
+                'Subscription_Plan_Details'.tr(),
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
@@ -388,8 +402,8 @@ class SubscriptionDetailsScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 17),
-              const Text(
-                'Destination',
+              Text(
+                'Destination'.tr(),
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
@@ -424,8 +438,7 @@ class SubscriptionDetailsScreen extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    'Route: ${subscriptionLog.pickupLocation ?? 'N/A'}',
-                    // Use proper label and null-check
+                    '${'Route'.tr()} ${subscriptionLog.pickupLocation ?? 'N/A'}',
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
@@ -443,11 +456,8 @@ class SubscriptionDetailsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 10),
 
-
-
-
-              const Text(
-                'Selected Days & Times',
+              Text(
+                'Selected_Days_Times'.tr(),
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
@@ -458,7 +468,6 @@ class SubscriptionDetailsScreen extends StatelessWidget {
 
               _buildScheduleSection(),
               const SizedBox(height: 10),
-
 
               //
               // const Text(
@@ -487,42 +496,66 @@ class SubscriptionDetailsScreen extends StatelessWidget {
               const SizedBox(height: 20),
 
               _buildDetailRow(
-                'Subscription Paid Amount',
+                'Subscription_Paid_Amount'.tr(),
                 '${subscriptionLog.paidAmount?.toStringAsFixed(2) ?? 'N/A'} SR',
                 isMainDetail: true,
               ),
               const SizedBox(height: 5),
-              _buildDetailRow('Payment Method', 'By Card'),
-              // Hardcoded as per image
+              _buildDetailRow('Payment_Method'.tr(), 'By_Card'.tr()),
               const SizedBox(height: 40),
+              if (subscriptionLog.status != 'cancelled')
+                Center(
+                  child: SizedBox(
+                    width: 283,
+                    height: 60,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        if (subscriptionLog.serviceType == 'car') {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder:
+                                  (context) => CancellationScreen(
+                                    subscriptionId: subscriptionLog.planId,
+                                    subscriptionTitle:
+                                        subscriptionLog.serviceType,
+                                  ),
+                            ),
+                          );
+                        } else if (subscriptionLog.serviceType ==
+                            'university') {
+                          // Navigate to the university service screen
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder:
+                                  (context) => UniBusCancellationScreen(
+                                    subscriptionId: subscriptionLog.planId,
+                                    subscriptionTitle:
+                                        subscriptionLog.serviceType,
+                                  ),
+                            ),
+                          );
+                        } else {
 
-              // Cancel My Subscription Button
-              Center(
-                child: SizedBox(
-                  width: 283,
-                  height: 60,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      // Handle cancel subscription action
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.red, // Button color
-                      padding: const EdgeInsets.symmetric(vertical: 15),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(13),
+                        }
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.red,
+                        padding: const EdgeInsets.symmetric(vertical: 15),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(13),
+                        ),
                       ),
-                    ),
-                    child: const Text(
-                      'Cancel My Subscription',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                      child: Text(
+                        'Cancel_My_Subscription'.tr(),
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
               const SizedBox(height: 20),
             ],
           ),
@@ -530,13 +563,14 @@ class SubscriptionDetailsScreen extends StatelessWidget {
       ),
     );
   }
+
   /////////////////////////////////////////////////////////////
 
-
-
-
-
-  Widget _buildWeekDayItem(String day, String departureTime, String returnTime) {
+  Widget _buildWeekDayItem(
+    String day,
+    String departureTime,
+    String returnTime,
+  ) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4.0),
       child: Column(
@@ -548,9 +582,10 @@ class SubscriptionDetailsScreen extends StatelessWidget {
               Text(
                 day,
                 style: const TextStyle(
-                    fontSize: 14,
-                    color: Colors.black,
-                    fontWeight: FontWeight.bold),
+                  fontSize: 14,
+                  color: Colors.black,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ],
           ),
@@ -558,10 +593,16 @@ class SubscriptionDetailsScreen extends StatelessWidget {
             padding: const EdgeInsets.only(left: 26.0),
             child: Column(
               children: [
-                _buildTimeDetailRow('Departure', departureTime,
-                    'assets/images/png/Departure.png'),
                 _buildTimeDetailRow(
-                    'Return', returnTime, 'assets/images/png/return.png'),
+                  'Departure'.tr(),
+                  departureTime,
+                  'assets/images/png/Departure.png',
+                ),
+                _buildTimeDetailRow(
+                  'Return',
+                  returnTime,
+                  'assets/images/png/return.png',
+                ),
               ],
             ),
           ),
@@ -572,7 +613,6 @@ class SubscriptionDetailsScreen extends StatelessWidget {
   }
 
   //////////////////////////////
-
 
   Widget _buildTimeDetailRow(String label, String time, String imagePath) {
     return Padding(
@@ -608,42 +648,30 @@ class SubscriptionDetailsScreen extends StatelessWidget {
     );
   }
 
-
-
-
   ////////////////////////////////////////////////////////////
 
-
-
-// subscription-details.dart
-
   Widget _buildScheduleSection() {
-    // Check if there are selected days to display. If not, return an empty widget.
-    if (subscriptionLog.selectedDays == null || subscriptionLog.selectedDays!.isEmpty) {
+    if (subscriptionLog.selectedDays == null ||
+        subscriptionLog.selectedDays!.isEmpty) {
       return const SizedBox.shrink();
     }
 
     List<Widget> scheduleItems = [];
-    // Get the single departure and return time that applies to all selected days.
-    // Provide 'N/A' as a fallback if the times are null.
+
     final String departureTime = subscriptionLog.pickUpTime ?? 'N/A';
     final String returnTime = subscriptionLog.dropOffTime ?? 'N/A';
 
-    // Loop through the list of selected days to build the schedule UI.
     for (var i = 0; i < subscriptionLog.selectedDays!.length; i++) {
       final day = subscriptionLog.selectedDays![i];
 
-      // Add the weekday item widget for the current day.
       scheduleItems.add(
         _buildWeekDayItem(
-          // Capitalize the first letter of the day for display.
           day.substring(0, 1).toUpperCase() + day.substring(1),
           _formatTime(departureTime),
           _formatTime(returnTime),
         ),
       );
 
-      // Add a divider between the days, but not after the last one.
       if (i < subscriptionLog.selectedDays!.length - 1) {
         scheduleItems.add(
           const Divider(
@@ -657,21 +685,10 @@ class SubscriptionDetailsScreen extends StatelessWidget {
       }
     }
 
-    // Return a column containing all the generated schedule items.
     return Column(children: scheduleItems);
   }
 
-
-
-
-
-
-
-
-
-
-
-///////////////////////////////////////////////////////////////////
+  ///////////////////////////////////////////////////////////////////
   Widget _buildDetailRow(
     String label,
     String value, {

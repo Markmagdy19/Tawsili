@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:tawsilii/presentation/complaint/curves&edges.dart';
 import 'package:tawsilii/presentation/resources/color_manager.dart';
@@ -36,7 +37,7 @@ class _ComplaintFormSupportScreenHistoryState extends State<ComplaintFormSupport
   void _fetchHistory() {
     setState(() {
       _complaintHistoryFuture = _apiService.fetchSupportHistoryByType(
-        _selectedIndex == 0 ? 'complaint' : 'chat',
+        _selectedIndex == 0 ? 'complaint'.tr() : 'chat'.tr(),
       );
     });
   }
@@ -119,7 +120,7 @@ class _ComplaintFormSupportScreenHistoryState extends State<ComplaintFormSupport
             ),
           );
         } else {
-          return const Center(child: Text("No history found."));
+          return  Center(child: Text("No_history_found".tr()));
         }
       },
     );
@@ -162,8 +163,8 @@ class HeaderSection extends StatelessWidget {
                       onPressed: () => Navigator.pop(context),
                     ),
                     const SizedBox(width: 8),
-                    const Text(
-                      'Support History',
+                     Text(
+                      'Support_History'.tr(),
                       style: TextStyle(
                         color: ColorManager.darkGray,
                         fontSize: 25,
@@ -195,7 +196,7 @@ class HeaderSection extends StatelessWidget {
                         isSelected: true,
                         onTap: () => onTabTapped(0),
                         iconPath: 'assets/images/png/file-dislike.png',
-                        boldLabel: 'Complaint',
+                        boldLabel: 'Complaint'.tr(),
                         selectedColor: ColorManager.blue,
                       ),
                     )
@@ -205,7 +206,7 @@ class HeaderSection extends StatelessWidget {
                         isSelected: false,
                         onTap: () => onTabTapped(0),
                         iconPath: 'assets/images/png/file-dislike.png',
-                        boldLabel: 'Complaint',
+                        boldLabel: 'Complaint'.tr(),
                         selectedColor: ColorManager.blue,
                       ),
                     ),
@@ -218,7 +219,7 @@ class HeaderSection extends StatelessWidget {
                         onTap: () => onTabTapped(1),
                         iconPath: 'assets/images/png/brand-hipchat.png',
                         label: ' ',
-                        boldLabel: 'Chat',
+                        boldLabel: 'Chat'.tr(),
                         selectedColor: ColorManager.blue,
                       ),
                     )
@@ -229,7 +230,7 @@ class HeaderSection extends StatelessWidget {
                         onTap: () => onTabTapped(1),
                         iconPath: 'assets/images/png/brand-hipchat.png',
                         label: ' ',
-                        boldLabel: 'Chat',
+                        boldLabel: 'Chat'.tr(),
                         selectedColor: ColorManager.blue,
                       ),
                     ),
@@ -327,8 +328,8 @@ class HeaderSection extends StatelessWidget {
 }
 
 class SubscriptionTile extends StatefulWidget {
-  final Complaint complaint; // Now accepts a Complaint object
-  final bool isChatHistory; // To distinguish between complaint and chat history
+  final Complaint complaint;
+  final bool isChatHistory;
 
   const SubscriptionTile({
     super.key,
@@ -359,7 +360,7 @@ class _SubscriptionTileState extends State<SubscriptionTile> {
           _isTapped = false;
         });
 
-        // MODIFICATION START: Pass the complaint ID to the ChatScreen
+
         if (widget.isChatHistory) {
           Navigator.push(
             context,
@@ -392,7 +393,7 @@ class _SubscriptionTileState extends State<SubscriptionTile> {
         ),
         child: ListTile(
           title: Text(
-            widget.isChatHistory ? "Chat ID: ${widget.complaint.id}" : "Complaint ID: ${widget.complaint.id}",
+            widget.isChatHistory ? "${"Chat_ID".tr()} ${widget.complaint.id}" : "${"Complaint_ID".tr()} ${widget.complaint.id}",
             style: TextStyle(fontWeight: FontWeight.bold, color: textColor),
           ),
           subtitle: Column(
@@ -400,12 +401,12 @@ class _SubscriptionTileState extends State<SubscriptionTile> {
             children: [
               const SizedBox(height: 4),
               Text(
-                'Details: ${widget.complaint.data}',
+                '${"Details".tr()} ${widget.complaint.data}',
                 style: TextStyle(color: textColor, fontSize: 12),
               ),
               const SizedBox(height: 4),
               Text(
-                'Last Updated: ${widget.complaint.lastUpdated}',
+                '${"Last_Updated".tr()} ${widget.complaint.lastUpdated}',
                 style: TextStyle(color: textColor, fontSize: 10),
               ),
             ],
