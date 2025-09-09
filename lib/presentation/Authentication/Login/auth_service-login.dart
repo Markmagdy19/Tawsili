@@ -548,6 +548,7 @@ class AuthService {
     await _firebaseAuth.signOut();
     await deleteTokenAndProfile();
     await logoutBackend();
+    ref.invalidate(upcomingRidesProvider);
     ref.invalidate(userProfileProvider);
   }
 }
