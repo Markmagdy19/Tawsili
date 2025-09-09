@@ -31,7 +31,7 @@ class _ActivePrivateCarSubscriptionState
   List<Map<String, dynamic>> _upcomingRides = [];
   bool _isLoading = true;
 
-  late ApiServices _apiService;
+  late ApiServicesTime _apiServicetime;
   final DateTime _rescheduleDate = DateTime.now();
   DateTime _rescheduleTime = DateTime.now();
   List<String> _availableTimes = [];
@@ -40,7 +40,7 @@ class _ActivePrivateCarSubscriptionState
   @override
   void initState() {
     super.initState();
-    _apiService = ApiServices(Dio());
+    _apiServicetime = ApiServicesTime(Dio());
     _fetchUpcomingRides();
     // _fetchAvailableTimes();
   }
@@ -68,7 +68,7 @@ class _ActivePrivateCarSubscriptionState
     });
     try {
       final rides =
-      await _apiService.fetchPrivUpcomingRideTime(widget.subscriptionCode);
+      await _apiServicetime.fetchPrivUpcomingRideTime(widget.subscriptionCode);
       if (mounted) {
         setState(() {
           _upcomingRides = rides;
@@ -99,7 +99,7 @@ class _ActivePrivateCarSubscriptionState
 
     try {
       /// MODIFICATION: It now passes the rideId to the API service.
-      await _apiService.rescheduleRide(
+      await _apiServicetime.rescheduleRide(
         rideId,
         finalRescheduleDateTime,
       );
@@ -271,8 +271,7 @@ class _ActivePrivateCarSubscriptionState
   }
 
   Widget _buildUpcomingRideWidget(Map<String, dynamic> ride) {
-    /// MODIFICATION: Get the ride's specific ID from the ride data.
-    /// The 'id' is an integer in the JSON, so we convert it to a String.
+
     final String rideId = ride['id'].toString();
 
     final scheduledTimeString = ride['scheduled_time'] as String?;
@@ -367,7 +366,7 @@ class _ActivePrivateCarSubscriptionState
               const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
               child: Center(
                 child: ElevatedButton(
-                  /// MODIFICATION: Pass the specific rideId to the handler function.
+
                   onPressed: () => _handleRescheduleRequest(rideId),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: ColorManager.buttonDark,
@@ -421,7 +420,7 @@ class _ActivePrivateCarSubscriptionState
                     try {
                       /// MODIFICATION: Pass the specific rideId to the cancel function.
                       final bool success =
-                      await _apiService.cancelUpcomingRide(rideId);
+                      await _apiServicetime.cancelUpcomingRide(rideId);
                       if (mounted && success) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(

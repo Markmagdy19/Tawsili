@@ -55,18 +55,18 @@ final dioProvider = Provider<Dio>((ref) {
 });
 
 // 3. A Riverpod provider for your ApiServices class.
-final apiServicesProvider = Provider<ApiServices>((ref) {
+final apiServicesProvider = Provider<ApiServicesTime>((ref) {
   // Watch the dioProvider to get the configured Dio instance.
   final dio = ref.watch(dioProvider);
   // Pass the Dio instance to ApiServices.
-  return ApiServices(dio);
+  return ApiServicesTime(dio);
 });
 
 
-class ApiServices {
+class ApiServicesTime {
   // ApiServices now depends on an external Dio instance.
   final Dio _dio;
-  ApiServices(this._dio); // Constructor updated for dependency injection.
+  ApiServicesTime(this._dio); // Constructor updated for dependency injection.
 
   static const String _tokenKey = 'client_token';
 

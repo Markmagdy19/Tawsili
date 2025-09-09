@@ -7,7 +7,6 @@ import '../../app/constants.dart';
 import '../../domain/models/user.dart';
 import '../Authentication/Login/auth_service-login.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
 import 'card-model.dart';
 
 

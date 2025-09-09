@@ -155,9 +155,8 @@ class AppNotification {
       body: apiModel.body,
       time: formatTime(apiModel.nData.createdAt),
       backgroundColor: apiModel.nData.backgroundColor,
-      // --- FIX: Populate `iconEmoji` from API data instead of incorrectly using it as an asset ---
       iconEmoji: apiModel.nData.icon,
-      imageAsset: null, // API model does not provide a direct image asset path
+      imageAsset: null,
       actions: notificationActions,
       routeName: null,
       nData: apiModel.nData,
@@ -188,7 +187,7 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
 
 
   Future<void> _initializeFirebaseAndLoadNotifications() async {
-    // Ensure this is called only once.
+
     if (Firebase.apps.isEmpty) {
       await Firebase.initializeApp();
     }
@@ -274,11 +273,14 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _notifications.isEmpty
-          ?  Center(child: Text("No_notifications_yet".tr()))
+          ? Center(child: Text("No_notifications_yet".tr()))
           : ListView.builder(
         padding: const EdgeInsets.all(16.0),
-        itemCount: _notifications.length,
+        itemCount: _notifications.length + 1, // Add 1 for the SizedBox
         itemBuilder: (context, index) {
+          if (index == _notifications.length) {
+            return const SizedBox(height: 100); // The SizedBox at the end
+          }
           final notification = _notifications[index];
           return NotificationCard(notification: notification);
         },

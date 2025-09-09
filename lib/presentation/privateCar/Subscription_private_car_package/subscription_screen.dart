@@ -38,7 +38,7 @@ class _PrivateSubscriptionScreenState extends State<PrivateSubscriptionScreen> {
     });
 
     try {
-      final apiService = ApiServices(Dio());
+      final apiService = ApiServicesTime(Dio());
       // Fetch active subscriptions (assuming status 1 is for active)
       final activeResponse = await apiService.fetchAllSubscriptions(status: 1);
       // Fetch cancelled subscriptions (assuming status 0 is for cancelled)

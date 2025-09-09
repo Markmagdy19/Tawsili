@@ -7,7 +7,7 @@ import 'cancel_confirmation_screen.dart';
 class UniBusCancellationScreen extends StatelessWidget {
   final String subscriptionId;
   final String subscriptionTitle;
-  final ApiServices apiService = ApiServices(Dio());
+  final ApiServicesTime apiService = ApiServicesTime(Dio());
 
 
   UniBusCancellationScreen({

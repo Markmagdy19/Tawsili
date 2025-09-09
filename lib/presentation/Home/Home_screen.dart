@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'dart:ui' as ui;
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -13,6 +14,7 @@ import '../base/Navigation_Bottom/navigation_bottom.dart';
 import '../base/dotted-line.dart';
 import '../chat/chat_driver/chat_driver_screen.dart';
 import '../complaint/support/support_screen.dart';
+import '../privateCar/API/api-service-time.dart';
 import '../privateCar/PrivateCar_subscription/private_car.dart';
 import '../privateCar/Subscription_private_car_package/subscription_screen.dart';
 import '../profile_setup/profile_setup/profile_side_menu.dart';
@@ -118,6 +120,8 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
   final String _driverPhoneNumber = '01207169677';
   String? _selectedRescheduleTimeSlot;
   bool _showRescheduleSuccessMessage = false;
+  bool _isLoading = true;
+
 
   final List<String> _availableTimeSlots = [
     '8:00 AM',
@@ -125,6 +129,11 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
     '10:00 AM',
     '11:00 AM',
   ];
+  DateTime _rescheduleTime = DateTime.now();
+  late ApiServicesTime _apiServicetime;
+
+  final DateTime _rescheduleDate = DateTime.now();
+
 
   @override
   void initState() {
@@ -145,7 +154,44 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
   }
 
 
-  void _showRescheduleBottomSheet(BuildContext context) {
+  Future<void> _handleRescheduleRequest(String rideId) async {
+    final DateTime finalRescheduleDateTime = DateTime(
+      _rescheduleDate.year,
+      _rescheduleDate.month,
+      _rescheduleDate.day,
+      _rescheduleTime.hour,
+      _rescheduleTime.minute,
+    );
+
+    try {
+      await _apiServicetime.rescheduleRide(
+        rideId,
+        finalRescheduleDateTime,
+      );
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Ride reschedule request submitted successfully.'),
+            backgroundColor: Colors.green,
+          ),
+        );
+        ref.refresh(upcomingRidesProvider);
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to reschedule ride: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+
+  void _showRescheduleBottomSheet(BuildContext context, String rideId) {
     setState(() {
       _showRescheduleSuccessMessage = false;
       _selectedRescheduleTimeSlot = null; // Reset selection
@@ -173,6 +219,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                   ),
                   child: Column(
                     children: [
+
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 10.0),
                         child: Container(
@@ -184,214 +231,68 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                           ),
                         ),
                       ),
+
                       Expanded(
                         child: ListView(
                           controller: scrollController,
+                          padding: const EdgeInsets.symmetric(horizontal: 16.0),
                           children: [
+                            // Title and Icon
                             Padding(
-                              padding: const EdgeInsets.all(20.0),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                              padding: const EdgeInsets.symmetric(vertical: 16.0),
+                              child: Row(
                                 children: [
-                                  Row(
-                                    children: [
-                                      const Icon(
-                                        Icons.access_time,
-                                        color: Colors.black,
-                                        size: 20,
-                                      ),
-                                      const SizedBox(width: 10),
-                                      Text(
-                                        'Reschedule Your Time Slot',
-                                        style: TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w500,
-                                          fontFamily: 'Poppins',
-                                          color: Colors.black,
-                                        ),
-                                      ),
-                                    ],
+                                  const Icon(
+                                    Icons.access_time,
+                                    color: Colors.black,
                                   ),
-                                  const SizedBox(height: 20),
-                                  Wrap(
-                                    spacing: 10.0,
-                                    runSpacing: 10.0,
-                                    children:
-                                    _availableTimeSlots.map((time) {
-                                      bool isFullyBooked =
-                                          time == '8:00 AM';
-                                      return SizedBox(
-                                        width: 85,
-                                        height: 37,
-                                        child: ChoiceChip(
-                                          label: Text(time),
-                                          selected:
-                                          _selectedRescheduleTimeSlot ==
-                                              time,
-                                          selectedColor: ColorManager.blue,
-                                          disabledColor: Colors.grey[300],
-                                          labelStyle: TextStyle(
-                                            color:
-                                            _selectedRescheduleTimeSlot ==
-                                                time
-                                                ? Colors.white
-                                                : isFullyBooked
-                                                ? Colors.grey
-                                                : ColorManager.blue,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                          backgroundColor: Colors.white,
-                                          side: BorderSide(
-                                            color:
-                                            isFullyBooked
-                                                ? Colors.blue
-                                                : ColorManager.blue,
-                                            width: 1,
-                                          ),
-                                          onSelected:
-                                          isFullyBooked
-                                              ? null
-                                              : (bool selected) {
-                                            modalSetState(() {
-                                              _selectedRescheduleTimeSlot =
-                                              selected
-                                                  ? time
-                                                  : null;
-                                            });
-                                          },
-                                          showCheckmark: false,
-                                        ),
-                                      );
-                                    }).toList(),
+                                  const SizedBox(width: 16.0),
+                                  Text(
+                                    'Reschedule_Your_Upcoming_Ride'.tr(),
+                                    style: Theme.of(context).textTheme.titleMedium,
                                   ),
-                                  if (_availableTimeSlots.contains('8:00 AM'))
-                                    const Padding(
-                                      padding: EdgeInsets.only(
-                                        left: 4.0,
-                                        top: 5.0,
-                                      ),
-                                      child: Text(
-                                        'Fully Booked',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: Colors.grey,
-                                        ),
-                                      ),
-                                    ),
-                                  const SizedBox(height: 20),
-                                  Row(
-                                    mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      const Row(
-                                        children: [
-                                          Icon(
-                                            Icons.circle_outlined,
-                                            size: 8,
-                                            color: Colors.blue,
-                                          ),
-                                          SizedBox(width: 8),
-                                          Text(
-                                            'Adjusted Ride Time Request',
-                                            style: TextStyle(
-                                              fontSize: 14,
-                                              color: Colors.blue,
-                                              fontWeight: FontWeight.w700,
-                                              fontFamily: 'Poppins',
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      Text(
-                                        _selectedRescheduleTimeSlot ?? "",
-                                        style: const TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.bold,
-                                          color: Colors.black,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 30),
-                                  Center(
-                                    child: ElevatedButton(
-                                      onPressed:
-                                      _selectedRescheduleTimeSlot == null
-                                          ? null
-                                          : () {
-                                        modalSetState(() {
-                                          _showRescheduleSuccessMessage =
-                                          true;
-                                        });
-                                        Future.delayed(
-                                          const Duration(seconds: 2),
-                                              () {
-                                            Navigator.pop(context);
-                                          },
-                                        );
-                                      },
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: ColorManager.darkGray,
-                                        foregroundColor: Colors.white,
-                                        minimumSize: Size(
-                                          MediaQuery.of(context).size.width *
-                                              0.9,
-                                          60,
-                                        ),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            15,
-                                          ),
-                                        ),
-                                      ),
-                                      child: const Text(
-                                        'Request Time Change',
-                                        style: TextStyle(fontSize: 16),
-                                      ),
-                                    ),
-                                  ),
-                                  if (_showRescheduleSuccessMessage)
-                                    Padding(
-                                      padding: const EdgeInsets.only(top: 20.0),
-                                      child: Column(
-                                        children: [
-                                          const Row(
-                                            mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                            children: [
-                                              Icon(
-                                                Icons.check,
-                                                color: Colors.blue,
-                                                size: 20,
-                                              ),
-                                              SizedBox(width: 8),
-                                              Flexible(
-                                                child: Text(
-                                                  'Your Adjustment Request was sent to your driver.',
-                                                  textAlign: TextAlign.center,
-                                                  style: TextStyle(
-                                                    fontSize: 13,
-                                                    fontWeight: FontWeight.w500,
-                                                    color: Colors.blue,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                          const SizedBox(height: 5),
-                                          const Text(
-                                            'You\'ll be notified with the driver\'s decision shortly!',
-                                            textAlign: TextAlign.center,
-                                            style: TextStyle(
-                                              fontSize: 13,
-                                              color: Colors.black,
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
                                 ],
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            // Time Picker
+                            SizedBox(
+                              height: 150,
+                              child: CupertinoDatePicker(
+                                mode: CupertinoDatePickerMode.time,
+                                initialDateTime: _rescheduleTime,
+                                onDateTimeChanged: (newTime) {
+                                  setState(() {
+                                    _rescheduleTime = newTime;
+                                  });
+                                },
+                                use24hFormat: false,
+                                minuteInterval: 1,
+                                backgroundColor: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+                            // Action Button
+                            Padding(
+                              padding:
+                              const EdgeInsets.symmetric(vertical: 8.0),
+                              child: Center(
+                                child: ElevatedButton(
+                                  onPressed: () =>
+                                      _handleRescheduleRequest(rideId),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: ColorManager.buttonDark,
+                                    foregroundColor: Colors.white,
+                                    minimumSize: const Size(344, 60),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(15),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    'Request_Time_Change'.tr(),
+                                    style: const TextStyle(fontSize: 18),
+                                  ),
+                                ),
                               ),
                             ),
                           ],
@@ -1360,7 +1261,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                       children: [
                         ElevatedButton(
                           onPressed: () {
-                            _showRescheduleBottomSheet(context);
+                            _showRescheduleBottomSheet(context, ride.id.toString());
                           },
                           style: ElevatedButton.styleFrom(
                             minimumSize: const Size(126, 45),
@@ -2027,7 +1928,7 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
                         if (!isSchoolBus)
                           ElevatedButton(
                             onPressed: () {
-                              _showRescheduleBottomSheet(context);
+                              _showRescheduleBottomSheet(context, ride.id.toString());
                             },
                             style: ElevatedButton.styleFrom(
                               minimumSize: const Size(126, 45),
@@ -2757,8 +2658,6 @@ class _HomeScreenContentState extends ConsumerState<_HomeScreenContent> {
   // }
 
   ////////////////////////////////////////////////////////////////////////////////
-
-
 
 
 
